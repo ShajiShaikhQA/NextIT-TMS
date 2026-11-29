@@ -1,12 +1,11 @@
 {
-  "printWidth": 100,
+  "bracketSpacing": true,
+  "printWidth": 140,
   "singleQuote": true,
-  "overrides": [
-    {
-      "files": "*.html",
-      "options": {
-        "parser": "angular"
-      }
-    }
-  ]
+  "trailingComma": "none",
+  "tabWidth": 2,
+  "useTabs": false,
+  "htmlWhitespaceSensitivity": "ignore",
+  "bracketSameLine": false,
+  "endOfLine": "lf"
 }

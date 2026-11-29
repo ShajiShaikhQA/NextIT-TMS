@@ -1,0 +1,40 @@
+<ul class="navbar-nav ms-auto">
+  <li>
+    <div ngbDropdown placement="auto">
+      <a ngbDropdownToggle href="javascript:void(0)">
+        <i class="icon feather icon-bell" title="Notifications"></i>
+      </a>
+      <div ngbDropdownMenu class="dropdown-menu-end notification">
+        <div class="noti-head">
+          <h6 class="d-inline-block m-b-0">Device alerts</h6>
+        </div>
+        <ul class="noti-body">
+          <li class="notification">
+            <p class="m-b-0 text-muted">No alerts yet.</p>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </li>
+  <li>
+    <div class="drp-user" ngbDropdown placement="auto">
+      <a href="javascript:void(0)" ngbDropdownToggle>
+        <span class="nextit-avatar">{{ username.charAt(0) }}</span>
+      </a>
+      <div class="dropdown-menu-end profile-notification" ngbDropdownMenu>
+        <div class="pro-head">
+          <span class="nextit-avatar me-2">{{ username.charAt(0) }}</span>
+          <span>{{ username }}</span>
+        </div>
+        <ul class="pro-body">
+          <li>
+            <a href="javascript:void(0)" ngbDropdownItem>
+              <i class="feather icon-user"></i>
+              Change username
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </li>
+</ul>

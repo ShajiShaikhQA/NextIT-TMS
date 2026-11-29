@@ -1,9 +1,9 @@
 import { Component } from '@angular/core';
+import { SharedModule } from 'src/app/theme/shared/shared.module';
 
 @Component({
   selector: 'app-access-control',
-  imports: [],
-  templateUrl: './access-control.html',
-  styleUrl: './access-control.scss',
+  imports: [SharedModule],
+  templateUrl: './access-control.html'
 })
 export class AccessControl {}

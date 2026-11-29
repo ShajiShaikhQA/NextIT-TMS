@@ -1,9 +1,9 @@
 import { Component } from '@angular/core';
+import { SharedModule } from 'src/app/theme/shared/shared.module';
 
 @Component({
   selector: 'app-fleet',
-  imports: [],
-  templateUrl: './fleet.html',
-  styleUrl: './fleet.scss',
+  imports: [SharedModule],
+  templateUrl: './fleet.html'
 })
 export class Fleet {}
