@@ -4,7 +4,7 @@
 
 | App | Technology | Phase 1 status |
 | --- | --- | --- |
-| Device Simulator | Angular (standalone components) | 🟡 In progress |
+| Device Simulator | Angular 21 (standalone components) | 🟡 In progress — `simulator-v0.1.0` released |
 | Middleware | ASP.NET Core Web API + Worker Service + MVC admin | ⚪ Not started |
 | TMS | ASP.NET Core MVC + Web API | ⚪ Not started |
 | Database | SQL Server | ⚪ Not started |
