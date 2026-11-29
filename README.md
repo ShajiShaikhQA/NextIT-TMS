@@ -1,2 +1,107 @@
 # NextIT-TMS
-NextIT Time Management System
+
+**Next IT – Time Management System** with Attendance & Access Control.
+
+| App | Technology | Phase 1 status |
+| --- | --- | --- |
+| Device Simulator | Angular (standalone components) | 🟡 In progress |
+| Middleware | ASP.NET Core Web API + Worker Service + MVC admin | ⚪ Not started |
+| TMS | ASP.NET Core MVC + Web API | ⚪ Not started |
+| Database | SQL Server | ⚪ Not started |
+
+---
+
+## Phase 1 – Device Simulator
+
+### Goal
+Emulate ZKTeco-style attendance and access-control devices in the browser, so the Middleware and TMS can be built and tested end to end **without real hardware**. Real devices can be plugged in later with no Middleware change.
+
+The simulator talks **only to the Middleware**, never to the TMS directly.
+
+### Modules
+
+| # | Module | What it does |
+| --- | --- | --- |
+| 1 | **Device Manager** | Create virtual devices: serial number, name, location, direction (In/Out), type (Attendance / Access), device clock, local log buffer |
+| 2 | **Fleet Control** | Start, stop, reboot, simulate network loss, clock drift, buffer full; bulk-create devices |
+| 3 | **Verification** | Card, Fingerprint, Face, Palm, Iris, PIN and combined modes (e.g. Card + Fingerprint) |
+| 4 | **Verification Outcomes** | Choose the result per attempt: Match, No Match, Low Quality, Spoof, Not Enrolled, Expired |
+| 5 | **Punch States** | Check-In, Check-Out, Break-Out / Break-In, OT-In / OT-Out; automatic state by time rules |
+| 6 | **Scenario Runner & Load Generator** | Scripted scenarios: late arrivals, missed punches, night shifts, high-volume load |
+| 7 | **Access Control** | Doors, access groups, time zones, holidays, anti-passback, door forced / held open, duress, emergency unlock |
+| 8 | **Protocol – Push** | ZKTeco ADMS-style HTTP: heartbeat → send logs in batches → wait for `OK` → resend if no `OK` |
+| 9 | **Protocol – Pull** | SDK-style: Middleware requests logs after a checkpoint (via a SignalR channel, since a browser app cannot be polled directly) |
+
+### Phase 1 scope rules
+- No authentication. A **username only** identifies the user for the audit trail.
+- Runs on a local or internal network only.
+- Full authentication (passwords, roles, SSO) is planned for Phase 2.
+
+### Simulator milestones
+
+| Version | Milestone |
+| --- | --- |
+| `simulator-v0.1.0` | Angular project scaffold, layout, navigation |
+| `simulator-v0.2.0` | Device Manager (create / edit / list virtual devices) |
+| `simulator-v0.3.0` | Fleet Control (start, stop, reboot, network loss, drift, buffer full) |
+| `simulator-v0.4.0` | Verification modes + outcomes + punch states |
+| `simulator-v0.5.0` | Push protocol (ADMS-style) against a mock / real Middleware |
+| `simulator-v0.6.0` | Scenario Runner & Load Generator |
+| `simulator-v0.7.0` | Access Control |
+| `simulator-v0.8.0` | Pull protocol (SignalR channel) |
+| `simulator-v1.0.0` | Phase 1 simulator complete and tested with Middleware |
+
+---
+
+## Repository structure
+
+```
+NextIT-TMS/
+├── src/
+│   ├── Simulator/          # Angular device simulator
+│   ├── Middleware/         # ASP.NET Core (later)
+│   ├── TMS/                # ASP.NET Core (later)
+│   └── Shared/             # shared contracts (later)
+├── db/                     # SQL scripts / migrations
+├── docs/                   # design notes
+├── CHANGELOG.md
+└── README.md
+```
+
+---
+
+## Versioning
+
+- **Semantic Versioning** (`MAJOR.MINOR.PATCH`) per app.
+- Git tags are prefixed by app: `simulator-v0.1.0`, `middleware-v0.1.0`, `tms-v0.1.0`.
+- The simulator version lives in `src/Simulator/package.json` and must match its tag.
+- Every release is recorded in [`CHANGELOG.md`](CHANGELOG.md).
+
+### Branches
+| Branch | Purpose |
+| --- | --- |
+| `main` | Stable, tagged releases only |
+| `develop` | Integration branch for ongoing work |
+| `feature/<app>-<short-name>` | One feature, e.g. `feature/simulator-device-manager` |
+| `fix/<app>-<short-name>` | Bug fixes |
+
+### Commit messages (Conventional Commits)
+```
+feat(simulator): add device manager list screen
+fix(simulator): correct clock drift calculation
+docs: update phase 1 simulator scope
+```
+
+---
+
+## Getting started (Simulator)
+
+Prerequisites: Node.js LTS, Angular CLI, Git, VS Code.
+
+```bash
+git clone https://github.com/ShajiShaikhQA/NextIT-TMS.git
+cd NextIT-TMS/src/Simulator
+npm install
+ng serve
+```
+Open http://localhost:4200.
