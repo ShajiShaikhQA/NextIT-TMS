@@ -8,6 +8,7 @@ import { provideAnimations } from '@angular/platform-browser/animations';
 import { AppRoutingModule } from './app/app-routing.module';
 import { AppComponent } from './app/app.component';
 import { FleetService } from './app/core/services/fleet.service';
+import { PushService } from './app/core/services/push.service';
 
 if (environment.production) {
   enableProdMode();
@@ -17,7 +18,10 @@ bootstrapApplication(AppComponent, {
   providers: [
     importProvidersFrom(BrowserModule, AppRoutingModule),
     provideAnimations(),
-    // Start the fleet engine (reboots, heartbeats) as soon as the app loads.
-    provideAppInitializer(() => inject(FleetService).start())
+    // Start the engines as soon as the app loads: fleet (reboots) and ADMS push (handshake, uploads, heartbeats).
+    provideAppInitializer(() => {
+      inject(FleetService).start();
+      inject(PushService).start();
+    })
   ]
 }).catch((err) => console.error(err));

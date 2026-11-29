@@ -1,23 +1,28 @@
 import { Factor } from './user';
 
-/** A verification mode is one factor, or two factors that must both pass (e.g. Card + Fingerprint). */
+/**
+ * A verification mode is one factor, or two factors that must both pass (e.g. Card + Fingerprint).
+ * `code` is the VERIFY value written into ATTLOG. Confirmed against open-source ADMS servers:
+ * 0 Password, 1 Fingerprint, 2 Card, 15 Face, 25 Palm (3 Password+Fingerprint, 4 Fingerprint+Card are
+ * used by some firmware). Iris and the other combinations vary by firmware; we send the values below,
+ * and the middleware keeps its own mapping table.
+ */
 export interface VerifyMode {
   key: string;
   label: string;
   factors: Factor[];
-  /** ZKTeco-style verify type code written into the attendance log (checked against the ADMS spec in v0.5.0). */
   code: number;
 }
 
 export const VERIFY_MODES: VerifyMode[] = [
   { key: 'fp', label: 'Fingerprint', factors: ['Fingerprint'], code: 1 },
   { key: 'face', label: 'Face', factors: ['Face'], code: 15 },
-  { key: 'card', label: 'Card', factors: ['Card'], code: 4 },
-  { key: 'pw', label: 'Password / PIN', factors: ['Password'], code: 3 },
+  { key: 'card', label: 'Card', factors: ['Card'], code: 2 },
+  { key: 'pw', label: 'Password / PIN', factors: ['Password'], code: 0 },
   { key: 'palm', label: 'Palm', factors: ['Palm'], code: 25 },
   { key: 'iris', label: 'Iris', factors: ['Iris'], code: 26 },
-  { key: 'card-fp', label: 'Card + Fingerprint', factors: ['Card', 'Fingerprint'], code: 10 },
-  { key: 'fp-pw', label: 'Fingerprint + Password', factors: ['Fingerprint', 'Password'], code: 9 },
+  { key: 'card-fp', label: 'Card + Fingerprint', factors: ['Card', 'Fingerprint'], code: 4 },
+  { key: 'fp-pw', label: 'Fingerprint + Password', factors: ['Fingerprint', 'Password'], code: 3 },
   { key: 'card-pw', label: 'Card + Password', factors: ['Card', 'Password'], code: 11 },
   { key: 'face-card', label: 'Face + Card', factors: ['Face', 'Card'], code: 18 },
   { key: 'face-fp', label: 'Face + Fingerprint', factors: ['Face', 'Fingerprint'], code: 16 }
@@ -62,7 +67,7 @@ export function autoState(hhmm: string): PunchState {
 }
 
 /** Result shown on the device screen and kept in the attempts list. */
-export type AttemptResult = Exclude<Outcome, 'Auto'> | 'Unknown User' | 'Device Off' | 'Buffer Full';
+export type AttemptResult = Exclude<Outcome, 'Auto'> | 'Unknown User' | 'Inactive' | 'Device Off' | 'Buffer Full';
 
 /** Every verification attempt, successful or not. Successful ones carry an attendance log. */
 export interface VerifyAttempt {
@@ -80,6 +85,8 @@ export interface VerifyAttempt {
   realTime: string;
   /** Present when the attempt produced an attendance log. */
   log?: AttendanceLog;
+  /** Photo captured at the terminal (data URL); kept for the most recent attempts only. */
+  photo?: string;
 }
 
 /** Attendance log as stored in the device buffer (ZKTeco ATTLOG fields). */

@@ -13,3 +13,6 @@ appsettings.Development.json
 .env
 .DS_Store
 Thumbs.db
+
+# Mock ADMS server output
+tools/mock-adms/received/

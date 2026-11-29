@@ -4,7 +4,7 @@
 
 | App | Technology | Phase 1 status |
 | --- | --- | --- |
-| Device Simulator | Angular 22 + Bootstrap 5 (Gradient Able theme) | 🟡 In progress — `simulator-v0.4.0` (Verification & punches) |
+| Device Simulator | Angular 22 + Bootstrap 5 (Gradient Able theme) | 🟡 In progress — `simulator-v0.5.0` (Employees + Push protocol) |
 | Middleware | ASP.NET Core Web API + Worker Service + MVC admin | ⚪ Not started |
 | TMS | ASP.NET Core MVC + Web API | ⚪ Not started |
 | Database | SQL Server | ⚪ Not started |
@@ -46,7 +46,7 @@ The simulator talks **only to the Middleware**, never to the TMS directly.
 | `simulator-v0.2.0` | ✅ Device Manager (create / edit / list virtual devices) |
 | `simulator-v0.3.0` | ✅ Fleet Control (start, stop, reboot, network loss, drift, buffer full) |
 | `simulator-v0.4.0` | ✅ Verification modes + outcomes + punch states |
-| `simulator-v0.5.0` | Push protocol (ADMS-style) against a mock / real Middleware |
+| `simulator-v0.5.0` | ✅ Employees (random, photos, Active) + Push protocol (ADMS) with built-in and Node mock server |
 | `simulator-v0.6.0` | Scenario Runner & Load Generator |
 | `simulator-v0.7.0` | Access Control |
 | `simulator-v0.8.0` | Pull protocol (SignalR channel) |
@@ -74,6 +74,8 @@ NextIT-TMS/
 │   ├── Middleware/         # ASP.NET Core (later)
 │   ├── TMS/                # ASP.NET Core (later)
 │   └── Shared/             # shared contracts (later)
+├── tools/
+│   └── mock-adms/          # Node mock ADMS server for testing Push
 ├── db/                     # SQL scripts / migrations
 ├── docs/                   # design notes
 ├── CHANGELOG.md

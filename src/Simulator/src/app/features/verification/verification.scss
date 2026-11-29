@@ -29,6 +29,15 @@
     font-size: 13px;
   }
 
+  .screen-photo {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    margin-bottom: 6px;
+    object-fit: cover;
+  }
+
   .screen-result {
     margin-top: auto;
     border-radius: 8px;
@@ -52,4 +61,18 @@
 
 .mode-pills .btn {
   margin: 0 6px 6px 0;
+}
+
+.emp-photo {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.emp-photo-sm {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
 }
