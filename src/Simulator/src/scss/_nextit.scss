@@ -1,0 +1,27 @@
+// NextIT additions on top of the Gradient Able theme.
+
+.nextit-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+
+  i { font-size: 22px; }
+  small { font-weight: 400; font-size: 12px; opacity: 0.85; }
+}
+
+.nextit-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(-135deg, #1de9b6 0%, #1dc4e9 100%);
+  color: #fff;
+  font-weight: 600;
+  text-transform: uppercase;
+}

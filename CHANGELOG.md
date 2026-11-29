@@ -5,6 +5,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [simulator-v0.1.1] - 2026-11-30
+
+### Simulator
+- Changed
+  - Switched to the **Gradient Able** free admin theme by CodedThemes (MIT): blue gradient header, collapsible sidebar, breadcrumb page header, cards, footer.
+  - Upgraded to Angular 22, Bootstrap 5.3, ng-bootstrap 21 (from the theme).
+  - Dashboard now shows stat cards (devices, online, punches today, alerts), a recent-events table, middleware link and log buffer cards (static placeholders).
+  - Each simulator page shows its scope and the version it is planned for.
+- Added
+  - Sidebar groups: Overview, Simulator, Integration, and **UI Kit (reference)** with the theme's buttons, badges, breadcrumb, collapse, tabs, typography, forms and tables pages.
+  - `THEME-LICENSE.md` and theme credit in the footer.
+  - `src/Simulator/README.md` with folder layout and how to add a screen.
+- Removed
+  - Theme demo content not needed: analytics dashboard, charts, sign-in/sign-up pages, chat panel, demo images, third-party tracking script in `index.html`.
+
 ## [simulator-v0.1.0] - 2026-11-30
 
 ### Simulator
@@ -19,4 +34,5 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   - Versioning, branching and commit conventions.
   - `.gitignore` for Angular and .NET; `src/`, `db/`, `docs/` folders.
 
+[simulator-v0.1.1]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.1.1
 [simulator-v0.1.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.1.0

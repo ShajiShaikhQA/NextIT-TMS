@@ -1,0 +1,40 @@
+<div class="m-header">
+  <a href="javascript:void(0)" class="mobile-menu" id="mobile-collapse" title="Click to Menu Collapse"
+    (click)="navCollapse()"><span></span></a>
+  <a href="javascript:void(0)" class="header-mobile-collapse" id="mobile-collapse1" (click)="navCollapseMob()">
+    <i class="feather icon-menu"></i>
+  </a>
+  <a [routerLink]="['/dashboard']" class="b-brand">
+    <span class="logo nextit-brand"><i class="feather icon-clock"></i> NextIT <small>Simulator</small></span>
+    <span class="logo-thumb nextit-brand"><i class="feather icon-clock"></i></span>
+  </a>
+  <a class="mob-toggler" [ngClass]="{ on: this.menuClass }" href="javascript:void(0)" (click)="toggleMobOption()">
+    <i class="feather icon-more-vertical"></i>
+  </a>
+</div>
+<div class="collapse navbar-collapse" [style.display]="this.collapseStyle">
+  <app-nav-left class="me-auto" />
+  <app-nav-right class="ms-auto" />
+</div>
+
+<ng-template #mainHeader>
+  <div class="m-header">
+    <a href="javascript:void(0)" class="mobile-menu" id="mobile-collapse" title="Click to Menu Collapse"
+      (click)="navCollapse()"><span></span></a>
+    <a href="javascript:void(0)" class="header-mobile-collapse" id="mobile-collapse1"
+      (click)="this.NavCollapsedMob.emit()">
+      <i class="feather icon-menu"></i>
+    </a>
+    <a [routerLink]="['/dashboard']" class="b-brand">
+      <span class="logo nextit-brand"><i class="feather icon-clock"></i> NextIT <small>Simulator</small></span>
+    <span class="logo-thumb nextit-brand"><i class="feather icon-clock"></i></span>
+    </a>
+    <a class="mob-toggler" [ngClass]="{ on: this.menuClass }" href="javascript:void(0)" (click)="toggleMobOption()">
+      <i class="feather icon-more-vertical"></i>
+    </a>
+  </div>
+  <div class="collapse navbar-collapse" [style.display]="this.collapseStyle">
+    <app-nav-left class="me-auto" />
+    <app-nav-right class="ms-auto" />
+  </div>
+</ng-template>
