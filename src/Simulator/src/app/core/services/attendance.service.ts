@@ -1,0 +1,149 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+
+import { AttemptResult, AttendanceLog, Outcome, PUNCH_CODES, PunchState, VerifyAttempt, VerifyMode, autoState } from '../models/attendance';
+import { VirtualDevice, isBufferFull } from '../models/device';
+import { enrolledFactors } from '../models/user';
+import { ActivityLog } from './activity-log.service';
+import { DeviceStore } from './device-store.service';
+import { UserStore } from './user-store.service';
+
+const STORAGE_KEY = 'nextit.simulator.attempts.v1';
+/** Attempts kept in the browser. The device buffer counter itself is not capped. */
+const MAX_ATTEMPTS = 5000;
+
+export interface PunchRequest {
+  device: VirtualDevice;
+  userId: string;
+  mode: VerifyMode;
+  outcome: Outcome;
+  /** 'Auto' picks the state from the device clock (AUTO_STATE_RULES). Access devices use their direction. */
+  punchState: PunchState | 'Auto';
+}
+
+/**
+ * Runs a verification on a virtual device, the way the terminal would:
+ * device must be on and have buffer space, the user must be enrolled for the chosen factors,
+ * and a successful match writes an attendance log into the device buffer.
+ */
+@Injectable({ providedIn: 'root' })
+export class AttendanceService {
+  private readonly devices = inject(DeviceStore);
+  private readonly users = inject(UserStore);
+  private readonly activity = inject(ActivityLog);
+
+  private readonly _attempts = signal<VerifyAttempt[]>(this.load());
+  /** Newest first. */
+  readonly attempts = this._attempts.asReadonly();
+
+  readonly punchesToday = computed(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    return this._attempts().filter((a) => a.log && a.realTime.slice(0, 10) === today).length;
+  });
+
+  punch(req: PunchRequest): VerifyAttempt {
+    // Always read the latest device state.
+    const device = this.devices.getById(req.device.id) ?? req.device;
+    const user = this.users.findByUserId(req.userId);
+    const deviceTime = this.deviceTime(device);
+
+    const result = this.decide(device, req, user);
+    const attempt: VerifyAttempt = {
+      id: crypto.randomUUID(),
+      deviceId: device.id,
+      deviceName: device.name,
+      serialNumber: device.serialNumber,
+      userId: req.userId.trim(),
+      userName: user?.name ?? '',
+      mode: req.mode.label,
+      result,
+      deviceTime,
+      realTime: new Date().toISOString()
+    };
+
+    if (result === 'Match') {
+      const state = this.resolveState(device, req.punchState, deviceTime);
+      const log: AttendanceLog = {
+        logId: this.nextLogId(device.id),
+        userId: attempt.userId,
+        deviceTime,
+        punchState: state,
+        punchCode: PUNCH_CODES[state],
+        verifyCode: req.mode.code,
+        sent: false
+      };
+      attempt.log = log;
+      this.devices.patch(device.id, { bufferUsed: device.bufferUsed + 1 });
+      if (device.bufferUsed + 1 >= device.bufferCapacity) {
+        this.activity.add('Log buffer full — device will stop accepting punches', 'danger', device);
+      }
+    }
+
+    this.save([attempt, ...this._attempts()].slice(0, MAX_ATTEMPTS));
+    return attempt;
+  }
+
+  /** Remove stored logs of a device (used when its buffer is cleared). */
+  clearDevice(deviceId: string): void {
+    this.save(this._attempts().filter((a) => a.deviceId !== deviceId));
+  }
+
+  clearAll(): void {
+    this.save([]);
+  }
+
+  /** "YYYY-MM-DD HH:mm:ss" on the device clock: real time + drift, in the device's time zone. */
+  deviceTime(d: Pick<VirtualDevice, 'timeZone' | 'clockOffsetSeconds'>, now = Date.now()): string {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: d.timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23'
+    }).formatToParts(new Date(now + d.clockOffsetSeconds * 1000));
+    const p = (t: string) => parts.find((x) => x.type === t)?.value ?? '00';
+    return `${p('year')}-${p('month')}-${p('day')} ${p('hour')}:${p('minute')}:${p('second')}`;
+  }
+
+  private decide(device: VirtualDevice, req: PunchRequest, user: ReturnType<UserStore['findByUserId']>): AttemptResult {
+    if (device.status !== 'Running') return 'Device Off';
+    if (isBufferFull(device)) return 'Buffer Full';
+    if (req.outcome !== 'Auto') return req.outcome;
+
+    if (!user) return 'Unknown User';
+    const enrolled = enrolledFactors(user);
+    if (!req.mode.factors.every((f) => enrolled.includes(f))) return 'Not Enrolled';
+    if (user.validUntil && user.validUntil < this.deviceTime(device).slice(0, 10)) return 'Expired';
+    return 'Match';
+  }
+
+  private resolveState(device: VirtualDevice, chosen: PunchState | 'Auto', deviceTime: string): PunchState {
+    if (device.type === 'Access') return device.direction === 'Out' ? 'Check-Out' : 'Check-In';
+    return chosen === 'Auto' ? autoState(deviceTime.slice(11, 16)) : chosen;
+  }
+
+  private nextLogId(deviceId: string): number {
+    const last = this._attempts().find((a) => a.deviceId === deviceId && a.log);
+    return (last?.log?.logId ?? 0) + 1;
+  }
+
+  private save(attempts: VerifyAttempt[]): void {
+    this._attempts.set(attempts);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(attempts));
+    } catch {
+      // memory only
+    }
+  }
+
+  private load(): VerifyAttempt[] {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as VerifyAttempt[]) : [];
+    } catch {
+      return [];
+    }
+  }
+}

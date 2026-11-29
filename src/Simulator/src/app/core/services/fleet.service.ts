@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HEARTBEAT_SECONDS, REBOOT_SECONDS, VirtualDevice, isBufferFull } from '../models/device';
 import { ActivityLog } from './activity-log.service';
+import { AttendanceService } from './attendance.service';
 import { DeviceStore } from './device-store.service';
 
 /**
@@ -11,6 +12,7 @@ import { DeviceStore } from './device-store.service';
 export class FleetService {
   private readonly store = inject(DeviceStore);
   private readonly log = inject(ActivityLog);
+  private readonly attendance = inject(AttendanceService);
   private timer?: ReturnType<typeof setInterval>;
 
   /** Start the background engine (called once at app start). */
@@ -76,6 +78,7 @@ export class FleetService {
 
   clearBuffer(d: VirtualDevice): void {
     this.store.patch(d.id, { bufferUsed: 0 });
+    this.attendance.clearDevice(d.id);
     this.log.add('Log buffer cleared', 'info', d);
   }
 

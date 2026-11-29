@@ -1,0 +1,51 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <div class="modal-header">
+    <h5 class="modal-title">{{ user ? 'Edit user' : 'Enroll user' }}</h5>
+    <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="modal-body">
+    <div class="row">
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="userId">User ID *</label>
+        <input id="userId" class="form-control" formControlName="userId" placeholder="1001" [class.is-invalid]="invalid('userId')" />
+        <div class="invalid-feedback">
+          @if (form.controls.userId.hasError('taken')) { This user ID is already enrolled. } @else { Digits only, up to 9. }
+        </div>
+      </div>
+      <div class="col-md-8 mb-3">
+        <label class="form-label" for="name">Name *</label>
+        <input id="name" class="form-control" formControlName="name" [class.is-invalid]="invalid('name')" />
+        <div class="invalid-feedback">Name is required.</div>
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="cardNumber">Card number</label>
+        <input id="cardNumber" class="form-control" formControlName="cardNumber" [class.is-invalid]="invalid('cardNumber')" />
+        <div class="invalid-feedback">Digits only.</div>
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="password">Password / PIN</label>
+        <input id="password" class="form-control" formControlName="password" [class.is-invalid]="invalid('password')" />
+        <div class="invalid-feedback">Up to 8 digits.</div>
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="validUntil">Valid until</label>
+        <input id="validUntil" type="date" class="form-control" formControlName="validUntil" />
+        <div class="form-text">Empty = no expiry</div>
+      </div>
+      <div class="col-12">
+        <label class="form-label d-block">Biometrics enrolled</label>
+        @for (b of biometrics; track b) {
+          <div class="form-check form-check-inline">
+            <input class="form-check-input" type="checkbox" [id]="'bio-' + b" [formControlName]="b" />
+            <label class="form-check-label" [for]="'bio-' + b">{{ b }}</label>
+          </div>
+        }
+        <div class="form-text">Card and Password count as enrolled when a value is entered above.</div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-light" (click)="modal.dismiss()">Cancel</button>
+    <button type="submit" class="btn btn-primary">{{ user ? 'Save changes' : 'Enroll user' }}</button>
+  </div>
+</form>
