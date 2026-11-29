@@ -1,9 +1,9 @@
 import { Component } from '@angular/core';
+import { SharedModule } from 'src/app/theme/shared/shared.module';
 
 @Component({
   selector: 'app-verification',
-  imports: [],
-  templateUrl: './verification.html',
-  styleUrl: './verification.scss',
+  imports: [SharedModule],
+  templateUrl: './verification.html'
 })
 export class Verification {}

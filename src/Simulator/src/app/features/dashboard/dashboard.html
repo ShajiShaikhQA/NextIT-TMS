@@ -1,1 +1,59 @@
-<p>dashboard works!</p>
+<div class="row">
+  @for (card of cards; track card.title) {
+    <div class="col-md-6 col-xl-3">
+      <app-card [hidHeader]="true" cardClass="{{ card.background }} order-card">
+        <h6 class="text-white">{{ card.title }}</h6>
+        <h2 class="text-end text-white">
+          <i class="feather {{ card.icon }} float-start"></i>
+          <span>{{ card.value }}</span>
+        </h2>
+        <p class="m-b-0">{{ card.text }}</p>
+      </app-card>
+    </div>
+  }
+
+  <div class="col-xl-8 col-md-12">
+    <app-card cardTitle="Recent device events" blockClass="p-0">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Device</th>
+              <th>User</th>
+              <th>Mode</th>
+              <th>State</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td colspan="6" class="text-center text-muted py-4">No events yet. Create a device to start simulating.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </app-card>
+  </div>
+
+  <div class="col-xl-4 col-md-12">
+    <app-card cardTitle="Middleware link">
+      <div class="d-flex align-items-center">
+        <i class="feather icon-link f-30 text-c-red me-3"></i>
+        <div>
+          <h4 class="mb-0">Offline</h4>
+          <span class="text-muted">Not configured yet</span>
+        </div>
+      </div>
+    </app-card>
+    <app-card cardTitle="Log buffer">
+      <div class="d-flex align-items-center">
+        <i class="feather icon-server f-30 text-c-blue me-3"></i>
+        <div>
+          <h4 class="mb-0">0</h4>
+          <span class="text-muted">Logs waiting to be sent</span>
+        </div>
+      </div>
+    </app-card>
+  </div>
+</div>

@@ -4,7 +4,7 @@
 
 | App | Technology | Phase 1 status |
 | --- | --- | --- |
-| Device Simulator | Angular 21 (standalone components) | 🟡 In progress — `simulator-v0.1.0` released |
+| Device Simulator | Angular 22 + Bootstrap 5 (Gradient Able theme) | 🟡 In progress — `simulator-v0.1.1` |
 | Middleware | ASP.NET Core Web API + Worker Service + MVC admin | ⚪ Not started |
 | TMS | ASP.NET Core MVC + Web API | ⚪ Not started |
 | Database | SQL Server | ⚪ Not started |
@@ -42,6 +42,7 @@ The simulator talks **only to the Middleware**, never to the TMS directly.
 | Version | Milestone |
 | --- | --- |
 | `simulator-v0.1.0` | Angular project scaffold, layout, navigation |
+| `simulator-v0.1.1` | Gradient Able admin theme (header, sidebar, cards, UI Kit reference pages) |
 | `simulator-v0.2.0` | Device Manager (create / edit / list virtual devices) |
 | `simulator-v0.3.0` | Fleet Control (start, stop, reboot, network loss, drift, buffer full) |
 | `simulator-v0.4.0` | Verification modes + outcomes + punch states |
@@ -96,12 +97,12 @@ docs: update phase 1 simulator scope
 
 ## Getting started (Simulator)
 
-Prerequisites: Node.js LTS, Angular CLI, Git, VS Code.
+Prerequisites: Node.js 22.22.3+ (or 24.15+), Angular CLI, Git, VS Code.
 
 ```bash
 git clone https://github.com/ShajiShaikhQA/NextIT-TMS.git
 cd NextIT-TMS/src/Simulator
 npm install
-ng serve
+npm start
 ```
-Open http://localhost:4200.
+Open http://localhost:4200. See [`src/Simulator/README.md`](src/Simulator/README.md) for the folder layout and how to add screens.
