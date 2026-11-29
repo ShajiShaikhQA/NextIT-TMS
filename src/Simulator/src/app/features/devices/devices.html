@@ -39,7 +39,7 @@
                 <th>Direction</th>
                 <th>Protocol</th>
                 <th>Device clock</th>
-                <th>Buffer</th>
+                <th>Log buffer</th>
                 <th>Status</th>
                 <th class="text-end">Actions</th>
               </tr>
@@ -69,6 +69,9 @@
                   </td>
                   <td style="min-width: 120px">
                     <small>{{ d.bufferUsed | number }} / {{ d.bufferCapacity | number }}</small>
+                    @if (attendance.queuedCount(d.id) > 0) {
+                      <small class="text-warning ms-1">({{ attendance.queuedCount(d.id) }} queued)</small>
+                    }
                     <div class="progress" style="height: 5px">
                       <div class="progress-bar" [class.bg-danger]="bufferPercent(d) >= 90" [style.width.%]="bufferPercent(d)"></div>
                     </div>

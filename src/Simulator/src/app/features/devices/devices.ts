@@ -6,6 +6,7 @@ import { SharedModule } from 'src/app/theme/shared/shared.module';
 import { DIRECTION_LABELS, DeviceType, STATE_BADGE, VirtualDevice, deviceState } from 'src/app/core/models/device';
 import { deviceClock } from 'src/app/core/models/device-clock';
 import { DeviceStore } from 'src/app/core/services/device-store.service';
+import { AttendanceService } from 'src/app/core/services/attendance.service';
 import { DeviceForm } from './device-form/device-form';
 import { ConfirmDelete } from './confirm-delete/confirm-delete';
 
@@ -16,6 +17,7 @@ import { ConfirmDelete } from './confirm-delete/confirm-delete';
 })
 export class Devices {
   protected readonly store = inject(DeviceStore);
+  protected readonly attendance = inject(AttendanceService);
   private readonly modals = inject(NgbModal);
 
   protected readonly directionLabels = DIRECTION_LABELS;

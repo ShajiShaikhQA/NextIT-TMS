@@ -1,4 +1,24 @@
 <div class="row">
+  <!-- How to use -->
+  <div class="col-sm-12">
+    <div class="alert alert-primary d-flex gap-3 align-items-start">
+      <i class="feather icon-info f-20 mt-1"></i>
+      <div>
+        <strong>What this page is:</strong> how the virtual devices deliver punches to the middleware, using the same
+        <em>Push (ADMS)</em> protocol as real ZKTeco terminals. It runs on its own — you only watch and tune it here.
+        <ol class="mb-0 mt-2 ps-3">
+          <li>Make sure a device uses protocol <strong>Push</strong> (Devices → Edit) and is <strong>Online</strong> (Fleet Control → Start).</li>
+          <li>Punch on the <a routerLink="/verification">Verification</a> page.</li>
+          <li>Come back here: the device shows <strong>Connected</strong>, its log moves from <em>Queued</em> to <em>Sent</em>, and the <strong>Traffic</strong> table lists each request.</li>
+        </ol>
+        <small class="text-muted d-block mt-1">
+          <strong>Built-in mock</strong> = a pretend server inside the browser (nothing to install).
+          <strong>HTTP server</strong> = a real server: start <code>node tools/mock-adms/server.mjs</code> now, or the NextIT middleware later.
+        </small>
+      </div>
+    </div>
+  </div>
+
   <!-- Connection settings -->
   <div class="col-xl-5">
     <app-card cardTitle="Middleware connection (Push / ADMS)">
@@ -108,6 +128,7 @@
                       <br /><small class="text-muted">Delay {{ s.delaySeconds }}s</small>
                     } @else {
                       <span class="text-muted">Not connected</span>
+                      <br /><small class="text-muted">{{ reason(d) }}</small>
                     }
                   </td>
                   <td>{{ ago(s.lastHeartbeatOk) }}</td>

@@ -33,6 +33,11 @@ export class UserStore {
     this.save(this._users().map((u) => (u.id === id ? { ...u, ...this.clean(input) } : u)));
   }
 
+  /** Replace photos: map of user id → photo data URL. */
+  setPhotos(photos: Map<string, string>): void {
+    this.save(this._users().map((u) => (photos.has(u.id) ? { ...u, photo: photos.get(u.id)! } : u)));
+  }
+
   setActive(id: string, active: boolean): void {
     this.save(this._users().map((u) => (u.id === id ? { ...u, active } : u)));
   }

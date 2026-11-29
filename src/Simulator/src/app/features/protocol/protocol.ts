@@ -1,5 +1,6 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import { SharedModule } from 'src/app/theme/shared/shared.module';
 import { STATE_BADGE, VirtualDevice, deviceState } from 'src/app/core/models/device';
@@ -13,7 +14,7 @@ import { PushService } from 'src/app/core/services/push.service';
 
 @Component({
   selector: 'app-protocol',
-  imports: [SharedModule, FormsModule],
+  imports: [SharedModule, FormsModule, RouterLink],
   templateUrl: './protocol.html'
 })
 export class Protocol {
@@ -64,6 +65,21 @@ export class Protocol {
 
   protected session(d: VirtualDevice) {
     return this.push.sessions()[d.id] ?? newSession();
+  }
+
+  /** Why a Push device has no session. */
+  protected reason(d: VirtualDevice): string {
+    if (!this.settings().enabled) return 'Push is disabled above';
+    switch (deviceState(d)) {
+      case 'Stopped':
+        return 'Device stopped — start it in Fleet Control';
+      case 'Rebooting':
+        return 'Rebooting…';
+      case 'Offline':
+        return 'Network lost — restore it in Fleet Control';
+      default:
+        return this.session(d).lastError ? 'Retrying after error' : 'Connecting…';
+    }
   }
 
   protected queued(d: VirtualDevice): number {

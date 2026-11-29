@@ -48,19 +48,23 @@
   <div class="col-xl-4 col-md-12">
     <app-card cardTitle="Middleware link">
       <div class="d-flex align-items-center">
-        <i class="feather icon-link f-30 text-c-red me-3"></i>
+        <i class="feather icon-link f-30 me-3" [class.text-c-green]="connected() > 0" [class.text-c-red]="connected() === 0"></i>
         <div>
-          <h4 class="mb-0">Offline</h4>
-          <span class="text-muted">Not configured yet</span>
+          <h4 class="mb-0">{{ connected() }} device(s) connected</h4>
+          <span class="text-muted">
+            {{ protocol().mode === 'mock' ? 'Built-in mock server' : protocol().serverUrl }}
+            @if (!protocol().enabled) { · Push disabled }
+          </span>
+          <br /><a routerLink="/protocol" class="f-13">Open Protocol</a>
         </div>
       </div>
     </app-card>
-    <app-card cardTitle="Log buffer">
+    <app-card cardTitle="Device logs">
       <div class="d-flex align-items-center">
         <i class="feather icon-server f-30 text-c-blue me-3"></i>
         <div>
-          <h4 class="mb-0">{{ bufferedLogs() }}</h4>
-          <span class="text-muted">Logs waiting to be sent</span>
+          <h4 class="mb-0">{{ bufferedLogs() | number }}</h4>
+          <span class="text-muted">stored on devices · {{ queuedLogs() }} waiting to be sent</span>
         </div>
       </div>
     </app-card>

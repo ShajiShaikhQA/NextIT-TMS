@@ -114,11 +114,14 @@
                       {{ d.bufferUsed | number }} / {{ d.bufferCapacity | number }}
                       @if (bufferFull(d)) { · FULL }
                     </small>
+                    @if (attendance.queuedCount(d.id) > 0) {
+                      <small class="text-warning ms-1">({{ attendance.queuedCount(d.id) }} queued)</small>
+                    }
                     <div class="progress my-1" style="height: 5px">
                       <div class="progress-bar" [class.bg-danger]="bufferPercent(d) >= 90" [style.width.%]="bufferPercent(d)"></div>
                     </div>
                     <button type="button" class="btn btn-sm btn-light-danger me-1 py-0" (click)="fleet.fillBuffer(d)" [disabled]="bufferFull(d)">Fill</button>
-                    <button type="button" class="btn btn-sm btn-light-secondary py-0" (click)="fleet.clearBuffer(d)" [disabled]="d.bufferUsed === 0">Clear</button>
+                    <button type="button" class="btn btn-sm btn-light-secondary py-0" (click)="fleet.clearBuffer(d)" [disabled]="d.bufferUsed === 0" title="Delete all logs on the device">Clear</button>
                   </td>
                   <td class="text-nowrap">
                     @if (d.protocol === 'Pull') {
