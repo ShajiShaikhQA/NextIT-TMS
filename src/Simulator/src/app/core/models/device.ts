@@ -7,8 +7,14 @@ export type DeviceDirection = 'In' | 'Out' | 'InOut';
 /** How the device talks to the middleware. */
 export type DeviceProtocol = 'Push' | 'Pull';
 
-/** Runtime state. Start/stop/reboot arrive with Fleet Control (v0.3.0). */
-export type DeviceStatus = 'Stopped' | 'Running' | 'Offline';
+/** Power state of the device. */
+export type DeviceStatus = 'Stopped' | 'Running' | 'Rebooting';
+
+/** Network link between the device and the middleware. */
+export type NetworkState = 'Connected' | 'Lost';
+
+/** What the operator sees: power + network combined. */
+export type DeviceState = 'Online' | 'Offline' | 'Stopped' | 'Rebooting';
 
 export interface VirtualDevice {
   id: string;
@@ -30,12 +36,20 @@ export interface VirtualDevice {
   /** Logs currently in the device buffer, not yet sent to the middleware. */
   bufferUsed: number;
   status: DeviceStatus;
+  network: NetworkState;
+  /** When a reboot finishes (ISO time); set while status is Rebooting. */
+  rebootUntil?: string;
+  /** Last heartbeat sent while online (ISO time). */
+  lastHeartbeatAt?: string;
   createdAt: string;
   updatedAt: string;
 }
 
 /** Fields the user edits in the form. */
-export type DeviceInput = Omit<VirtualDevice, 'id' | 'bufferUsed' | 'status' | 'createdAt' | 'updatedAt'>;
+export type DeviceInput = Omit<
+  VirtualDevice,
+  'id' | 'bufferUsed' | 'status' | 'network' | 'rebootUntil' | 'lastHeartbeatAt' | 'createdAt' | 'updatedAt'
+>;
 
 export const DEVICE_MODELS: Record<DeviceType, string[]> = {
   Attendance: ['SpeedFace-V5L', 'SpeedFace-V4L', 'MB460', 'K40 Pro', 'uFace 800'],
@@ -48,4 +62,27 @@ export const DIRECTION_LABELS: Record<DeviceDirection, string> = {
   In: 'In',
   Out: 'Out',
   InOut: 'In / Out'
+};
+
+/** Seconds between heartbeats while a device is online (ZKTeco ADMS default is about 10–30 s). */
+export const HEARTBEAT_SECONDS = 10;
+
+/** How long a simulated reboot takes. */
+export const REBOOT_SECONDS = 8;
+
+export function deviceState(d: Pick<VirtualDevice, 'status' | 'network'>): DeviceState {
+  if (d.status === 'Stopped') return 'Stopped';
+  if (d.status === 'Rebooting') return 'Rebooting';
+  return d.network === 'Connected' ? 'Online' : 'Offline';
+}
+
+export function isBufferFull(d: Pick<VirtualDevice, 'bufferUsed' | 'bufferCapacity'>): boolean {
+  return d.bufferUsed >= d.bufferCapacity;
+}
+
+export const STATE_BADGE: Record<DeviceState, string> = {
+  Online: 'bg-success',
+  Offline: 'bg-danger',
+  Stopped: 'bg-secondary',
+  Rebooting: 'bg-warning'
 };
