@@ -13,23 +13,32 @@
   }
 
   <div class="col-xl-8 col-md-12">
-    <app-card cardTitle="Recent device events" blockClass="p-0">
+    <app-card [customHeader]="true" blockClass="p-0">
+      <div class="app-card-header d-flex align-items-center w-100">
+        <h5 class="mb-0 me-auto">Recent activity</h5>
+        <a routerLink="/fleet" class="f-13">Open Fleet Control</a>
+      </div>
       <div class="table-responsive">
         <table class="table table-hover mb-0">
           <thead>
             <tr>
               <th>Time</th>
               <th>Device</th>
-              <th>User</th>
-              <th>Mode</th>
-              <th>State</th>
-              <th>Result</th>
+              <th>Event</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td colspan="6" class="text-center text-muted py-4">No events yet. Create a device to start simulating.</td>
-            </tr>
+            @for (e of recent(); track e.id) {
+              <tr>
+                <td class="text-nowrap text-muted">{{ e.at | date: 'dd/MM HH:mm:ss' }}</td>
+                <td>{{ e.deviceName || 'Fleet' }}</td>
+                <td><span class="badge me-2" [class]="'bg-' + e.level">&nbsp;</span>{{ e.message }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="3" class="text-center text-muted py-4">No activity yet. Add a device and start it in Fleet Control.</td>
+              </tr>
+            }
           </tbody>
         </table>
       </div>

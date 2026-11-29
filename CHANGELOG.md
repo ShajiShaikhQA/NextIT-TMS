@@ -5,6 +5,25 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [simulator-v0.3.0] - 2026-11-30
+
+### Simulator
+- Added
+  - **Fleet Control** (`/fleet`):
+    - Start, stop and reboot devices (reboot takes 8 s, with countdown).
+    - Simulate **network loss** and restore per device; state shows Online / Offline / Stopped / Rebooting.
+    - **Clock drift** buttons (−5m, −1m, +1m, +5m) and **Sync** per device.
+    - **Buffer full**: fill or clear a device's log buffer.
+    - Select several devices (or all) and start / stop / reboot them together.
+    - **Bulk create** up to 200 devices with a name prefix, consecutive IP addresses, and optional auto-start.
+    - Summary cards: Online, Offline, Stopped, Buffer full.
+  - Heartbeat engine: online devices record a heartbeat every 10 s (sent to the middleware from v0.5.0).
+  - **Activity log**: every device event (added, started, network lost, reboot, drift, buffer full …), kept in the browser, newest first.
+- Changed
+  - Dashboard: Online and Alerts cards use live state; "Recent activity" table replaces the placeholder.
+  - Devices list shows the live state badge.
+  - Devices saved by v0.2.0 are upgraded automatically.
+
 ## [simulator-v0.2.0] - 2026-11-30
 
 ### Simulator
@@ -50,6 +69,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   - Versioning, branching and commit conventions.
   - `.gitignore` for Angular and .NET; `src/`, `db/`, `docs/` folders.
 
+[simulator-v0.3.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.3.0
 [simulator-v0.2.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.2.0
 [simulator-v0.1.1]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.1.1
 [simulator-v0.1.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.1.0

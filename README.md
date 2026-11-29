@@ -4,7 +4,7 @@
 
 | App | Technology | Phase 1 status |
 | --- | --- | --- |
-| Device Simulator | Angular 22 + Bootstrap 5 (Gradient Able theme) | 🟡 In progress — `simulator-v0.2.0` (Device Manager) |
+| Device Simulator | Angular 22 + Bootstrap 5 (Gradient Able theme) | 🟡 In progress — `simulator-v0.3.0` (Fleet Control) |
 | Middleware | ASP.NET Core Web API + Worker Service + MVC admin | ⚪ Not started |
 | TMS | ASP.NET Core MVC + Web API | ⚪ Not started |
 | Database | SQL Server | ⚪ Not started |
@@ -44,7 +44,7 @@ The simulator talks **only to the Middleware**, never to the TMS directly.
 | `simulator-v0.1.0` | ✅ Angular project scaffold, layout, navigation |
 | `simulator-v0.1.1` | ✅ Gradient Able admin theme (header, sidebar, cards, UI Kit reference pages) |
 | `simulator-v0.2.0` | ✅ Device Manager (create / edit / list virtual devices) |
-| `simulator-v0.3.0` | Fleet Control (start, stop, reboot, network loss, drift, buffer full) |
+| `simulator-v0.3.0` | ✅ Fleet Control (start, stop, reboot, network loss, drift, buffer full) |
 | `simulator-v0.4.0` | Verification modes + outcomes + punch states |
 | `simulator-v0.5.0` | Push protocol (ADMS-style) against a mock / real Middleware |
 | `simulator-v0.6.0` | Scenario Runner & Load Generator |
