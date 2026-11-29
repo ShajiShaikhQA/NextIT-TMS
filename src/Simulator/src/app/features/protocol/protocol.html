@@ -1,8 +1,219 @@
 <div class="row">
+  <!-- How to use -->
   <div class="col-sm-12">
-    <app-card cardTitle="Device protocol">
-      <p>Push: ZKTeco ADMS-style HTTP (heartbeat, batched logs, OK acknowledgement). Pull: SDK-style log reads through a SignalR channel.</p>
-      <span class="badge bg-primary-subtle text-primary">Planned for simulator-v0.5.0 / v0.8.0</span>
+    <div class="alert alert-primary d-flex gap-3 align-items-start">
+      <i class="feather icon-info f-20 mt-1"></i>
+      <div>
+        <strong>What this page is:</strong> how the virtual devices deliver punches to the middleware, using the same
+        <em>Push (ADMS)</em> protocol as real ZKTeco terminals. It runs on its own — you only watch and tune it here.
+        <ol class="mb-0 mt-2 ps-3">
+          <li>Make sure a device uses protocol <strong>Push</strong> (Devices → Edit) and is <strong>Online</strong> (Fleet Control → Start).</li>
+          <li>Punch on the <a routerLink="/verification">Verification</a> page.</li>
+          <li>Come back here: the device shows <strong>Connected</strong>, its log moves from <em>Queued</em> to <em>Sent</em>, and the <strong>Traffic</strong> table lists each request.</li>
+        </ol>
+        <small class="text-muted d-block mt-1">
+          <strong>Built-in mock</strong> = a pretend server inside the browser (nothing to install).
+          <strong>HTTP server</strong> = a real server: start <code>node tools/mock-adms/server.mjs</code> now, or the NextIT middleware later.
+        </small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Connection settings -->
+  <div class="col-xl-5">
+    <app-card cardTitle="Middleware connection (Push / ADMS)">
+      <div class="form-check form-switch mb-3">
+        <input class="form-check-input" type="checkbox" id="enabled" [ngModel]="settings().enabled" (ngModelChange)="set('enabled', $event)" />
+        <label class="form-check-label" for="enabled">Push enabled — online Push devices talk to the server</label>
+      </div>
+
+      <label class="form-label d-block">Server</label>
+      <div class="btn-group btn-group-sm mb-3" role="group" aria-label="Server mode">
+        <button type="button" class="btn" [class.btn-primary]="settings().mode === 'mock'" [class.btn-light-primary]="settings().mode !== 'mock'" (click)="set('mode', 'mock')">
+          <i class="feather icon-cpu"></i> Built-in mock
+        </button>
+        <button type="button" class="btn" [class.btn-primary]="settings().mode === 'http'" [class.btn-light-primary]="settings().mode !== 'http'" (click)="set('mode', 'http')">
+          <i class="feather icon-globe"></i> HTTP server
+        </button>
+      </div>
+
+      @if (settings().mode === 'http') {
+        <label class="form-label d-block" for="url">Server URL</label>
+        <div class="input-group mb-1">
+          <input id="url" class="form-control" [ngModel]="urlDraft()" (ngModelChange)="urlDraft.set($event)" (blur)="saveUrl()" placeholder="http://localhost:8081" />
+          <button type="button" class="btn btn-outline-primary" (click)="test()" [disabled]="testing()">
+            {{ testing() ? 'Testing…' : 'Test' }}
+          </button>
+        </div>
+        <div class="form-text mb-3">
+          Devices call <code>{{ settings().serverUrl }}/iclock/…</code>. For a quick test run the mock ADMS server:
+          <code>node tools/mock-adms/server.mjs</code>
+        </div>
+      } @else {
+        <p class="text-muted small">
+          Requests are answered inside the browser like an ADMS server would. Use it until the middleware is ready.
+        </p>
+        <label class="form-label" for="fail">Mock failure rate: {{ settings().mockFailRate }}%</label>
+        <input id="fail" type="range" class="form-range mb-3" min="0" max="100" step="5" [ngModel]="settings().mockFailRate" (ngModelChange)="set('mockFailRate', $event)" />
+        <button type="button" class="btn btn-sm btn-outline-primary mb-3" (click)="test()" [disabled]="testing()">Test</button>
+      }
+      @if (testResult()) {
+        <div class="alert py-2" [class.alert-success]="testResult().startsWith('Connected')" [class.alert-danger]="!testResult().startsWith('Connected')">
+          {{ testResult() }}
+        </div>
+      }
+
+      <div class="row">
+        <div class="col-6">
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" id="realtime" [ngModel]="settings().realtime" (ngModelChange)="set('realtime', $event)" />
+            <label class="form-check-label" for="realtime">Realtime upload</label>
+          </div>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" id="photos" [ngModel]="settings().uploadPhotos" (ngModelChange)="set('uploadPhotos', $event)" />
+            <label class="form-check-label" for="photos">Upload photos</label>
+          </div>
+        </div>
+        <div class="col-6">
+          <label class="form-label" for="batch">Batch size</label>
+          <input id="batch" type="number" class="form-control form-control-sm" min="1" max="500" [ngModel]="settings().batchSize" (ngModelChange)="set('batchSize', $event)" />
+        </div>
+      </div>
+    </app-card>
+  </div>
+
+  <!-- How it works -->
+  <div class="col-xl-7">
+    <app-card cardTitle="What a Push device sends">
+      <table class="table table-sm mb-2">
+        <tbody>
+          <tr><td><span class="badge bg-primary">Handshake</span></td><td><code>GET /iclock/cdata?SN=…&amp;options=all</code></td><td class="text-muted">server replies with Delay, ErrorDelay, TransInterval …</td></tr>
+          <tr><td><span class="badge bg-success">ATTLOG</span></td><td><code>POST /iclock/cdata?SN=…&amp;table=ATTLOG</code></td><td class="text-muted">PIN ⇥ time ⇥ status ⇥ verify …, kept until server says OK</td></tr>
+          <tr><td><span class="badge bg-info">ATTPHOTO</span></td><td><code>POST /iclock/fdata?SN=…&amp;table=ATTPHOTO</code></td><td class="text-muted">captured photo (JPEG)</td></tr>
+          <tr><td><span class="badge bg-secondary">Heartbeat</span></td><td><code>GET /iclock/getrequest?SN=…</code></td><td class="text-muted">every Delay seconds; reply "OK" or commands</td></tr>
+          <tr><td><span class="badge bg-warning">Command reply</span></td><td><code>POST /iclock/devicecmd?SN=…</code></td><td class="text-muted">ID=…&amp;Return=0&amp;CMD=…</td></tr>
+        </tbody>
+      </table>
+      <small class="text-muted">
+        Only <strong>online Push</strong> devices connect. Stopping a device or cutting its network ends the session; punches keep queuing in
+        the buffer and are sent after the next handshake.
+        @if (pullCount() > 0) { {{ pullCount() }} Pull device(s) wait for the middleware to poll them (v0.8.0). }
+      </small>
+    </app-card>
+  </div>
+
+  <!-- Push devices -->
+  <div class="col-sm-12">
+    <app-card cardTitle="Push devices" blockClass="p-0">
+      @if (pushDevices().length === 0) {
+        <p class="text-center text-muted py-4 mb-0">No devices use the Push protocol.</p>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-hover mb-0 align-middle">
+            <thead>
+              <tr><th class="ps-4">Device</th><th>State</th><th>Session</th><th>Heartbeat</th><th>Queued</th><th>Sent</th><th>Last upload</th><th>Last error</th><th class="text-end">Actions</th></tr>
+            </thead>
+            <tbody>
+              @for (d of pushDevices(); track d.id) {
+                @let s = session(d);
+                <tr>
+                  <td class="ps-4">
+                    <h6 class="mb-0">{{ d.name }}</h6>
+                    <small><code>{{ d.serialNumber }}</code></small>
+                  </td>
+                  <td><span class="badge {{ stateBadge[state(d)] }}">{{ state(d) }}</span></td>
+                  <td>
+                    @if (s.handshakeDone) {
+                      <span class="text-c-green"><i class="feather icon-link"></i> Connected</span>
+                      <br /><small class="text-muted">Delay {{ s.delaySeconds }}s</small>
+                    } @else {
+                      <span class="text-muted">Not connected</span>
+                      <br /><small class="text-muted">{{ reason(d) }}</small>
+                    }
+                  </td>
+                  <td>{{ ago(s.lastHeartbeatOk) }}</td>
+                  <td>
+                    <span [class.fw-bold]="queued(d) > 0">{{ queued(d) }}</span>
+                  </td>
+                  <td>{{ s.sentThisSession }}</td>
+                  <td>{{ ago(s.lastUploadAt) }}</td>
+                  <td style="max-width: 260px">
+                    @if (s.lastError) {
+                      <small class="text-danger">{{ s.lastError }}</small>
+                    } @else { — }
+                  </td>
+                  <td class="text-end text-nowrap">
+                    <button type="button" class="btn btn-sm btn-light-primary me-1" title="Upload queued logs now" (click)="push.sendNow(d)" [disabled]="queued(d) === 0">
+                      <i class="feather icon-upload"></i>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-light-secondary" title="Reconnect (new handshake)" (click)="push.reconnect(d)">
+                      <i class="feather icon-refresh-cw"></i>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </app-card>
+  </div>
+
+  <!-- Traffic -->
+  <div class="col-sm-12">
+    <app-card [customHeader]="true" blockClass="p-0">
+      <div class="app-card-header d-flex flex-wrap align-items-center gap-2 w-100">
+        <h5 class="mb-0 me-auto">Traffic <small class="text-muted">(last 200, click a row for details)</small></h5>
+        <select class="form-select form-select-sm" style="max-width: 170px" [ngModel]="kindFilter()" (ngModelChange)="kindFilter.set($event)">
+          <option value="">All requests</option>
+          <option value="Handshake">Handshake</option>
+          <option value="ATTLOG">ATTLOG</option>
+          <option value="ATTPHOTO">ATTPHOTO</option>
+          <option value="Heartbeat">Heartbeat</option>
+          <option value="Command reply">Command reply</option>
+          <option value="Test">Test</option>
+        </select>
+        <button type="button" class="btn btn-sm btn-light-secondary m-0" (click)="transport.clear()">Clear</button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+          <thead>
+            <tr><th class="ps-4">Time</th><th>Device</th><th>Type</th><th>Request</th><th>Status</th><th>Response</th><th>ms</th></tr>
+          </thead>
+          <tbody>
+            @for (t of traffic(); track t.id) {
+              <tr (click)="toggle(t.id)" style="cursor: pointer">
+                <td class="ps-4 text-nowrap text-muted">{{ t.at | date: 'HH:mm:ss' }}</td>
+                <td class="text-nowrap">{{ t.deviceName }}</td>
+                <td>{{ t.kind }}</td>
+                <td class="font-monospace small text-truncate" style="max-width: 380px">{{ t.method }} {{ t.url }}</td>
+                <td><span class="badge" [class.bg-success]="t.ok" [class.bg-danger]="!t.ok">{{ t.status || 'ERR' }}</span></td>
+                <td class="font-monospace small text-truncate" style="max-width: 200px">{{ t.responseBody.split('\n')[0] }}</td>
+                <td class="text-muted">{{ t.ms }}</td>
+              </tr>
+              @if (expanded() === t.id) {
+                <tr>
+                  <td colspan="7" class="bg-light ps-4">
+                    <div class="row small">
+                      <div class="col-md-6">
+                        <strong>Request</strong>
+                        <pre class="mb-0">{{ t.method }} {{ t.url }}
+{{ t.requestBody }}</pre>
+                      </div>
+                      <div class="col-md-6">
+                        <strong>Response ({{ t.status || 'no response' }})</strong>
+                        <pre class="mb-0">{{ t.responseBody }}</pre>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr><td colspan="7" class="text-center text-muted py-4">No traffic yet. Start a Push device in Fleet Control.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </app-card>
   </div>
 </div>

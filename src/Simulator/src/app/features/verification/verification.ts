@@ -16,6 +16,7 @@ import {
   autoState
 } from 'src/app/core/models/attendance';
 import { STATE_BADGE, deviceState } from 'src/app/core/models/device';
+import { toJpeg } from 'src/app/core/models/avatar';
 import { FACTOR_ICONS, SimUser, enrolledFactors } from 'src/app/core/models/user';
 import { AttendanceService } from 'src/app/core/services/attendance.service';
 import { DeviceStore } from 'src/app/core/services/device-store.service';
@@ -31,6 +32,7 @@ const SCREEN_TEXT: Record<AttemptResult, { title: string; detail: string; ok: bo
   'Not Enrolled': { title: 'Not enrolled', detail: 'User has no template for this mode', ok: false },
   Expired: { title: 'Access denied', detail: 'User validity expired', ok: false },
   'Unknown User': { title: 'Not registered', detail: 'User ID not found on device', ok: false },
+  Inactive: { title: 'Not activated', detail: 'User is not active — activate on the Users list', ok: false },
   'Device Off': { title: 'No response', detail: 'Device is stopped or rebooting', ok: false },
   'Buffer Full': { title: 'Log full', detail: 'Attendance log is full — clear the buffer', ok: false }
 };
@@ -63,6 +65,12 @@ export class Verification {
   protected readonly outcome = signal<Outcome>('Auto');
   protected readonly punchState = signal<PunchState | 'Auto'>('Auto');
   protected readonly filterDevice = signal('');
+  protected readonly generateCount = signal(10);
+  protected readonly userFilter = signal<'all' | 'active' | 'inactive'>('all');
+  protected readonly userSearch = signal('');
+  protected readonly userLimit = signal(25);
+  protected readonly tab = signal<'employees' | 'logs'>('employees');
+  protected readonly importMessage = signal('');
   protected readonly limit = signal(20);
 
   protected readonly now = signal(Date.now());
@@ -80,6 +88,16 @@ export class Verification {
     const a = this.lastAttempt();
     return a ? SCREEN_TEXT[a.result] : null;
   });
+  protected readonly filteredUsers = computed(() => {
+    const q = this.userSearch().trim().toLowerCase();
+    const f = this.userFilter();
+    return this.users
+      .users()
+      .filter((u) => f === 'all' || (f === 'active' ? u.active : !u.active))
+      .filter((u) => !q || u.name.toLowerCase().includes(q) || u.userId.includes(q));
+  });
+  protected readonly visibleUsers = computed(() => this.filteredUsers().slice(0, this.userLimit()));
+
   protected readonly attempts = computed(() => {
     const f = this.filterDevice();
     return this.attendance.attempts().filter((a) => !f || a.deviceId === f).slice(0, this.limit());
@@ -110,6 +128,46 @@ export class Verification {
   protected editUser(u: SimUser): void {
     const ref = this.modals.open(UserForm, { size: 'lg', backdrop: 'static' });
     ref.componentInstance.user = u;
+  }
+
+  protected generate(): void {
+    const n = Math.max(1, Math.min(500, Number(this.generateCount()) || 10));
+    this.users.generateRandom(n);
+  }
+
+  /** Short label for the compact mode buttons. */
+  protected short(label: string): string {
+    return label.replace('Fingerprint', 'FP').replace('Password / PIN', 'PIN').replace('Password', 'PIN');
+  }
+
+  /**
+   * Bulk photo import: pick many image files; they replace the illustrated avatars of employees,
+   * in list order. Use photos you have the rights to (consenting staff, licensed or AI-generated faces).
+   */
+  protected async importPhotos(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const files = [...(input.files ?? [])].filter((f) => f.type.startsWith('image/'));
+    input.value = '';
+    const targets = this.users.users().filter((u) => u.photo.startsWith('data:image/svg'));
+    const pairs = targets.slice(0, files.length).map((u, i) => [u, files[i]] as const);
+    const photos = new Map<string, string>();
+    for (const [u, f] of pairs) {
+      const url = await new Promise<string>((res) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result as string);
+        r.readAsDataURL(f);
+      });
+      try {
+        photos.set(u.id, await toJpeg(url, 160, 0.75));
+      } catch {
+        // skip unreadable files
+      }
+    }
+    this.users.setPhotos(photos);
+    const left = files.length - photos.size;
+    this.importMessage.set(
+      `${photos.size} photo(s) assigned.` + (left > 0 ? ` ${left} not used (no more employees with an illustrated avatar).` : '')
+    );
   }
 
   protected removeUser(u: SimUser): void {

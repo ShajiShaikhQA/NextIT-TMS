@@ -33,7 +33,7 @@ export interface VirtualDevice {
   clockOffsetSeconds: number;
   /** Max attendance logs the device can hold before "buffer full". */
   bufferCapacity: number;
-  /** Logs currently in the device buffer, not yet sent to the middleware. */
+  /** Attendance logs stored on the device (sent or not), until the logs are cleared. */
   bufferUsed: number;
   status: DeviceStatus;
   network: NetworkState;

@@ -1,10 +1,10 @@
-// Simulated terminal display.
+// Simulated terminal display (compact).
 .device-screen {
   background: #1b2330;
-  border-radius: 12px;
+  border-radius: 10px;
   color: #e8eef7;
-  padding: 18px 20px;
-  min-height: 260px;
+  padding: 12px 14px;
+  min-height: 210px;
   display: flex;
   flex-direction: column;
 
@@ -17,30 +17,41 @@
 
   .screen-clock {
     font-family: monospace;
-    font-size: 30px;
+    font-size: 26px;
     text-align: center;
-    margin: 14px 0 4px;
+    margin: 8px 0 2px;
     letter-spacing: 1px;
   }
 
   .screen-state {
     text-align: center;
     color: #8fa1b8;
-    font-size: 13px;
+    font-size: 12px;
+  }
+
+  .screen-photo {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    object-fit: cover;
+    flex-shrink: 0;
   }
 
   .screen-result {
     margin-top: auto;
     border-radius: 8px;
-    padding: 12px;
-    text-align: center;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
 
     &.ok { background: rgba(29, 233, 182, 0.15); color: #1de9b6; }
     &.fail { background: rgba(255, 82, 82, 0.15); color: #ff6b6b; }
 
-    h4 { color: inherit; margin: 0 0 4px; }
-    p { margin: 0; color: #e8eef7; font-size: 13px; }
-    p.text-muted { color: #8fa1b8 !important; font-size: 12px; }
+    h5 { color: inherit; margin: 0 0 2px; font-size: 15px; }
+    p { margin: 0; color: #e8eef7; font-size: 12px; }
+    p.text-muted { color: #8fa1b8 !important; font-size: 11px; }
   }
 
   .screen-off {
@@ -51,5 +62,23 @@
 }
 
 .mode-pills .btn {
-  margin: 0 6px 6px 0;
+  margin: 0 4px 4px 0;
+  padding: 2px 8px;
+  font-size: 12px;
+
+  i { margin-right: 2px; }
+}
+
+.emp-photo {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.emp-photo-sm {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
 }

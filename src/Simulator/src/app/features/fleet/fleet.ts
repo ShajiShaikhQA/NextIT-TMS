@@ -6,6 +6,7 @@ import { STATE_BADGE, VirtualDevice, deviceState, isBufferFull } from 'src/app/c
 import { deviceClock } from 'src/app/core/models/device-clock';
 import { timeAgo } from 'src/app/core/models/time-ago';
 import { ActivityLog } from 'src/app/core/services/activity-log.service';
+import { AttendanceService } from 'src/app/core/services/attendance.service';
 import { DeviceStore } from 'src/app/core/services/device-store.service';
 import { FleetService } from 'src/app/core/services/fleet.service';
 import { BulkCreate } from './bulk-create/bulk-create';
@@ -19,6 +20,7 @@ export class Fleet {
   protected readonly store = inject(DeviceStore);
   protected readonly fleet = inject(FleetService);
   protected readonly activity = inject(ActivityLog);
+  protected readonly attendance = inject(AttendanceService);
   private readonly modals = inject(NgbModal);
 
   protected readonly stateBadge = STATE_BADGE;
