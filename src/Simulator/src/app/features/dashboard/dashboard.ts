@@ -4,6 +4,8 @@ import { SharedModule } from 'src/app/theme/shared/shared.module';
 import { DeviceStore } from 'src/app/core/services/device-store.service';
 import { ActivityLog } from 'src/app/core/services/activity-log.service';
 import { AttendanceService } from 'src/app/core/services/attendance.service';
+import { PushService } from 'src/app/core/services/push.service';
+import { ProtocolSettingsStore } from 'src/app/core/services/protocol-settings.service';
 
 interface StatCard {
   title: string;
@@ -33,5 +35,10 @@ export class Dashboard {
   ]);
 
   protected readonly bufferedLogs = this.store.bufferedLogs;
+  protected readonly queuedLogs = this.attendance.queuedTotal;
+
+  private readonly push = inject(PushService);
+  protected readonly protocol = inject(ProtocolSettingsStore).settings;
+  protected readonly connected = computed(() => Object.values(this.push.sessions()).filter((s) => s.handshakeDone).length);
   protected readonly recent = computed(() => this.activity.entries().slice(0, 8));
 }

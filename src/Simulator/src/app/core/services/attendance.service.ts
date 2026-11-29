@@ -93,7 +93,11 @@ export class AttendanceService {
       .reverse();
   }
 
-  /** The middleware acknowledged these logs: mark them sent and free the buffer space. */
+  /**
+   * The middleware acknowledged these logs: mark them sent.
+   * Like a real terminal, the records stay in the device log memory (they still count toward
+   * the buffer) until the logs are cleared on the device.
+   */
   markSent(deviceId: string, logIds: number[]): void {
     const ids = new Set(logIds);
     this.save(
@@ -101,9 +105,15 @@ export class AttendanceService {
         a.deviceId === deviceId && a.log && ids.has(a.log.logId) && !a.log.sent ? { ...a, log: { ...a.log, sent: true } } : a
       )
     );
-    const d = this.devices.getById(deviceId);
-    if (d) this.devices.patch(deviceId, { bufferUsed: Math.max(0, d.bufferUsed - ids.size) });
   }
+
+  /** Records on the device not yet acknowledged by the middleware. */
+  queuedCount(deviceId: string): number {
+    return this._attempts().filter((a) => a.deviceId === deviceId && a.log && !a.log.sent).length;
+  }
+
+  /** Queued records across all devices. */
+  readonly queuedTotal = computed(() => this._attempts().filter((a) => a.log && !a.log.sent).length);
 
   /** Remove stored logs of a device (used when its buffer is cleared). */
   clearDevice(deviceId: string): void {

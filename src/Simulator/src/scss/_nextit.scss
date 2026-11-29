@@ -10,6 +10,15 @@
   letter-spacing: 0.5px;
 
   i { font-size: 22px; }
+
+  .nextit-logo-img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    background: #fff;
+    border-radius: 6px;
+    padding: 2px;
+  }
   small { font-weight: 400; font-size: 12px; opacity: 0.85; }
 }
 

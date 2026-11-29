@@ -5,6 +5,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [simulator-v0.5.1] - 2026-11-30
+
+### Simulator
+- Changed
+  - **Device log buffer works like a real terminal**: punches stay in the device log after the middleware receives them (they used to be removed on upload, so the buffer looked empty). Fleet / Devices show stored logs and how many are still queued; *Clear* deletes the logs on the device.
+  - **Verification page is compact**: one-row console (device, user with photo, Verify), short mode buttons, Result and Punch state as dropdowns, smaller device screen, and Employees / Attempts & logs in tabs.
+  - **Protocol page** explains what it is and how to use it, and says why a device is not connected (stopped, network lost, Push disabled).
+  - Dashboard "Middleware link" card shows live connected devices and the server in use.
+  - **Next IT icon** in the header and as the browser tab icon (`src/assets/images/nextit-icon.png`, falls back to nextit.qa if the file is missing).
+- Added
+  - **Import photos**: pick many photos at once; they replace the illustrated avatars of employees in list order (resized to 160 px JPEG).
+
 ## [simulator-v0.5.0] - 2026-11-30
 
 ### Simulator — Employees
@@ -110,6 +122,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   - Versioning, branching and commit conventions.
   - `.gitignore` for Angular and .NET; `src/`, `db/`, `docs/` folders.
 
+[simulator-v0.5.1]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.5.1
 [simulator-v0.5.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.5.0
 [simulator-v0.4.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.4.0
 [simulator-v0.3.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.3.0

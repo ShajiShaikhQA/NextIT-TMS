@@ -1,90 +1,97 @@
 <div class="row">
-  <!-- Punch console -->
-  <div class="col-xl-7">
-    <app-card cardTitle="Punch console">
+  <!-- Punch console (compact) -->
+  <div class="col-xl-8">
+    <app-card cardTitle="Punch console" blockClass="py-3">
       @if (devices.count() === 0) {
         <p class="text-muted mb-0">Add a device on the <a routerLink="/devices">Devices</a> page first.</p>
       } @else {
-        <div class="row">
-          <div class="col-md-6 mb-3">
-            <label class="form-label" for="device">Device</label>
-            <select id="device" class="form-select" [ngModel]="deviceId()" (ngModelChange)="deviceId.set($event)">
+        <div class="row g-2 align-items-end mb-2">
+          <div class="col-md-5">
+            <label class="form-label small mb-1" for="device">Device</label>
+            <select id="device" class="form-select form-select-sm" [ngModel]="deviceId()" (ngModelChange)="deviceId.set($event)">
               @for (d of devices.devices(); track d.id) {
                 <option [value]="d.id">{{ d.name }} — {{ devState(d) }}</option>
               }
             </select>
-            @if (device(); as d) {
-              <small class="text-muted">{{ d.type }} · {{ d.direction === 'InOut' ? 'In / Out' : d.direction }} · buffer {{ d.bufferUsed | number }} / {{ d.bufferCapacity | number }}</small>
-            }
           </div>
-          <div class="col-md-6 mb-3">
-            <label class="form-label" for="user">User ID</label>
-            <input id="user" class="form-control" list="user-list" placeholder="e.g. 1001" [ngModel]="userId()" (ngModelChange)="userId.set($event)" />
+          <div class="col-md-4">
+            <label class="form-label small mb-1" for="user">User ID</label>
+            <div class="input-group input-group-sm">
+              @if (selectedUser(); as u) {
+                <span class="input-group-text p-1"><img [src]="u.photo" class="emp-photo-sm" alt="" /></span>
+              }
+              <input id="user" class="form-control" list="user-list" placeholder="e.g. 1001" [ngModel]="userId()" (ngModelChange)="userId.set($event)" />
+            </div>
             <datalist id="user-list">
               @for (u of users.users(); track u.id) {
                 <option [value]="u.userId">{{ u.name }}</option>
               }
             </datalist>
-            <small class="text-muted">
-              @if (selectedUser(); as u) {
-                {{ u.name }} · enrolled: {{ enrolled(u).join(', ') || 'nothing' }}
-                @if (!u.active) { · <span class="text-danger">not active</span> }
-              } @else if (userId()) {
-                Not enrolled on the devices — "Auto" will reject it.
-              }
-            </small>
+          </div>
+          <div class="col-md-3 d-grid">
+            <button type="button" class="btn btn-success btn-sm" (click)="verify()" [disabled]="!device() || !userId().trim()">
+              <i class="feather icon-check-circle"></i> Verify &amp; punch
+            </button>
           </div>
         </div>
+        <div class="small text-muted mb-2">
+          @if (selectedUser(); as u) {
+            <strong class="text-body">{{ u.name }}</strong> · {{ enrolled(u).join(', ') || 'nothing enrolled' }}
+            @if (!u.active) { · <span class="text-danger">not active</span> }
+          } @else if (userId()) {
+            Not enrolled — "Auto" will reject it.
+          }
+          @if (device(); as d) {
+            <span class="float-end">{{ d.type }} · buffer {{ d.bufferUsed | number }} / {{ d.bufferCapacity | number }}</span>
+          }
+        </div>
 
-        <label class="form-label d-block">Verification mode</label>
         <div class="mode-pills mb-2">
           @for (m of modes; track m.key) {
-            <button type="button" class="btn btn-sm" [class.btn-primary]="modeKey() === m.key" [class.btn-light-primary]="modeKey() !== m.key" (click)="modeKey.set(m.key)">
-              @for (f of m.factors; track f) {
-                <i class="feather {{ factorIcons[f] }}"></i>
-              }
-              {{ m.label }}
+            <button
+              type="button"
+              class="btn btn-sm"
+              [title]="m.label"
+              [class.btn-primary]="modeKey() === m.key"
+              [class.btn-light-primary]="modeKey() !== m.key"
+              (click)="modeKey.set(m.key)"
+            >
+              @for (f of m.factors; track f) {<i class="feather {{ factorIcons[f] }}"></i>}
+              {{ short(m.label) }}
             </button>
           }
         </div>
 
-        <div class="row">
-          <div class="col-md-5 mb-3">
-            <label class="form-label" for="outcome">Result</label>
-            <select id="outcome" class="form-select" [ngModel]="outcome()" (ngModelChange)="outcome.set($event)">
+        <div class="row g-2">
+          <div class="col-md-6">
+            <label class="form-label small mb-1" for="outcome">Result</label>
+            <select id="outcome" class="form-select form-select-sm" [ngModel]="outcome()" (ngModelChange)="outcome.set($event)">
               @for (o of outcomes; track o) {
                 <option [value]="o">{{ o === 'Auto' ? 'Auto (by enrollment)' : o }}</option>
               }
             </select>
           </div>
-          <div class="col-md-7 mb-3">
-            <label class="form-label d-block">Punch state</label>
+          <div class="col-md-6">
+            <label class="form-label small mb-1" for="state">Punch state</label>
             @if (device()?.type === 'Access') {
-              <small class="text-muted">Access devices log In / Out from their direction.</small>
+              <input id="state" class="form-control form-control-sm" disabled value="From door direction (In / Out)" />
             } @else {
-              <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="Punch state">
-                <button type="button" class="btn" [class.btn-primary]="punchState() === 'Auto'" [class.btn-light-primary]="punchState() !== 'Auto'" (click)="punchState.set('Auto')" title="By device time">
-                  Auto ({{ autoStateNow() }})
-                </button>
+              <select id="state" class="form-select form-select-sm" [ngModel]="punchState()" (ngModelChange)="punchState.set($event)">
+                <option value="Auto">Auto by time ({{ autoStateNow() }})</option>
                 @for (s of punchStates; track s) {
-                  <button type="button" class="btn" [class.btn-primary]="punchState() === s" [class.btn-light-primary]="punchState() !== s" (click)="punchState.set(s)">{{ s }}</button>
+                  <option [value]="s">{{ s }}</option>
                 }
-              </div>
+              </select>
             }
           </div>
         </div>
-
-        <button type="button" class="btn btn-success" (click)="verify()" [disabled]="!device() || !userId().trim()">
-          <i class="feather icon-check-circle"></i> Verify &amp; punch
-        </button>
-        <small class="text-muted ms-2">Only a Match writes an attendance log into the device buffer.</small>
       }
     </app-card>
   </div>
 
-  <!-- Device screen -->
-  <div class="col-xl-5">
-    <app-card cardTitle="Device screen">
+  <!-- Device screen (compact) -->
+  <div class="col-xl-4">
+    <app-card [hidHeader]="true" blockClass="p-2">
       <div class="device-screen">
         @if (device(); as d) {
           <div class="screen-top">
@@ -106,14 +113,16 @@
                 @if (a.photo) {
                   <img class="screen-photo" [src]="a.photo" alt="Captured photo" />
                 }
-                <h4><i class="feather" [class.icon-check-circle]="s.ok" [class.icon-x-circle]="!s.ok"></i> {{ s.title }}</h4>
-                @if (a.log) {
-                  <p>{{ a.userName || a.userId }} · {{ a.log.punchState }} · {{ a.log.deviceTime.slice(11) }}</p>
-                  <p class="text-muted">{{ a.mode }} · log #{{ a.log.logId }}</p>
-                } @else {
-                  <p>{{ s.detail }}</p>
-                  <p class="text-muted">{{ a.userId }} · {{ a.mode }}</p>
-                }
+                <div>
+                  <h5><i class="feather" [class.icon-check-circle]="s.ok" [class.icon-x-circle]="!s.ok"></i> {{ s.title }}</h5>
+                  @if (a.log) {
+                    <p>{{ a.userName || a.userId }} · {{ a.log.punchState }} · {{ a.log.deviceTime.slice(11) }}</p>
+                    <p class="text-muted">{{ a.mode }} · log #{{ a.log.logId }}</p>
+                  } @else {
+                    <p>{{ s.detail }}</p>
+                    <p class="text-muted">{{ a.userId }} · {{ a.mode }}</p>
+                  }
+                </div>
               </div>
             }
           }
@@ -121,67 +130,75 @@
           <div class="screen-off">No device selected</div>
         }
       </div>
-      <small class="text-muted d-block mt-2">
-        Auto state by device time:
-        @for (r of autoRules; track r.from; let last = $last) { {{ r.from }} {{ r.state }}@if (!last) { · } }
-      </small>
     </app-card>
   </div>
 
-  <!-- Enrolled users -->
+  <!-- Tabs: employees / logs -->
   <div class="col-sm-12">
-    <app-card [customHeader]="true" blockClass="p-0">
-      <div class="app-card-header d-flex flex-wrap align-items-center gap-2 w-100">
-        <h5 class="mb-0 me-auto">
-          Employees
-          <span class="badge bg-primary-subtle text-primary ms-1">{{ users.count() }}</span>
-          <span class="badge bg-success-subtle text-success ms-1">{{ users.activeCount() }} active</span>
-        </h5>
-        <div class="input-group input-group-sm" style="width: auto">
-          <input type="number" class="form-control" style="max-width: 70px" min="1" max="500" [ngModel]="generateCount()" (ngModelChange)="generateCount.set($event)" />
-          <button type="button" class="btn btn-light-primary m-0" (click)="generate()"><i class="feather icon-shuffle"></i> Generate random</button>
-        </div>
-        <button type="button" class="btn btn-sm btn-light-primary m-0" (click)="users.addSamples()"><i class="feather icon-zap"></i> Sample users</button>
-        <button type="button" class="btn btn-sm btn-primary m-0" (click)="addUser()"><i class="feather icon-user-plus"></i> Enroll user</button>
-      </div>
-      @if (users.count() === 0) {
-        <p class="text-center text-muted py-4 mb-0">No employees yet. Generate random employees, add the sample users, or enroll one.</p>
-      } @else {
-        <div class="d-flex flex-wrap align-items-center gap-2 px-4 pb-3">
-          <input class="form-control form-control-sm" style="max-width: 220px" placeholder="Search name or ID…" [ngModel]="userSearch()" (ngModelChange)="userSearch.set($event)" />
+    <app-card [hidHeader]="true" blockClass="p-0">
+      <ul class="nav nav-tabs px-3 pt-2">
+        <li class="nav-item">
+          <a class="nav-link" href="javascript:void(0)" [class.active]="tab() === 'employees'" (click)="tab.set('employees')">
+            Employees <span class="badge bg-primary-subtle text-primary">{{ users.count() }}</span>
+            <span class="badge bg-success-subtle text-success">{{ users.activeCount() }} active</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="javascript:void(0)" [class.active]="tab() === 'logs'" (click)="tab.set('logs')">
+            Attempts &amp; logs <span class="badge bg-primary-subtle text-primary">{{ attendance.attempts().length }}</span>
+          </a>
+        </li>
+      </ul>
+
+      @if (tab() === 'employees') {
+        <div class="d-flex flex-wrap align-items-center gap-2 p-3">
+          <input class="form-control form-control-sm" style="max-width: 200px" placeholder="Search name or ID…" [ngModel]="userSearch()" (ngModelChange)="userSearch.set($event)" />
           <div class="btn-group btn-group-sm" role="group" aria-label="Filter">
             <button type="button" class="btn" [class.btn-primary]="userFilter() === 'all'" [class.btn-light-primary]="userFilter() !== 'all'" (click)="userFilter.set('all')">All</button>
             <button type="button" class="btn" [class.btn-primary]="userFilter() === 'active'" [class.btn-light-primary]="userFilter() !== 'active'" (click)="userFilter.set('active')">Active</button>
             <button type="button" class="btn" [class.btn-primary]="userFilter() === 'inactive'" [class.btn-light-primary]="userFilter() !== 'inactive'" (click)="userFilter.set('inactive')">Inactive</button>
           </div>
+          <button type="button" class="btn btn-sm btn-light-success m-0" (click)="users.setAllActive(true)" title="Activate all"><i class="feather icon-check"></i> All active</button>
+          <button type="button" class="btn btn-sm btn-light-secondary m-0" (click)="users.setAllActive(false)" title="Deactivate all">None active</button>
           <span class="me-auto"></span>
-          <button type="button" class="btn btn-sm btn-light-success m-0" (click)="users.setAllActive(true)"><i class="feather icon-check"></i> Activate all</button>
-          <button type="button" class="btn btn-sm btn-light-secondary m-0" (click)="users.setAllActive(false)">Deactivate all</button>
+          <div class="input-group input-group-sm" style="width: auto">
+            <input type="number" class="form-control" style="max-width: 64px" min="1" max="500" [ngModel]="generateCount()" (ngModelChange)="generateCount.set($event)" />
+            <button type="button" class="btn btn-light-primary m-0" (click)="generate()"><i class="feather icon-shuffle"></i> Random</button>
+          </div>
+          <label class="btn btn-sm btn-light-primary m-0" title="Pick several photos; they replace the illustrated avatars">
+            <i class="feather icon-image"></i> Import photos
+            <input type="file" accept="image/*" multiple hidden (change)="importPhotos($event)" />
+          </label>
+          <button type="button" class="btn btn-sm btn-light-primary m-0" (click)="users.addSamples()" title="Add 5 sample users"><i class="feather icon-zap"></i></button>
+          <button type="button" class="btn btn-sm btn-primary m-0" (click)="addUser()"><i class="feather icon-user-plus"></i> Enroll</button>
         </div>
+        @if (importMessage()) {
+          <div class="alert alert-info py-1 px-3 mx-3 small">{{ importMessage() }}</div>
+        }
         <div class="table-responsive">
-          <table class="table table-hover mb-0 align-middle">
+          <table class="table table-sm table-hover mb-0 align-middle">
             <thead>
-              <tr><th class="ps-4">Employee</th><th>Enrolled</th><th>Card</th><th>Valid until</th><th>Status</th><th class="text-end">Actions</th></tr>
+              <tr><th class="ps-3">Employee</th><th>Enrolled</th><th>Card</th><th>Valid until</th><th>Status</th><th class="text-end pe-3">Actions</th></tr>
             </thead>
             <tbody>
               @for (u of visibleUsers(); track u.id) {
                 <tr [class.opacity-75]="!u.active">
-                  <td class="ps-4">
+                  <td class="ps-3">
                     <div class="d-flex align-items-center">
-                      <img [src]="u.photo" class="emp-photo me-3" alt="" />
-                      <div>
-                        <h6 class="mb-0">{{ u.name }}</h6>
-                        <code>{{ u.userId }}</code>
+                      <img [src]="u.photo" class="emp-photo me-2" alt="" />
+                      <div class="lh-sm">
+                        <div class="fw-semibold">{{ u.name }}</div>
+                        <code class="small">{{ u.userId }}</code>
                       </div>
                     </div>
                   </td>
                   <td>
                     @for (f of enrolled(u); track f) {
-                      <span class="badge bg-secondary-subtle text-dark me-1"><i class="feather {{ factorIcons[f] }}"></i> {{ f }}</span>
+                      <i class="feather {{ factorIcons[f] }} me-1 text-muted" [title]="f"></i>
                     }
                   </td>
-                  <td>{{ u.cardNumber || '—' }}</td>
-                  <td>
+                  <td class="small">{{ u.cardNumber || '—' }}</td>
+                  <td class="small">
                     @if (u.validUntil) {
                       <span [class.text-danger]="u.validUntil < deviceClock().slice(0, 10)">{{ u.validUntil }}</span>
                     } @else { — }
@@ -189,24 +206,23 @@
                   <td>
                     <button
                       type="button"
-                      class="btn btn-sm"
+                      class="btn btn-sm py-0"
                       [class.btn-success]="u.active"
                       [class.btn-outline-secondary]="!u.active"
                       [title]="u.active ? 'Click to deactivate' : 'Click to activate'"
                       (click)="users.setActive(u.id, !u.active)"
                     >
-                      <i class="feather" [class.icon-check-circle]="u.active" [class.icon-circle]="!u.active"></i>
                       {{ u.active ? 'Active' : 'Activate' }}
                     </button>
                   </td>
-                  <td class="text-end text-nowrap">
-                    <button type="button" class="btn btn-sm btn-light-success me-1" title="Use in punch console" (click)="userId.set(u.userId)"><i class="feather icon-log-in"></i></button>
-                    <button type="button" class="btn btn-sm btn-light-primary me-1" title="Edit" (click)="editUser(u)"><i class="feather icon-edit-2"></i></button>
-                    <button type="button" class="btn btn-sm btn-light-danger" title="Delete" (click)="removeUser(u)"><i class="feather icon-trash-2"></i></button>
+                  <td class="text-end text-nowrap pe-3">
+                    <button type="button" class="btn btn-sm btn-light-success py-0 me-1" title="Use in punch console" (click)="userId.set(u.userId)"><i class="feather icon-log-in"></i></button>
+                    <button type="button" class="btn btn-sm btn-light-primary py-0 me-1" title="Edit" (click)="editUser(u)"><i class="feather icon-edit-2"></i></button>
+                    <button type="button" class="btn btn-sm btn-light-danger py-0" title="Delete" (click)="removeUser(u)"><i class="feather icon-trash-2"></i></button>
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="6" class="text-center text-muted py-4">No employees match.</td></tr>
+                <tr><td colspan="6" class="text-center text-muted py-4">No employees. Click <strong>Random</strong> to generate some, or <strong>Enroll</strong> one.</td></tr>
               }
             </tbody>
           </table>
@@ -214,55 +230,50 @@
         @if (filteredUsers().length > userLimit()) {
           <div class="text-center py-2"><button type="button" class="btn btn-sm btn-link" (click)="userLimit.set(userLimit() + 50)">Show more ({{ filteredUsers().length - userLimit() }} more)</button></div>
         }
-      }
-    </app-card>
-  </div>
-
-  <!-- Attempts / attendance logs -->
-  <div class="col-sm-12">
-    <app-card [customHeader]="true" blockClass="p-0">
-      <div class="app-card-header d-flex flex-wrap align-items-center gap-2 w-100">
-        <h5 class="mb-0 me-auto">Verification attempts &amp; attendance logs</h5>
-        <select class="form-select form-select-sm" style="max-width: 220px" [ngModel]="filterDevice()" (ngModelChange)="filterDevice.set($event)">
-          <option value="">All devices</option>
-          @for (d of devices.devices(); track d.id) {
-            <option [value]="d.id">{{ d.name }}</option>
-          }
-        </select>
-        <button type="button" class="btn btn-sm btn-light-secondary m-0" (click)="attendance.clearAll()" [disabled]="attendance.attempts().length === 0">Clear</button>
-      </div>
-      <div class="table-responsive">
-        <table class="table table-sm table-hover mb-0">
-          <thead>
-            <tr><th class="ps-4">Device time</th><th>Device</th><th>Photo</th><th>User</th><th>Mode</th><th>Result</th><th>Punch</th><th>Log #</th><th>Sent</th></tr>
-          </thead>
-          <tbody>
-            @for (a of attempts(); track a.id) {
-              <tr>
-                <td class="ps-4 font-monospace text-nowrap">{{ a.deviceTime }}</td>
-                <td>{{ a.deviceName }}</td>
-                <td>
-                  @if (a.photo) { <img [src]="a.photo" class="emp-photo-sm" alt="" /> } @else { — }
-                </td>
-                <td><code>{{ a.userId }}</code> {{ a.userName }}</td>
-                <td>{{ a.mode }}</td>
-                <td><span class="badge {{ resultClass(a.result) }}">{{ a.result }}</span></td>
-                <td>{{ a.log?.punchState || '—' }}</td>
-                <td>{{ a.log?.logId || '—' }}</td>
-                <td>
-                  @if (a.log) {
-                    <span class="text-muted">{{ a.log.sent ? 'Sent' : 'Queued' }}</span>
-                  } @else { — }
-                </td>
-              </tr>
-            } @empty {
-              <tr><td colspan="9" class="text-center text-muted py-4">No attempts yet. Use the punch console above.</td></tr>
+      } @else {
+        <div class="d-flex flex-wrap align-items-center gap-2 p-3">
+          <select class="form-select form-select-sm" style="max-width: 220px" [ngModel]="filterDevice()" (ngModelChange)="filterDevice.set($event)">
+            <option value="">All devices</option>
+            @for (d of devices.devices(); track d.id) {
+              <option [value]="d.id">{{ d.name }}</option>
             }
-          </tbody>
-        </table>
-      </div>
-      @if (attendance.attempts().length > limit()) {
-        <div class="text-center py-2"><button type="button" class="btn btn-sm btn-link" (click)="limit.set(limit() + 50)">Show more</button></div>
+          </select>
+          <span class="me-auto"></span>
+          <button type="button" class="btn btn-sm btn-light-secondary m-0" (click)="attendance.clearAll()" [disabled]="attendance.attempts().length === 0">Clear list</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm table-hover mb-0 align-middle">
+            <thead>
+              <tr><th class="ps-3">Device time</th><th>Device</th><th>Employee</th><th>Mode</th><th>Result</th><th>Punch</th><th>Log #</th><th class="pe-3">Sent</th></tr>
+            </thead>
+            <tbody>
+              @for (a of attempts(); track a.id) {
+                <tr>
+                  <td class="ps-3 font-monospace small text-nowrap">{{ a.deviceTime }}</td>
+                  <td class="small">{{ a.deviceName }}</td>
+                  <td class="small text-nowrap">
+                    @if (a.photo) { <img [src]="a.photo" class="emp-photo-sm me-1" alt="" /> }
+                    <code>{{ a.userId }}</code> {{ a.userName }}
+                  </td>
+                  <td class="small">{{ a.mode }}</td>
+                  <td><span class="badge {{ resultClass(a.result) }}">{{ a.result }}</span></td>
+                  <td class="small">{{ a.log?.punchState || '—' }}</td>
+                  <td class="small">{{ a.log?.logId || '—' }}</td>
+                  <td class="small pe-3">
+                    @if (a.log) {
+                      <span [class.text-success]="a.log.sent" [class.text-warning]="!a.log.sent">{{ a.log.sent ? 'Sent' : 'Queued' }}</span>
+                    } @else { — }
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="8" class="text-center text-muted py-4">No attempts yet. Use the punch console above.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (attendance.attempts().length > limit()) {
+          <div class="text-center py-2"><button type="button" class="btn btn-sm btn-link" (click)="limit.set(limit() + 50)">Show more</button></div>
+        }
       }
     </app-card>
   </div>

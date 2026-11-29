@@ -79,7 +79,7 @@ export class FleetService {
   clearBuffer(d: VirtualDevice): void {
     this.store.patch(d.id, { bufferUsed: 0 });
     this.attendance.clearDevice(d.id);
-    this.log.add('Log buffer cleared', 'info', d);
+    this.log.add('Attendance logs deleted on the device', 'info', d);
   }
 
   // ---------- bulk ----------

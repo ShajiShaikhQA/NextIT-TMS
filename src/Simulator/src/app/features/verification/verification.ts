@@ -16,6 +16,7 @@ import {
   autoState
 } from 'src/app/core/models/attendance';
 import { STATE_BADGE, deviceState } from 'src/app/core/models/device';
+import { toJpeg } from 'src/app/core/models/avatar';
 import { FACTOR_ICONS, SimUser, enrolledFactors } from 'src/app/core/models/user';
 import { AttendanceService } from 'src/app/core/services/attendance.service';
 import { DeviceStore } from 'src/app/core/services/device-store.service';
@@ -68,6 +69,8 @@ export class Verification {
   protected readonly userFilter = signal<'all' | 'active' | 'inactive'>('all');
   protected readonly userSearch = signal('');
   protected readonly userLimit = signal(25);
+  protected readonly tab = signal<'employees' | 'logs'>('employees');
+  protected readonly importMessage = signal('');
   protected readonly limit = signal(20);
 
   protected readonly now = signal(Date.now());
@@ -130,6 +133,41 @@ export class Verification {
   protected generate(): void {
     const n = Math.max(1, Math.min(500, Number(this.generateCount()) || 10));
     this.users.generateRandom(n);
+  }
+
+  /** Short label for the compact mode buttons. */
+  protected short(label: string): string {
+    return label.replace('Fingerprint', 'FP').replace('Password / PIN', 'PIN').replace('Password', 'PIN');
+  }
+
+  /**
+   * Bulk photo import: pick many image files; they replace the illustrated avatars of employees,
+   * in list order. Use photos you have the rights to (consenting staff, licensed or AI-generated faces).
+   */
+  protected async importPhotos(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const files = [...(input.files ?? [])].filter((f) => f.type.startsWith('image/'));
+    input.value = '';
+    const targets = this.users.users().filter((u) => u.photo.startsWith('data:image/svg'));
+    const pairs = targets.slice(0, files.length).map((u, i) => [u, files[i]] as const);
+    const photos = new Map<string, string>();
+    for (const [u, f] of pairs) {
+      const url = await new Promise<string>((res) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result as string);
+        r.readAsDataURL(f);
+      });
+      try {
+        photos.set(u.id, await toJpeg(url, 160, 0.75));
+      } catch {
+        // skip unreadable files
+      }
+    }
+    this.users.setPhotos(photos);
+    const left = files.length - photos.size;
+    this.importMessage.set(
+      `${photos.size} photo(s) assigned.` + (left > 0 ? ` ${left} not used (no more employees with an illustrated avatar).` : '')
+    );
   }
 
   protected removeUser(u: SimUser): void {
