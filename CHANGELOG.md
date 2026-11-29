@@ -5,6 +5,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [simulator-v0.6.0] - 2026-11-30
+
+### Simulator
+- Added
+  - **Scenarios** page (`/scenarios`) with 8 scenarios: Full working day, Morning rush, Late arrivals (with shift start), Missed punches, Night shift (crosses midnight), Duplicate punches, Verification failures (each followed by a successful retry), and **Load test** (punches per second for a duration).
+  - Settings per scenario: date, number of active employees, devices, % affected, playback speed (1 / 5 / 20 / 100 per second or max), and "start stopped devices first".
+  - Run / Pause / Resume / Stop with a progress bar, matched / rejected counters and a live feed.
+  - Scenario punches carry the scenario's date and time, and go through the same checks, device buffer and Push upload as console punches.
+- Changed
+  - Attempts are written to browser storage at most twice a second, so load tests stay fast.
+
 ## [simulator-v0.5.1] - 2026-11-30
 
 ### Simulator
@@ -122,6 +133,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   - Versioning, branching and commit conventions.
   - `.gitignore` for Angular and .NET; `src/`, `db/`, `docs/` folders.
 
+[simulator-v0.6.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.6.0
 [simulator-v0.5.1]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.5.1
 [simulator-v0.5.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.5.0
 [simulator-v0.4.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.4.0
