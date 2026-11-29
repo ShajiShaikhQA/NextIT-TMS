@@ -5,6 +5,29 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [simulator-v0.5.0] - 2026-11-30
+
+### Simulator — Employees
+- Added
+  - **Generate random employees** (1–500 at a time): realistic names, user IDs continuing from the highest ID, random cards, PINs and biometrics, a few expired.
+  - **Employee photos**, pre-added for every employee as generated illustrated portraits (no real people's images). In the user form: *New avatar*, *Upload* (resized to a 240 px JPEG) or *Take photo* with the webcam.
+  - **Active** button per employee, plus *Activate all* / *Deactivate all*. Only active employees can punch; others get "Not activated" on the device screen. Random employees start inactive; sample users start active.
+  - Employee list: search, All / Active / Inactive filter, photo, "show more" paging.
+  - **Photo capture**: every punch attempt carries the employee's photo; it shows on the device screen and in the attempts table (kept for the newest 150 attempts).
+- Changed
+  - Users saved by v0.4.0 get an avatar and stay active.
+
+### Simulator — Push protocol (ZKTeco ADMS)
+- Added
+  - **Push engine** for online Push devices: handshake (`GET /iclock/cdata?options=all`), attendance upload (`POST /iclock/cdata?table=ATTLOG`), photo upload (`POST /iclock/fdata?table=ATTPHOTO`), heartbeat (`GET /iclock/getrequest`) and command replies (`POST /iclock/devicecmd`).
+  - Records stay in the device buffer until the server answers `OK`; on failure the device retries after the server's ErrorDelay. Network loss or power off ends the session; queued records are sent after the next handshake.
+  - **Protocol page** (`/protocol`): Built-in mock or real HTTP server, server URL + *Test*, realtime upload, batch size, photo upload, mock failure rate; per-device session status (connected, heartbeat, queued, sent, last error, *Upload now*, *Reconnect*); **traffic log** of every request/response.
+  - **Mock ADMS server** `tools/mock-adms/server.mjs` (Node, no packages): answers all endpoints, can fail a % of requests and queue a command, saves records to `received/attlog.csv` and photos to `received/photos/`, web page on `/`.
+  - The "Sent" column in Verification shows Queued → Sent.
+- Changed
+  - Verify codes aligned with ADMS servers: Password 0, Fingerprint 1, Card 2, Password+Fingerprint 3, Fingerprint+Card 4, Face 15, Palm 25.
+  - Heartbeats are now real requests from Push devices; Fleet shows "Pull" for Pull devices.
+
 ## [simulator-v0.4.0] - 2026-11-30
 
 ### Simulator
@@ -87,6 +110,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   - Versioning, branching and commit conventions.
   - `.gitignore` for Angular and .NET; `src/`, `db/`, `docs/` folders.
 
+[simulator-v0.5.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.5.0
 [simulator-v0.4.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.4.0
 [simulator-v0.3.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.3.0
 [simulator-v0.2.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.2.0

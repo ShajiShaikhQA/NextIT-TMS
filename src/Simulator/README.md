@@ -21,7 +21,8 @@ src/app/
 ├── core/
 │   ├── models/          # VirtualDevice, SimUser, VerifyMode, AttendanceLog …
 │   └── services/        # DeviceStore, FleetService (engine), ActivityLog,
-│                        #   UserStore, AttendanceService (verify + punch)
+│                        #   UserStore, AttendanceService (verify + punch),
+│                        #   PushService + AdmsTransport (ADMS push), ProtocolSettingsStore
 ├── features/            # simulator screens (dashboard, devices, fleet, verification,
 │                        #   scenarios, access-control, protocol)
 ├── theme/
@@ -32,6 +33,13 @@ src/app/
                          #   tabs, typography, forms, tables – copy markup from here
 src/scss/                # theme styles; NextIT additions in scss/_nextit.scss
 ```
+
+## Testing Push against a server
+
+```bash
+node ../../tools/mock-adms/server.mjs   # from src/Simulator, or: node tools/mock-adms/server.mjs from the repo root
+```
+Then **Protocol → HTTP server → http://localhost:8081 → Test**. See `tools/mock-adms/README.md`.
 
 ## Adding a new screen
 

@@ -121,7 +121,9 @@
                     <button type="button" class="btn btn-sm btn-light-secondary py-0" (click)="fleet.clearBuffer(d)" [disabled]="d.bufferUsed === 0">Clear</button>
                   </td>
                   <td class="text-nowrap">
-                    @if (state(d) === 'Online') {
+                    @if (d.protocol === 'Pull') {
+                      <span class="text-muted" title="Pull devices are polled by the middleware (v0.8.0)">Pull</span>
+                    } @else if (state(d) === 'Online') {
                       <i class="feather icon-heart text-c-green me-1"></i>{{ ago(d.lastHeartbeatAt) }}
                     } @else {
                       <span class="text-muted">{{ ago(d.lastHeartbeatAt) }}</span>

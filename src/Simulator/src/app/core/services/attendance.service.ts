@@ -10,6 +10,8 @@ import { UserStore } from './user-store.service';
 const STORAGE_KEY = 'nextit.simulator.attempts.v1';
 /** Attempts kept in the browser. The device buffer counter itself is not capped. */
 const MAX_ATTEMPTS = 5000;
+/** Photos are large; keep them only on the newest attempts so localStorage does not fill up. */
+const MAX_PHOTOS = 150;
 
 export interface PunchRequest {
   device: VirtualDevice;
@@ -57,7 +59,9 @@ export class AttendanceService {
       mode: req.mode.label,
       result,
       deviceTime,
-      realTime: new Date().toISOString()
+      realTime: new Date().toISOString(),
+      // The terminal camera "captures" the person in front of it: the employee photo.
+      photo: user && result !== 'Device Off' ? user.photo : undefined
     };
 
     if (result === 'Match') {
@@ -80,6 +84,25 @@ export class AttendanceService {
 
     this.save([attempt, ...this._attempts()].slice(0, MAX_ATTEMPTS));
     return attempt;
+  }
+
+  /** Logs still waiting in a device buffer, oldest first. */
+  pendingLogs(deviceId: string): VerifyAttempt[] {
+    return this._attempts()
+      .filter((a) => a.deviceId === deviceId && a.log && !a.log.sent)
+      .reverse();
+  }
+
+  /** The middleware acknowledged these logs: mark them sent and free the buffer space. */
+  markSent(deviceId: string, logIds: number[]): void {
+    const ids = new Set(logIds);
+    this.save(
+      this._attempts().map((a) =>
+        a.deviceId === deviceId && a.log && ids.has(a.log.logId) && !a.log.sent ? { ...a, log: { ...a.log, sent: true } } : a
+      )
+    );
+    const d = this.devices.getById(deviceId);
+    if (d) this.devices.patch(deviceId, { bufferUsed: Math.max(0, d.bufferUsed - ids.size) });
   }
 
   /** Remove stored logs of a device (used when its buffer is cleared). */
@@ -110,6 +133,7 @@ export class AttendanceService {
   private decide(device: VirtualDevice, req: PunchRequest, user: ReturnType<UserStore['findByUserId']>): AttemptResult {
     if (device.status !== 'Running') return 'Device Off';
     if (isBufferFull(device)) return 'Buffer Full';
+    if (user && !user.active) return 'Inactive';
     if (req.outcome !== 'Auto') return req.outcome;
 
     if (!user) return 'Unknown User';
@@ -130,6 +154,9 @@ export class AttendanceService {
   }
 
   private save(attempts: VerifyAttempt[]): void {
+    // Drop photos beyond the newest MAX_PHOTOS attempts.
+    let withPhoto = 0;
+    attempts = attempts.map((a) => (a.photo && ++withPhoto > MAX_PHOTOS ? { ...a, photo: undefined } : a));
     this._attempts.set(attempts);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(attempts));

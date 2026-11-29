@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HEARTBEAT_SECONDS, REBOOT_SECONDS, VirtualDevice, isBufferFull } from '../models/device';
+import { REBOOT_SECONDS, VirtualDevice, isBufferFull } from '../models/device';
 import { ActivityLog } from './activity-log.service';
 import { AttendanceService } from './attendance.service';
 import { DeviceStore } from './device-store.service';
@@ -106,13 +106,8 @@ export class FleetService {
       if (d.status === 'Rebooting' && d.rebootUntil && Date.parse(d.rebootUntil) <= now) {
         changes.set(d.id, { status: 'Running', rebootUntil: undefined, lastHeartbeatAt: nowIso });
         this.log.add('Reboot finished — device running', 'success', d);
-      } else if (d.status === 'Running' && d.network === 'Connected') {
-        const last = d.lastHeartbeatAt ? Date.parse(d.lastHeartbeatAt) : 0;
-        if (now - last >= HEARTBEAT_SECONDS * 1000) {
-          // The real heartbeat request to the middleware arrives with the Push protocol (v0.5.0).
-          changes.set(d.id, { lastHeartbeatAt: nowIso });
-        }
       }
+      // Heartbeats are real requests now: see PushService (Push devices). Pull devices are polled by the middleware.
     }
     this.store.patchMany(changes);
   }

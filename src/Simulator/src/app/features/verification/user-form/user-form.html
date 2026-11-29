@@ -1,9 +1,38 @@
 <form [formGroup]="form" (ngSubmit)="save()" novalidate>
   <div class="modal-header">
     <h5 class="modal-title">{{ user ? 'Edit user' : 'Enroll user' }}</h5>
-    <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+    <button type="button" class="btn-close" aria-label="Close" (click)="close()"></button>
   </div>
   <div class="modal-body">
+    <div class="d-flex align-items-center gap-3 mb-3 pb-3 border-bottom">
+      @if (cameraOn()) {
+        <video #video class="user-photo" muted playsinline></video>
+      } @else {
+        <img [src]="photo()" class="user-photo" alt="Employee photo" />
+      }
+      <div>
+        <label class="form-label d-block">Photo</label>
+        @if (cameraOn()) {
+          <button type="button" class="btn btn-sm btn-success me-1" (click)="capture()"><i class="feather icon-camera"></i> Capture</button>
+          <button type="button" class="btn btn-sm btn-light" (click)="stopCamera()">Cancel</button>
+        } @else {
+          <button type="button" class="btn btn-sm btn-light-primary me-1" (click)="newAvatar()"><i class="feather icon-refresh-cw"></i> New avatar</button>
+          <label class="btn btn-sm btn-light-primary me-1 mb-0">
+            <i class="feather icon-upload"></i> Upload
+            <input type="file" accept="image/*" hidden (change)="upload($event)" />
+          </label>
+          <button type="button" class="btn btn-sm btn-light-primary" (click)="startCamera()"><i class="feather icon-camera"></i> Take photo</button>
+        }
+        @if (photoError()) {
+          <div class="text-danger small mt-1">{{ photoError() }}</div>
+        }
+        <div class="form-text">The terminal attaches this photo to each punch (attendance photo).</div>
+      </div>
+      <div class="ms-auto form-check form-switch">
+        <input class="form-check-input" type="checkbox" id="active" formControlName="active" />
+        <label class="form-check-label" for="active">Active</label>
+      </div>
+    </div>
     <div class="row">
       <div class="col-md-4 mb-3">
         <label class="form-label" for="userId">User ID *</label>
@@ -45,7 +74,7 @@
     </div>
   </div>
   <div class="modal-footer">
-    <button type="button" class="btn btn-light" (click)="modal.dismiss()">Cancel</button>
+    <button type="button" class="btn btn-light" (click)="close()">Cancel</button>
     <button type="submit" class="btn btn-primary">{{ user ? 'Save changes' : 'Enroll user' }}</button>
   </div>
 </form>

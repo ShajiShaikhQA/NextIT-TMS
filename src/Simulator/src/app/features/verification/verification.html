@@ -28,6 +28,7 @@
             <small class="text-muted">
               @if (selectedUser(); as u) {
                 {{ u.name }} · enrolled: {{ enrolled(u).join(', ') || 'nothing' }}
+                @if (!u.active) { · <span class="text-danger">not active</span> }
               } @else if (userId()) {
                 Not enrolled on the devices — "Auto" will reject it.
               }
@@ -102,6 +103,9 @@
           @if (lastAttempt(); as a) {
             @if (a.deviceId === d.id && screen(); as s) {
               <div class="screen-result" [class.ok]="s.ok" [class.fail]="!s.ok">
+                @if (a.photo) {
+                  <img class="screen-photo" [src]="a.photo" alt="Captured photo" />
+                }
                 <h4><i class="feather" [class.icon-check-circle]="s.ok" [class.icon-x-circle]="!s.ok"></i> {{ s.title }}</h4>
                 @if (a.log) {
                   <p>{{ a.userName || a.userId }} · {{ a.log.punchState }} · {{ a.log.deviceTime.slice(11) }}</p>
@@ -127,24 +131,50 @@
   <!-- Enrolled users -->
   <div class="col-sm-12">
     <app-card [customHeader]="true" blockClass="p-0">
-      <div class="app-card-header d-flex align-items-center gap-2 w-100">
-        <h5 class="mb-0 me-auto">Enrolled users <span class="badge bg-primary-subtle text-primary ms-1">{{ users.count() }}</span></h5>
-        <button type="button" class="btn btn-sm btn-light-primary m-0" (click)="users.addSamples()"><i class="feather icon-zap"></i> Add sample users</button>
+      <div class="app-card-header d-flex flex-wrap align-items-center gap-2 w-100">
+        <h5 class="mb-0 me-auto">
+          Employees
+          <span class="badge bg-primary-subtle text-primary ms-1">{{ users.count() }}</span>
+          <span class="badge bg-success-subtle text-success ms-1">{{ users.activeCount() }} active</span>
+        </h5>
+        <div class="input-group input-group-sm" style="width: auto">
+          <input type="number" class="form-control" style="max-width: 70px" min="1" max="500" [ngModel]="generateCount()" (ngModelChange)="generateCount.set($event)" />
+          <button type="button" class="btn btn-light-primary m-0" (click)="generate()"><i class="feather icon-shuffle"></i> Generate random</button>
+        </div>
+        <button type="button" class="btn btn-sm btn-light-primary m-0" (click)="users.addSamples()"><i class="feather icon-zap"></i> Sample users</button>
         <button type="button" class="btn btn-sm btn-primary m-0" (click)="addUser()"><i class="feather icon-user-plus"></i> Enroll user</button>
       </div>
       @if (users.count() === 0) {
-        <p class="text-center text-muted py-4 mb-0">No users yet. Enroll one, or add the sample users.</p>
+        <p class="text-center text-muted py-4 mb-0">No employees yet. Generate random employees, add the sample users, or enroll one.</p>
       } @else {
+        <div class="d-flex flex-wrap align-items-center gap-2 px-4 pb-3">
+          <input class="form-control form-control-sm" style="max-width: 220px" placeholder="Search name or ID…" [ngModel]="userSearch()" (ngModelChange)="userSearch.set($event)" />
+          <div class="btn-group btn-group-sm" role="group" aria-label="Filter">
+            <button type="button" class="btn" [class.btn-primary]="userFilter() === 'all'" [class.btn-light-primary]="userFilter() !== 'all'" (click)="userFilter.set('all')">All</button>
+            <button type="button" class="btn" [class.btn-primary]="userFilter() === 'active'" [class.btn-light-primary]="userFilter() !== 'active'" (click)="userFilter.set('active')">Active</button>
+            <button type="button" class="btn" [class.btn-primary]="userFilter() === 'inactive'" [class.btn-light-primary]="userFilter() !== 'inactive'" (click)="userFilter.set('inactive')">Inactive</button>
+          </div>
+          <span class="me-auto"></span>
+          <button type="button" class="btn btn-sm btn-light-success m-0" (click)="users.setAllActive(true)"><i class="feather icon-check"></i> Activate all</button>
+          <button type="button" class="btn btn-sm btn-light-secondary m-0" (click)="users.setAllActive(false)">Deactivate all</button>
+        </div>
         <div class="table-responsive">
           <table class="table table-hover mb-0 align-middle">
             <thead>
-              <tr><th>User ID</th><th>Name</th><th>Enrolled</th><th>Card</th><th>Valid until</th><th class="text-end">Actions</th></tr>
+              <tr><th class="ps-4">Employee</th><th>Enrolled</th><th>Card</th><th>Valid until</th><th>Status</th><th class="text-end">Actions</th></tr>
             </thead>
             <tbody>
-              @for (u of users.users(); track u.id) {
-                <tr>
-                  <td><code>{{ u.userId }}</code></td>
-                  <td>{{ u.name }}</td>
+              @for (u of visibleUsers(); track u.id) {
+                <tr [class.opacity-75]="!u.active">
+                  <td class="ps-4">
+                    <div class="d-flex align-items-center">
+                      <img [src]="u.photo" class="emp-photo me-3" alt="" />
+                      <div>
+                        <h6 class="mb-0">{{ u.name }}</h6>
+                        <code>{{ u.userId }}</code>
+                      </div>
+                    </div>
+                  </td>
                   <td>
                     @for (f of enrolled(u); track f) {
                       <span class="badge bg-secondary-subtle text-dark me-1"><i class="feather {{ factorIcons[f] }}"></i> {{ f }}</span>
@@ -156,16 +186,34 @@
                       <span [class.text-danger]="u.validUntil < deviceClock().slice(0, 10)">{{ u.validUntil }}</span>
                     } @else { — }
                   </td>
+                  <td>
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      [class.btn-success]="u.active"
+                      [class.btn-outline-secondary]="!u.active"
+                      [title]="u.active ? 'Click to deactivate' : 'Click to activate'"
+                      (click)="users.setActive(u.id, !u.active)"
+                    >
+                      <i class="feather" [class.icon-check-circle]="u.active" [class.icon-circle]="!u.active"></i>
+                      {{ u.active ? 'Active' : 'Activate' }}
+                    </button>
+                  </td>
                   <td class="text-end text-nowrap">
-                    <button type="button" class="btn btn-sm btn-light-success me-1" title="Use in console" (click)="userId.set(u.userId)"><i class="feather icon-log-in"></i></button>
+                    <button type="button" class="btn btn-sm btn-light-success me-1" title="Use in punch console" (click)="userId.set(u.userId)"><i class="feather icon-log-in"></i></button>
                     <button type="button" class="btn btn-sm btn-light-primary me-1" title="Edit" (click)="editUser(u)"><i class="feather icon-edit-2"></i></button>
                     <button type="button" class="btn btn-sm btn-light-danger" title="Delete" (click)="removeUser(u)"><i class="feather icon-trash-2"></i></button>
                   </td>
                 </tr>
+              } @empty {
+                <tr><td colspan="6" class="text-center text-muted py-4">No employees match.</td></tr>
               }
             </tbody>
           </table>
         </div>
+        @if (filteredUsers().length > userLimit()) {
+          <div class="text-center py-2"><button type="button" class="btn btn-sm btn-link" (click)="userLimit.set(userLimit() + 50)">Show more ({{ filteredUsers().length - userLimit() }} more)</button></div>
+        }
       }
     </app-card>
   </div>
@@ -186,13 +234,16 @@
       <div class="table-responsive">
         <table class="table table-sm table-hover mb-0">
           <thead>
-            <tr><th class="ps-4">Device time</th><th>Device</th><th>User</th><th>Mode</th><th>Result</th><th>Punch</th><th>Log #</th><th>Sent</th></tr>
+            <tr><th class="ps-4">Device time</th><th>Device</th><th>Photo</th><th>User</th><th>Mode</th><th>Result</th><th>Punch</th><th>Log #</th><th>Sent</th></tr>
           </thead>
           <tbody>
             @for (a of attempts(); track a.id) {
               <tr>
                 <td class="ps-4 font-monospace text-nowrap">{{ a.deviceTime }}</td>
                 <td>{{ a.deviceName }}</td>
+                <td>
+                  @if (a.photo) { <img [src]="a.photo" class="emp-photo-sm" alt="" /> } @else { — }
+                </td>
                 <td><code>{{ a.userId }}</code> {{ a.userName }}</td>
                 <td>{{ a.mode }}</td>
                 <td><span class="badge {{ resultClass(a.result) }}">{{ a.result }}</span></td>
@@ -205,7 +256,7 @@
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="8" class="text-center text-muted py-4">No attempts yet. Use the punch console above.</td></tr>
+              <tr><td colspan="9" class="text-center text-muted py-4">No attempts yet. Use the punch console above.</td></tr>
             }
           </tbody>
         </table>

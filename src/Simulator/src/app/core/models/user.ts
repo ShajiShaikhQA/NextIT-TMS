@@ -24,6 +24,10 @@ export interface SimUser {
   biometrics: Factor[];
   /** Last valid day (YYYY-MM-DD); empty = no expiry. */
   validUntil: string;
+  /** Employee photo as a data URL (generated avatar, upload or webcam capture). */
+  photo: string;
+  /** Only active users can punch. */
+  active: boolean;
 }
 
 export type SimUserInput = Omit<SimUser, 'id'>;
