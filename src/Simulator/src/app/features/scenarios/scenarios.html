@@ -1,8 +1,160 @@
 <div class="row">
-  <div class="col-sm-12">
-    <app-card cardTitle="Scenario runner">
-      <p>Scripted scenarios (late arrivals, missed punches, night shifts) and a load generator.</p>
-      <span class="badge bg-primary-subtle text-primary">Planned for simulator-v0.6.0</span>
+  <!-- Scenario picker -->
+  <div class="col-xl-4">
+    <app-card cardTitle="Scenario" blockClass="p-2">
+      <div class="list-group list-group-flush">
+        @for (s of list; track s.type) {
+          <button
+            type="button"
+            class="list-group-item list-group-item-action border-0 rounded"
+            [class.active]="cfg().type === s.type"
+            [disabled]="scenarios.busy()"
+            (click)="pickType(s.type)"
+          >
+            <div class="d-flex align-items-center">
+              <i class="feather {{ s.icon }} f-18 me-2"></i>
+              <strong>{{ s.name }}</strong>
+            </div>
+            <small [class.text-muted]="cfg().type !== s.type">{{ s.description }}</small>
+          </button>
+        }
+      </div>
     </app-card>
+  </div>
+
+  <!-- Settings + run -->
+  <div class="col-xl-8">
+    <app-card [cardTitle]="info().name">
+      @if (users.activeCount() === 0) {
+        <div class="alert alert-warning py-2">
+          No active employees. Open <a routerLink="/verification">Verification</a> → Employees → <strong>Random</strong> → <strong>All active</strong>.
+        </div>
+      }
+
+      <div class="row g-3">
+        @if (cfg().type !== 'load') {
+          <div class="col-md-4">
+            <label class="form-label small mb-1" for="date">Date</label>
+            <input id="date" type="date" class="form-control form-control-sm" [ngModel]="cfg().date" (ngModelChange)="patch({ date: $event })" [disabled]="scenarios.busy()" />
+          </div>
+        }
+        <div class="col-md-4">
+          <label class="form-label small mb-1" for="emp">Employees (0 = all {{ users.activeCount() }} active)</label>
+          <input id="emp" type="number" min="0" class="form-control form-control-sm" [ngModel]="cfg().employees" (ngModelChange)="patch({ employees: +$event })" [disabled]="scenarios.busy()" />
+        </div>
+        @if (cfg().type === 'late-arrivals') {
+          <div class="col-md-4">
+            <label class="form-label small mb-1" for="shift">Shift start</label>
+            <input id="shift" type="time" class="form-control form-control-sm" [ngModel]="cfg().shiftStart" (ngModelChange)="patch({ shiftStart: $event })" [disabled]="scenarios.busy()" />
+          </div>
+        }
+        @if (usesPercent()) {
+          <div class="col-md-4">
+            <label class="form-label small mb-1" for="pct">{{ percentLabel() }}: {{ cfg().percent }}%</label>
+            <input id="pct" type="range" class="form-range" min="0" max="100" step="5" [ngModel]="cfg().percent" (ngModelChange)="patch({ percent: +$event })" [disabled]="scenarios.busy()" />
+          </div>
+        }
+        @if (cfg().type === 'load') {
+          <div class="col-md-4">
+            <label class="form-label small mb-1" for="rate">Punches per second</label>
+            <input id="rate" type="number" min="1" max="200" class="form-control form-control-sm" [ngModel]="cfg().loadRate" (ngModelChange)="patch({ loadRate: +$event })" [disabled]="scenarios.busy()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small mb-1" for="dur">Duration (seconds)</label>
+            <input id="dur" type="number" min="5" max="3600" class="form-control form-control-sm" [ngModel]="cfg().loadSeconds" (ngModelChange)="patch({ loadSeconds: +$event })" [disabled]="scenarios.busy()" />
+          </div>
+        } @else {
+          <div class="col-md-8">
+            <label class="form-label small mb-1 d-block">Playback speed</label>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Speed">
+              @for (s of speeds; track s.value) {
+                <button type="button" class="btn" [class.btn-primary]="cfg().speed === s.value" [class.btn-light-primary]="cfg().speed !== s.value" (click)="patch({ speed: s.value })" [disabled]="scenarios.busy()">
+                  {{ s.label }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <label class="form-label small mt-3 mb-1 d-block">
+        Devices
+        <a href="javascript:void(0)" class="ms-2" (click)="allDevices(true)">all</a> ·
+        <a href="javascript:void(0)" (click)="allDevices(false)">none</a>
+      </label>
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        @for (d of devices.devices(); track d.id) {
+          <label class="border rounded px-2 py-1 small" [class.border-primary]="cfg().deviceIds.includes(d.id)">
+            <input type="checkbox" class="form-check-input me-1" [checked]="cfg().deviceIds.includes(d.id)" (change)="toggleDevice(d.id)" [disabled]="scenarios.busy()" />
+            {{ d.name }}
+            <span class="text-muted">({{ d.direction === 'InOut' ? 'In/Out' : d.direction }})</span>
+            <span class="badge {{ stateBadge[state(d)] }} ms-1">{{ state(d) }}</span>
+          </label>
+        } @empty {
+          <span class="text-muted small">No devices. Add some on the <a routerLink="/devices">Devices</a> page.</span>
+        }
+      </div>
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="auto" [ngModel]="cfg().autoStart" (ngModelChange)="patch({ autoStart: $event })" [disabled]="scenarios.busy()" />
+        <label class="form-check-label small" for="auto">Start stopped devices and restore their network first</label>
+      </div>
+
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        @if (!scenarios.busy()) {
+          <button type="button" class="btn btn-success" (click)="start()" [disabled]="!!preview().warning || preview().count === 0 && cfg().type !== 'load'">
+            <i class="feather icon-play"></i> Run ({{ preview().count | number }} punches)
+          </button>
+        } @else {
+          @if (scenarios.run()?.status === 'running') {
+            <button type="button" class="btn btn-warning" (click)="scenarios.pause()"><i class="feather icon-pause"></i> Pause</button>
+          } @else {
+            <button type="button" class="btn btn-success" (click)="scenarios.resume()"><i class="feather icon-play"></i> Resume</button>
+          }
+          <button type="button" class="btn btn-danger" (click)="scenarios.stop()"><i class="feather icon-square"></i> Stop</button>
+        }
+        @if (preview().warning) {
+          <span class="text-danger small">{{ preview().warning }}</span>
+        }
+        @if (error()) {
+          <span class="text-danger small">{{ error() }}</span>
+        }
+      </div>
+      @if (cfg().type !== 'load') {
+        <small class="text-muted d-block mt-2">
+          Punches carry the scenario's date and times (not the clock now), so the middleware receives a realistic day. They go through the same checks,
+          device buffer and Push upload as a punch from the console.
+        </small>
+      }
+    </app-card>
+
+    <!-- Progress -->
+    @if (scenarios.run(); as r) {
+      <app-card [hidHeader]="true">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="mb-0">{{ r.name }} — <span class="text-capitalize">{{ r.status }}</span></h6>
+          <small class="text-muted">{{ r.done | number }} / {{ r.total | number }}</small>
+        </div>
+        <div class="progress mb-3" style="height: 8px">
+          <div class="progress-bar" [class.bg-success]="r.status === 'finished'" [class.progress-bar-striped]="r.status === 'running'" [class.progress-bar-animated]="r.status === 'running'" [style.width.%]="progress()"></div>
+        </div>
+        <div class="d-flex gap-4 mb-3">
+          <div><h4 class="mb-0 text-c-green">{{ r.matched | number }}</h4><small class="text-muted">Matched (logged)</small></div>
+          <div><h4 class="mb-0 text-c-red">{{ r.failed | number }}</h4><small class="text-muted">Rejected</small></div>
+        </div>
+        <table class="table table-sm mb-0">
+          <tbody>
+            @for (a of scenarios.feed(); track a.id) {
+              <tr>
+                <td class="font-monospace small text-nowrap">{{ a.deviceTime }}</td>
+                <td class="small">{{ a.deviceName }}</td>
+                <td class="small"><code>{{ a.userId }}</code> {{ a.userName }}</td>
+                <td class="small">{{ a.log?.punchState || '—' }}</td>
+                <td><span class="badge {{ resultClass(a.result) }}">{{ a.result }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </app-card>
+    }
   </div>
 </div>

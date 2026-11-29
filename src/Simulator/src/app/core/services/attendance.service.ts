@@ -20,6 +20,10 @@ export interface PunchRequest {
   outcome: Outcome;
   /** 'Auto' picks the state from the device clock (AUTO_STATE_RULES). Access devices use their direction. */
   punchState: PunchState | 'Auto';
+  /** Device time to stamp on the record ("YYYY-MM-DD HH:mm:ss"); scenarios use it to replay a day. Default: device clock now. */
+  at?: string;
+  /** Who triggered it, for the attempts list. */
+  source?: 'console' | 'scenario';
 }
 
 /**
@@ -46,7 +50,7 @@ export class AttendanceService {
     // Always read the latest device state.
     const device = this.devices.getById(req.device.id) ?? req.device;
     const user = this.users.findByUserId(req.userId);
-    const deviceTime = this.deviceTime(device);
+    const deviceTime = req.at ?? this.deviceTime(device);
 
     const result = this.decide(device, req, user);
     const attempt: VerifyAttempt = {
@@ -149,7 +153,7 @@ export class AttendanceService {
     if (!user) return 'Unknown User';
     const enrolled = enrolledFactors(user);
     if (!req.mode.factors.every((f) => enrolled.includes(f))) return 'Not Enrolled';
-    if (user.validUntil && user.validUntil < this.deviceTime(device).slice(0, 10)) return 'Expired';
+    if (user.validUntil && user.validUntil < (req.at ?? this.deviceTime(device)).slice(0, 10)) return 'Expired';
     return 'Match';
   }
 
@@ -163,16 +167,22 @@ export class AttendanceService {
     return (last?.log?.logId ?? 0) + 1;
   }
 
+  private persistTimer?: ReturnType<typeof setTimeout>;
+
   private save(attempts: VerifyAttempt[]): void {
     // Drop photos beyond the newest MAX_PHOTOS attempts.
     let withPhoto = 0;
     attempts = attempts.map((a) => (a.photo && ++withPhoto > MAX_PHOTOS ? { ...a, photo: undefined } : a));
     this._attempts.set(attempts);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(attempts));
-    } catch {
-      // memory only
-    }
+    // Writing thousands of records on every punch is slow during load tests: write at most twice a second.
+    clearTimeout(this.persistTimer);
+    this.persistTimer = setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(this._attempts()));
+      } catch {
+        // memory only
+      }
+    }, 500);
   }
 
   private load(): VerifyAttempt[] {
