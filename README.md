@@ -54,6 +54,17 @@ The simulator talks **only to the Middleware**, never to the TMS directly.
 
 ---
 
+## Phase 2 – Planned (Simulator)
+
+| Feature | Description |
+| --- | --- |
+| **Device terminal screen** | Click a device in the Device list to open a screen that looks and works like the real terminal. Do Check-In / Check-Out, Break and OT punches by Fingerprint (thumb), Face, Card, Password / PIN or Palm; choose the result (Match, No Match, Spoof…); see device-style feedback; use other device operations (menu, user lookup, local log, reboot, door open). Each action goes into the device log buffer for Push / Pull to the Middleware. |
+| **Full authentication** | Passwords, roles and permissions, SSO (moved from Phase 1). |
+
+More Phase 2 items will be added as they are agreed.
+
+---
+
 ## Repository structure
 
 ```
