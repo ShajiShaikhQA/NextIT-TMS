@@ -1,0 +1,29 @@
+.shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+
+.sidebar {
+  display: flex; flex-direction: column;
+  background: #1e293b; color: #cbd5e1; padding: 16px 12px;
+}
+
+.brand {
+  display: flex; align-items: center; gap: 10px; padding: 4px 8px 20px;
+  .logo { font-size: 28px; }
+  strong { display: block; color: #fff; font-size: 16px; }
+  small { color: #94a3b8; }
+}
+
+nav {
+  display: flex; flex-direction: column; gap: 2px;
+  a {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 6px;
+    color: inherit; text-decoration: none;
+    &:hover { background: #334155; color: #fff; }
+    &.active { background: #2563eb; color: #fff; }
+  }
+  .icon { width: 20px; text-align: center; }
+}
+
+footer { margin-top: auto; padding: 8px 12px; font-size: 12px; color: #64748b; }
+
+.content { padding: 24px 32px; background: #f8fafc; }

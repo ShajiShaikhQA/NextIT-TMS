@@ -1,1 +1,8 @@
-/* You can add global styles to this file, and also import other style files */
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  color: #0f172a;
+}
+h1 { margin: 0 0 8px; font-size: 22px; }
