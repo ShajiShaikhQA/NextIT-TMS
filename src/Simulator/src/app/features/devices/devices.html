@@ -73,7 +73,7 @@
                       <div class="progress-bar" [class.bg-danger]="bufferPercent(d) >= 90" [style.width.%]="bufferPercent(d)"></div>
                     </div>
                   </td>
-                  <td><span class="badge bg-secondary-subtle text-secondary">{{ d.status }}</span></td>
+                  <td><span class="badge {{ stateBadge[state(d)] }}">{{ state(d) }}</span></td>
                   <td class="text-end text-nowrap">
                     <button type="button" class="btn btn-light-primary btn-sm me-1" title="Edit" (click)="edit(d)">
                       <i class="feather icon-edit-2"></i>

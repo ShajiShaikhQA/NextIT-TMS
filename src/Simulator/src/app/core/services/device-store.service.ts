@@ -1,5 +1,6 @@
-import { Injectable, computed, signal } from '@angular/core';
-import { DEVICE_MODELS, DeviceInput, VirtualDevice } from '../models/device';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { DEVICE_MODELS, DeviceInput, VirtualDevice, deviceState, isBufferFull } from '../models/device';
+import { ActivityLog } from './activity-log.service';
 
 const STORAGE_KEY = 'nextit.simulator.devices.v1';
 
@@ -9,11 +10,15 @@ const STORAGE_KEY = 'nextit.simulator.devices.v1';
  */
 @Injectable({ providedIn: 'root' })
 export class DeviceStore {
+  private readonly log = inject(ActivityLog);
   private readonly _devices = signal<VirtualDevice[]>(this.load());
 
   readonly devices = this._devices.asReadonly();
   readonly count = computed(() => this._devices().length);
-  readonly runningCount = computed(() => this._devices().filter((d) => d.status === 'Running').length);
+  readonly onlineCount = computed(() => this._devices().filter((d) => deviceState(d) === 'Online').length);
+  readonly offlineCount = computed(() => this._devices().filter((d) => deviceState(d) === 'Offline').length);
+  readonly stoppedCount = computed(() => this._devices().filter((d) => d.status === 'Stopped').length);
+  readonly bufferFullCount = computed(() => this._devices().filter((d) => isBufferFull(d)).length);
   readonly bufferedLogs = computed(() => this._devices().reduce((sum, d) => sum + d.bufferUsed, 0));
 
   getById(id: string): VirtualDevice | undefined {
@@ -33,21 +38,55 @@ export class DeviceStore {
       id: crypto.randomUUID(),
       bufferUsed: 0,
       status: 'Stopped',
+      network: 'Connected',
       createdAt: now,
       updatedAt: now
     };
     this.save([...this._devices(), device]);
+    this.log.add('Device added', 'info', device);
     return device;
+  }
+
+  /** Create several devices in one go (one save, one log line). */
+  createMany(inputs: DeviceInput[]): VirtualDevice[] {
+    const now = new Date().toISOString();
+    const created = inputs.map<VirtualDevice>((input) => ({
+      ...this.clean(input),
+      id: crypto.randomUUID(),
+      bufferUsed: 0,
+      status: 'Stopped',
+      network: 'Connected',
+      createdAt: now,
+      updatedAt: now
+    }));
+    this.save([...this._devices(), ...created]);
+    this.log.add(`Bulk created ${created.length} device(s)`, 'info');
+    return created;
   }
 
   update(id: string, input: DeviceInput): void {
     this.save(
       this._devices().map((d) => (d.id === id ? { ...d, ...this.clean(input), updatedAt: new Date().toISOString() } : d))
     );
+    const d = this.getById(id);
+    if (d) this.log.add('Device settings changed', 'info', d);
+  }
+
+  /** Change runtime fields (status, network, buffer, clock …) without touching settings or the activity log. */
+  patch(id: string, changes: Partial<VirtualDevice>): void {
+    this.save(this._devices().map((d) => (d.id === id ? { ...d, ...changes } : d)));
+  }
+
+  /** Apply several runtime patches with a single save. */
+  patchMany(changes: Map<string, Partial<VirtualDevice>>): void {
+    if (changes.size === 0) return;
+    this.save(this._devices().map((d) => (changes.has(d.id) ? { ...d, ...changes.get(d.id) } : d)));
   }
 
   remove(id: string): void {
-    this.save(this._devices().filter((d) => d.id !== id));
+    const d = this.getById(id);
+    this.save(this._devices().filter((x) => x.id !== id));
+    if (d) this.log.add('Device deleted', 'warning', d);
   }
 
   /** Random ZKTeco-style serial, e.g. NXT7K2M9QW41, guaranteed unique in this store. */
@@ -68,7 +107,7 @@ export class DeviceStore {
       { ...base, serialNumber: this.generateSerial(), name: 'Main Gate - Out', location: 'HQ Ground Floor', type: 'Attendance', direction: 'Out', model: DEVICE_MODELS.Attendance[0], protocol: 'Push', ipAddress: '192.168.1.202' },
       { ...base, serialNumber: this.generateSerial(), name: 'Server Room Door', location: 'HQ 2nd Floor', type: 'Access', direction: 'InOut', model: DEVICE_MODELS.Access[1], protocol: 'Pull', ipAddress: '192.168.1.210' }
     ];
-    samples.forEach((s) => this.create(s));
+    this.createMany(samples);
   }
 
   private clean(input: DeviceInput): DeviceInput {
@@ -84,6 +123,18 @@ export class DeviceStore {
     };
   }
 
+  /** Fill in fields added in later versions so older saved devices still work. */
+  private normalize(d: Partial<VirtualDevice>): VirtualDevice {
+    const status = (d.status as string) === 'Offline' ? 'Running' : (d.status ?? 'Stopped');
+    return {
+      ...(d as VirtualDevice),
+      status,
+      network: d.network ?? ((d.status as string) === 'Offline' ? 'Lost' : 'Connected'),
+      bufferUsed: d.bufferUsed ?? 0,
+      clockOffsetSeconds: d.clockOffsetSeconds ?? 0
+    };
+  }
+
   private save(devices: VirtualDevice[]): void {
     this._devices.set(devices);
     try {
@@ -96,7 +147,8 @@ export class DeviceStore {
   private load(): VirtualDevice[] {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? (JSON.parse(raw) as VirtualDevice[]) : [];
+      const list = raw ? (JSON.parse(raw) as Partial<VirtualDevice>[]) : [];
+      return list.map((d) => this.normalize(d));
     } catch {
       return [];
     }

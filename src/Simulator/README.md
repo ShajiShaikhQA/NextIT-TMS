@@ -20,7 +20,7 @@ npm run build-prod # production build in dist/
 src/app/
 ├── core/
 │   ├── models/          # VirtualDevice and other types
-│   └── services/        # DeviceStore (signals + localStorage)
+│   └── services/        # DeviceStore, FleetService (engine), ActivityLog
 ├── features/            # simulator screens (dashboard, devices, fleet, verification,
 │                        #   scenarios, access-control, protocol)
 ├── theme/

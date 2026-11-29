@@ -1,0 +1,89 @@
+<form [formGroup]="form" (ngSubmit)="create()" novalidate>
+  <div class="modal-header">
+    <h5 class="modal-title">Bulk create devices</h5>
+    <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+  </div>
+
+  <div class="modal-body">
+    <div class="row">
+      <div class="col-md-3 mb-3">
+        <label class="form-label" for="count">How many *</label>
+        <input id="count" type="number" class="form-control" formControlName="count" [class.is-invalid]="invalid('count')" />
+        <div class="invalid-feedback">1 to 200.</div>
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="namePrefix">Name prefix *</label>
+        <input id="namePrefix" class="form-control" formControlName="namePrefix" [class.is-invalid]="invalid('namePrefix')" />
+        <div class="invalid-feedback">Required.</div>
+      </div>
+      <div class="col-md-5 mb-3">
+        <label class="form-label" for="location">Location</label>
+        <input id="location" class="form-control" formControlName="location" placeholder="e.g. Warehouse B" />
+      </div>
+      <div class="col-12 mb-3">
+        <small class="text-muted">Names: <strong>{{ preview }}</strong> · serial numbers are generated automatically.</small>
+      </div>
+
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="type">Type</label>
+        <select id="type" class="form-select" formControlName="type">
+          <option value="Attendance">Attendance</option>
+          <option value="Access">Access control</option>
+        </select>
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="model">Model</label>
+        <select id="model" class="form-select" formControlName="model">
+          @for (m of models; track m) {
+            <option [value]="m">{{ m }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="direction">Direction</label>
+        <select id="direction" class="form-select" formControlName="direction">
+          <option value="In">In</option>
+          <option value="Out">Out</option>
+          <option value="InOut">In / Out</option>
+        </select>
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="protocol">Protocol</label>
+        <select id="protocol" class="form-select" formControlName="protocol">
+          <option value="Push">Push (ADMS)</option>
+          <option value="Pull">Pull (SDK)</option>
+        </select>
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="startIp">First IP address</label>
+        <input id="startIp" class="form-control" formControlName="startIp" [class.is-invalid]="invalid('startIp')" />
+        <div class="form-text">Next devices count up from here.</div>
+        <div class="invalid-feedback">Enter a valid IPv4 address, or leave empty.</div>
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="timeZone">Time zone</label>
+        <select id="timeZone" class="form-select" formControlName="timeZone">
+          @for (tz of timeZones; track tz) {
+            <option [value]="tz">{{ tz }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="bufferCapacity">Buffer capacity *</label>
+        <input id="bufferCapacity" type="number" class="form-control" formControlName="bufferCapacity" [class.is-invalid]="invalid('bufferCapacity')" />
+        <div class="invalid-feedback">100 to 1,000,000.</div>
+      </div>
+      <div class="col-md-8 mb-3 d-flex align-items-end">
+        <div class="form-check">
+          <input id="startAfterCreate" type="checkbox" class="form-check-input" formControlName="startAfterCreate" />
+          <label class="form-check-label" for="startAfterCreate">Start the devices right after creating them</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-footer">
+    <button type="button" class="btn btn-light" (click)="modal.dismiss()">Cancel</button>
+    <button type="submit" class="btn btn-primary">Create {{ form.controls.count.value }} device(s)</button>
+  </div>
+</form>
