@@ -49,7 +49,7 @@ export class BreadcrumbComponent {
         this.navigationList = breadcrumbList;
         this.cdr.markForCheck();
         const title = breadcrumbList[breadcrumbList.length - 1]?.title || 'Welcome';
-        this.titleService.setTitle(title + ' | Gradient Able Angular free Admin Template');
+        this.titleService.setTitle(title + ' | NextIT Simulator');
       }
     });
   }
