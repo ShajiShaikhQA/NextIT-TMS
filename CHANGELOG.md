@@ -5,6 +5,24 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [simulator-v0.4.0] - 2026-11-30
+
+### Simulator
+- Added
+  - **Verification** page (`/verification`):
+    - **Punch console**: pick a device and a user, a verification mode, a result and a punch state, then *Verify & punch*.
+    - Verification modes: Fingerprint, Face, Card, Password / PIN, Palm, Iris, and combined modes (Card + Fingerprint, Fingerprint + Password, Card + Password, Face + Card, Face + Fingerprint).
+    - Results: **Auto** (decided from the user's enrollment and expiry) or forced Match, No Match, Low Quality, Spoof, Not Enrolled, Expired.
+    - Punch states: Check-In, Check-Out, Break-Out, Break-In, OT-In, OT-Out, or **Auto** by device time (00:00 Check-In · 11:30 Break-Out · 12:30 Break-In · 15:00 Check-Out · 19:00 OT-In · 22:00 OT-Out). Access devices log In / Out from their direction.
+    - **Device screen** that shows the clock, state and the result the way a terminal would ("Thank you", "Please try again", "Access denied" …).
+    - **Enrolled users**: enroll / edit / delete users (user ID, name, card, password, fingerprint / face / palm / iris, valid-until date) and 5 sample users covering the edge cases (expired, no card, face-only …).
+    - **Verification attempts & attendance logs** table with device filter.
+  - Rules the device enforces: must be running; buffer must have space; network loss does not block punches (logs queue in the buffer).
+  - A Match writes a ZKTeco-style attendance log (log ID, user ID, device time with drift, punch state code, verify code) and adds 1 to the device buffer.
+- Changed
+  - Dashboard "Punches today" counts real punches.
+  - Clearing a device buffer in Fleet Control also removes its stored logs.
+
 ## [simulator-v0.3.0] - 2026-11-30
 
 ### Simulator
@@ -69,6 +87,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   - Versioning, branching and commit conventions.
   - `.gitignore` for Angular and .NET; `src/`, `db/`, `docs/` folders.
 
+[simulator-v0.4.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.4.0
 [simulator-v0.3.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.3.0
 [simulator-v0.2.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.2.0
 [simulator-v0.1.1]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.1.1
