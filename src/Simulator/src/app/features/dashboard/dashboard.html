@@ -1,5 +1,5 @@
 <div class="row">
-  @for (card of cards; track card.title) {
+  @for (card of cards(); track card.title) {
     <div class="col-md-6 col-xl-3">
       <app-card [hidHeader]="true" cardClass="{{ card.background }} order-card">
         <h6 class="text-white">{{ card.title }}</h6>
@@ -50,7 +50,7 @@
       <div class="d-flex align-items-center">
         <i class="feather icon-server f-30 text-c-blue me-3"></i>
         <div>
-          <h4 class="mb-0">0</h4>
+          <h4 class="mb-0">{{ bufferedLogs() }}</h4>
           <span class="text-muted">Logs waiting to be sent</span>
         </div>
       </div>

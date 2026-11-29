@@ -5,6 +5,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [simulator-v0.2.0] - 2026-11-30
+
+### Simulator
+- Added
+  - **Device Manager** (`/devices`): add, edit and delete virtual devices in a modal form.
+  - Device fields: serial number (auto-generated, unique), name, location, type (Attendance / Access), model, firmware, direction (In / Out / In-Out), protocol (Push / Pull), IP address, time zone, clock drift, log buffer capacity.
+  - Validation: required fields, serial format and uniqueness, IPv4 format, drift and buffer ranges.
+  - Device list with search (name, serial, location, IP), type filter, live device clock (time zone + drift) and buffer usage bar.
+  - "Add sample devices" button for a quick start (2 attendance gates, 1 access door).
+  - Devices are saved in the browser (localStorage), so they survive a refresh.
+  - Dashboard device count and buffered-log total now come from the device store.
+- Changed
+  - Browser tab title reads "… | NextIT Simulator".
+
 ## [simulator-v0.1.1] - 2026-11-30
 
 ### Simulator
@@ -36,5 +50,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   - Versioning, branching and commit conventions.
   - `.gitignore` for Angular and .NET; `src/`, `db/`, `docs/` folders.
 
+[simulator-v0.2.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.2.0
 [simulator-v0.1.1]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.1.1
 [simulator-v0.1.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.1.0

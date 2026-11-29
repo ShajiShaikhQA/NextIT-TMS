@@ -4,7 +4,7 @@
 
 | App | Technology | Phase 1 status |
 | --- | --- | --- |
-| Device Simulator | Angular 22 + Bootstrap 5 (Gradient Able theme) | 🟡 In progress — `simulator-v0.1.1` |
+| Device Simulator | Angular 22 + Bootstrap 5 (Gradient Able theme) | 🟡 In progress — `simulator-v0.2.0` (Device Manager) |
 | Middleware | ASP.NET Core Web API + Worker Service + MVC admin | ⚪ Not started |
 | TMS | ASP.NET Core MVC + Web API | ⚪ Not started |
 | Database | SQL Server | ⚪ Not started |
@@ -41,9 +41,9 @@ The simulator talks **only to the Middleware**, never to the TMS directly.
 
 | Version | Milestone |
 | --- | --- |
-| `simulator-v0.1.0` | Angular project scaffold, layout, navigation |
-| `simulator-v0.1.1` | Gradient Able admin theme (header, sidebar, cards, UI Kit reference pages) |
-| `simulator-v0.2.0` | Device Manager (create / edit / list virtual devices) |
+| `simulator-v0.1.0` | ✅ Angular project scaffold, layout, navigation |
+| `simulator-v0.1.1` | ✅ Gradient Able admin theme (header, sidebar, cards, UI Kit reference pages) |
+| `simulator-v0.2.0` | ✅ Device Manager (create / edit / list virtual devices) |
 | `simulator-v0.3.0` | Fleet Control (start, stop, reboot, network loss, drift, buffer full) |
 | `simulator-v0.4.0` | Verification modes + outcomes + punch states |
 | `simulator-v0.5.0` | Push protocol (ADMS-style) against a mock / real Middleware |
@@ -51,6 +51,17 @@ The simulator talks **only to the Middleware**, never to the TMS directly.
 | `simulator-v0.7.0` | Access Control |
 | `simulator-v0.8.0` | Pull protocol (SignalR channel) |
 | `simulator-v1.0.0` | Phase 1 simulator complete and tested with Middleware |
+
+---
+
+## Phase 2 – Planned (Simulator)
+
+| Feature | Description |
+| --- | --- |
+| **Device terminal screen** | Click a device in the Device list to open a screen that looks and works like the real terminal. Do Check-In / Check-Out, Break and OT punches by Fingerprint (thumb), Face, Card, Password / PIN or Palm; choose the result (Match, No Match, Spoof…); see device-style feedback; use other device operations (menu, user lookup, local log, reboot, door open). Each action goes into the device log buffer for Push / Pull to the Middleware. |
+| **Full authentication** | Passwords, roles and permissions, SSO (moved from Phase 1). |
+
+More Phase 2 items will be added as they are agreed.
 
 ---
 

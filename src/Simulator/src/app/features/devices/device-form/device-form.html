@@ -1,0 +1,108 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <div class="modal-header">
+    <h5 class="modal-title">{{ isEdit ? 'Edit device' : 'Add device' }}</h5>
+    <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+  </div>
+
+  <div class="modal-body">
+    <h6 class="text-muted mb-3">Identity</h6>
+    <div class="row">
+      <div class="col-md-6 mb-3">
+        <label class="form-label" for="serialNumber">Serial number *</label>
+        <div class="input-group has-validation">
+          <input id="serialNumber" class="form-control text-uppercase" formControlName="serialNumber" [class.is-invalid]="invalid('serialNumber')" />
+          <button class="btn btn-outline-secondary" type="button" title="Generate a new serial" (click)="newSerial()">
+            <i class="feather icon-refresh-cw"></i>
+          </button>
+          <div class="invalid-feedback">
+            @if (form.controls.serialNumber.hasError('taken')) {
+              Another device already uses this serial number.
+            } @else {
+              6–20 letters or digits.
+            }
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 mb-3">
+        <label class="form-label" for="name">Name *</label>
+        <input id="name" class="form-control" formControlName="name" placeholder="e.g. Main Gate - In" [class.is-invalid]="invalid('name')" />
+        <div class="invalid-feedback">Name is required (max 50 characters).</div>
+      </div>
+      <div class="col-md-12 mb-3">
+        <label class="form-label" for="location">Location</label>
+        <input id="location" class="form-control" formControlName="location" placeholder="e.g. HQ Ground Floor" />
+      </div>
+    </div>
+
+    <h6 class="text-muted mb-3">Hardware</h6>
+    <div class="row">
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="type">Type *</label>
+        <select id="type" class="form-select" formControlName="type">
+          <option value="Attendance">Attendance</option>
+          <option value="Access">Access control</option>
+        </select>
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="model">Model *</label>
+        <select id="model" class="form-select" formControlName="model">
+          @for (m of models; track m) {
+            <option [value]="m">{{ m }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="firmware">Firmware</label>
+        <input id="firmware" class="form-control" formControlName="firmware" />
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="direction">Direction *</label>
+        <select id="direction" class="form-select" formControlName="direction">
+          <option value="In">In</option>
+          <option value="Out">Out</option>
+          <option value="InOut">In / Out</option>
+        </select>
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="protocol">Protocol *</label>
+        <select id="protocol" class="form-select" formControlName="protocol">
+          <option value="Push">Push (ADMS)</option>
+          <option value="Pull">Pull (SDK)</option>
+        </select>
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="ipAddress">IP address</label>
+        <input id="ipAddress" class="form-control" formControlName="ipAddress" placeholder="192.168.1.201" [class.is-invalid]="invalid('ipAddress')" />
+        <div class="invalid-feedback">Enter a valid IPv4 address.</div>
+      </div>
+    </div>
+
+    <h6 class="text-muted mb-3">Clock &amp; log buffer</h6>
+    <div class="row">
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="timeZone">Time zone *</label>
+        <select id="timeZone" class="form-select" formControlName="timeZone">
+          @for (tz of timeZones; track tz) {
+            <option [value]="tz">{{ tz }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="clockOffsetSeconds">Clock drift (seconds)</label>
+        <input id="clockOffsetSeconds" type="number" class="form-control" formControlName="clockOffsetSeconds" [class.is-invalid]="invalid('clockOffsetSeconds')" />
+        <div class="form-text">+ ahead, − behind real time</div>
+        <div class="invalid-feedback">Between −86400 and 86400.</div>
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="bufferCapacity">Buffer capacity (logs) *</label>
+        <input id="bufferCapacity" type="number" class="form-control" formControlName="bufferCapacity" [class.is-invalid]="invalid('bufferCapacity')" />
+        <div class="invalid-feedback">Between 100 and 1,000,000.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-footer">
+    <button type="button" class="btn btn-light" (click)="modal.dismiss()">Cancel</button>
+    <button type="submit" class="btn btn-primary">{{ isEdit ? 'Save changes' : 'Add device' }}</button>
+  </div>
+</form>
