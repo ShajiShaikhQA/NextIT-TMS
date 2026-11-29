@@ -10,7 +10,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ### Simulator
 - Changed
   - Switched to the **Gradient Able** free admin theme by CodedThemes (MIT): blue gradient header, collapsible sidebar, breadcrumb page header, cards, footer.
-  - Upgraded to Angular 22, Bootstrap 5.3, ng-bootstrap 21 (from the theme).
+  - Upgraded to Angular 22.3, Bootstrap 5.3, ng-bootstrap 21.
+- Security
+  - Angular 22.0.2 → 22.3.0 and a fresh lock file: npm audit down from 60 to 7 (moderate, ESLint dev tooling only); 0 in the shipped app (`npm audit --omit=dev`).
   - Dashboard now shows stat cards (devices, online, punches today, alerts), a recent-events table, middleware link and log buffer cards (static placeholders).
   - Each simulator page shows its scope and the version it is planned for.
 - Added
