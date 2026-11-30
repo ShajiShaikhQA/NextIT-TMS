@@ -5,6 +5,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [simulator-v0.7.0] - 2026-11-30
+
+### Simulator
+- Added
+  - **Access Control** page (`/access-control`) with four tabs:
+    - **Doors**: every Access device gets its doors (inBio 160 = 1, inBio 260 / C3-200 = 2, inBio 460 / C3-400 = 4). Live lock and door-sensor state, *Remote open*, *Exit button*, *Open door* (forced if locked), *Close door*, door mode (Normal / Locked down / Emergency open), *Emergency open all*, *Lock down all*, and anti-passback per device.
+    - **Access groups**: name, time zone, all or selected doors, all or selected employees.
+    - **Time zones & holidays**: weekly allowed windows per day (defaults: 24/7 and Office hours Sun–Thu 07:00–19:00), "closed on holidays", holiday list (Qatar National Day pre-added).
+    - **Events & alarms**: granted / denied / door events; alarms (forced open, held open, duress, anti-passback, lock down, emergency open) stay highlighted until acknowledged.
+  - Punches on Access devices are decided by access control: door mode → access group → time zone / holiday → anti-passback. Denials: No Access, Outside Time Zone, Holiday, Anti-passback, Door Locked.
+  - Granted access releases the lock for 5 s and simulates the person walking through; a door open longer than 15 s raises "held open".
+  - Punch console on an Access device: reader (In / Out), door, and **Duress** (door opens, silent alarm).
+  - Dashboard Alerts include active door alarms.
+- Changed
+  - Device time for all events uses one helper (time zone + drift).
+
 ## [simulator-v0.6.0] - 2026-11-30
 
 ### Simulator
@@ -133,6 +149,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   - Versioning, branching and commit conventions.
   - `.gitignore` for Angular and .NET; `src/`, `db/`, `docs/` folders.
 
+[simulator-v0.7.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.7.0
 [simulator-v0.6.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.6.0
 [simulator-v0.5.1]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.5.1
 [simulator-v0.5.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.5.0

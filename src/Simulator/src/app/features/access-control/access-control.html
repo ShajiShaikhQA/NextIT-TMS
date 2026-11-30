@@ -1,8 +1,242 @@
 <div class="row">
+  @if (access.activeAlarms().length > 0) {
+    <div class="col-sm-12">
+      <div class="alert alert-danger d-flex align-items-center gap-2 py-2">
+        <i class="feather icon-bell f-20"></i>
+        <strong>{{ access.activeAlarms().length }} active alarm(s)</strong>
+        <span class="small">{{ access.activeAlarms()[0].alarm }} — {{ access.activeAlarms()[0].doorName }}</span>
+        <button type="button" class="btn btn-sm btn-light ms-auto" (click)="tab.set('events')">View</button>
+        <button type="button" class="btn btn-sm btn-danger" (click)="access.acknowledgeAll()">Acknowledge all</button>
+      </div>
+    </div>
+  }
+
   <div class="col-sm-12">
-    <app-card cardTitle="Access control">
-      <p>Doors, access groups, time zones, holidays, anti-passback, door forced / held open, duress and emergency unlock.</p>
-      <span class="badge bg-primary-subtle text-primary">Planned for simulator-v0.7.0</span>
+    <app-card [hidHeader]="true" blockClass="p-0">
+      <ul class="nav nav-tabs px-3 pt-2">
+        <li class="nav-item"><a class="nav-link" href="javascript:void(0)" [class.active]="tab() === 'doors'" (click)="tab.set('doors')"><i class="feather icon-log-in"></i> Doors <span class="badge bg-primary-subtle text-primary">{{ access.doors().length }}</span></a></li>
+        <li class="nav-item"><a class="nav-link" href="javascript:void(0)" [class.active]="tab() === 'groups'" (click)="tab.set('groups')"><i class="feather icon-users"></i> Access groups</a></li>
+        <li class="nav-item"><a class="nav-link" href="javascript:void(0)" [class.active]="tab() === 'zones'" (click)="tab.set('zones')"><i class="feather icon-calendar"></i> Time zones &amp; holidays</a></li>
+        <li class="nav-item">
+          <a class="nav-link" href="javascript:void(0)" [class.active]="tab() === 'events'" (click)="tab.set('events')"><i class="feather icon-list"></i> Events &amp; alarms
+            @if (access.activeAlarms().length) { <span class="badge bg-danger">{{ access.activeAlarms().length }}</span> }
+          </a>
+        </li>
+      </ul>
+
+      <!-- DOORS -->
+      @if (tab() === 'doors') {
+        <div class="p-3">
+          @if (accessDevices().length === 0) {
+            <p class="text-muted mb-0">
+              No access-control devices. On <a routerLink="/devices">Devices</a>, add a device with type <strong>Access control</strong>
+              (inBio 160 = 1 door, inBio 260 / C3-200 = 2, inBio 460 / C3-400 = 4).
+            </p>
+          } @else {
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <button type="button" class="btn btn-sm btn-danger" (click)="access.setAllModes('Emergency open')"><i class="feather icon-unlock"></i> Emergency open all</button>
+              <button type="button" class="btn btn-sm btn-dark" (click)="access.setAllModes('Locked down')"><i class="feather icon-lock"></i> Lock down all</button>
+              <button type="button" class="btn btn-sm btn-light-primary" (click)="access.setAllModes('Normal')">All back to normal</button>
+              <small class="text-muted align-self-center ms-2">Punch on an access device from <a routerLink="/verification">Verification</a>; the door unlocks for a few seconds when access is granted.</small>
+            </div>
+            @for (dev of accessDevices(); track dev.id) {
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <h6 class="mb-0">{{ dev.name }}</h6>
+                <small class="text-muted">{{ dev.model }} · {{ dev.direction === 'InOut' ? 'In/Out readers' : dev.direction + ' reader' }}</small>
+                <span class="badge {{ stateBadge[devState(dev)] }}">{{ devState(dev) }}</span>
+                <div class="form-check form-switch ms-auto mb-0">
+                  <input class="form-check-input" type="checkbox" [id]="'apb-' + dev.id" [checked]="access.isAntiPassback(dev.id)" (change)="access.toggleAntiPassback(dev)" />
+                  <label class="form-check-label small" [for]="'apb-' + dev.id">Anti-passback</label>
+                </div>
+              </div>
+              <div class="row g-3 mb-4">
+                @for (door of doorsOf(dev); track door.id) {
+                  <div class="col-md-6 col-xl-3">
+                    <div class="border rounded p-3 h-100" [class.border-danger]="doorAlarm(door)" [class.bg-danger-subtle]="doorAlarm(door)">
+                      <div class="d-flex justify-content-between align-items-start mb-2">
+                        <strong>{{ door.name }}</strong>
+                        <span class="badge"
+                          [class.bg-secondary]="door.mode === 'Normal'"
+                          [class.bg-dark]="door.mode === 'Locked down'"
+                          [class.bg-danger]="door.mode === 'Emergency open'">{{ door.mode }}</span>
+                      </div>
+                      <div class="d-flex gap-3 mb-2">
+                        <div>
+                          @if (door.mode === 'Emergency open' || unlockedFor(door) > 0) {
+                            <i class="feather icon-unlock text-c-green f-20"></i>
+                            <small class="d-block text-c-green">{{ door.mode === 'Emergency open' ? 'Unlocked' : 'Unlocked ' + unlockedFor(door) + 's' }}</small>
+                          } @else {
+                            <i class="feather icon-lock f-20"></i>
+                            <small class="d-block text-muted">Locked</small>
+                          }
+                        </div>
+                        <div>
+                          <i class="feather f-20" [class.icon-square]="door.sensor === 'Closed'" [class.icon-maximize]="door.sensor === 'Open'" [class.text-c-yellow]="door.sensor === 'Open'"></i>
+                          <small class="d-block" [class.text-muted]="door.sensor === 'Closed'">{{ door.sensor === 'Open' ? 'Open ' + openFor(door) + 's' : 'Closed' }}</small>
+                        </div>
+                      </div>
+                      <div class="d-flex flex-wrap gap-1 mb-2">
+                        <button type="button" class="btn btn-sm btn-light-success py-0" (click)="access.remoteOpen(door)" title="Release the lock from the server">Remote open</button>
+                        <button type="button" class="btn btn-sm btn-light-primary py-0" (click)="access.exitButton(door)" title="Request-to-exit button">Exit button</button>
+                        @if (door.sensor === 'Closed') {
+                          <button type="button" class="btn btn-sm btn-light-warning py-0" (click)="access.openDoor(door)" title="Open the door (forced if locked)">Open door</button>
+                        } @else {
+                          <button type="button" class="btn btn-sm btn-light-secondary py-0" (click)="access.closeDoor(door)">Close door</button>
+                        }
+                      </div>
+                      <select class="form-select form-select-sm" [ngModel]="door.mode" (ngModelChange)="access.setMode(door, $event)" title="Door mode">
+                        @for (m of modes; track m) { <option [value]="m">{{ m }}</option> }
+                      </select>
+                      <small class="text-muted d-block mt-1">Unlock {{ door.unlockSeconds }}s · held-open alarm after {{ door.heldOpenSeconds }}s</small>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          }
+        </div>
+      }
+
+      <!-- GROUPS -->
+      @if (tab() === 'groups') {
+        <div class="d-flex align-items-center p-3">
+          <small class="text-muted me-auto">An employee may pass a door if one of their groups includes the door and the group's time zone allows the time.</small>
+          <button type="button" class="btn btn-sm btn-primary" (click)="editGroup()"><i class="feather icon-plus"></i> New group</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm table-hover mb-0 align-middle">
+            <thead><tr><th class="ps-3">Group</th><th>Time zone</th><th>Doors</th><th>Members</th><th class="text-end pe-3">Actions</th></tr></thead>
+            <tbody>
+              @for (g of access.state().groups; track g.id) {
+                <tr>
+                  <td class="ps-3 fw-semibold">{{ g.name }}</td>
+                  <td class="small">{{ tzName(g.timeZoneId) }}</td>
+                  <td class="small">{{ doorNames(g) }}</td>
+                  <td class="small">{{ g.allUsers ? 'All employees' : g.userIds.length + ' employee(s)' }}</td>
+                  <td class="text-end pe-3 text-nowrap">
+                    <button type="button" class="btn btn-sm btn-light-primary py-0 me-1" (click)="editGroup(g)" title="Edit"><i class="feather icon-edit-2"></i></button>
+                    <button type="button" class="btn btn-sm btn-light-danger py-0" (click)="access.removeGroup(g.id)" title="Delete"><i class="feather icon-trash-2"></i></button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5" class="text-center text-muted py-4">No groups — nobody can pass any door.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <!-- TIME ZONES & HOLIDAYS -->
+      @if (tab() === 'zones') {
+        <div class="row g-0">
+          <div class="col-xl-8 border-end">
+            <div class="d-flex align-items-center p-3">
+              <h6 class="mb-0 me-auto">Time zones</h6>
+              <button type="button" class="btn btn-sm btn-primary" (click)="newTz()"><i class="feather icon-plus"></i> New time zone</button>
+            </div>
+            @if (tzError()) { <div class="alert alert-warning py-1 mx-3 small">{{ tzError() }}</div> }
+            @if (editingTz(); as tz) {
+              <div class="border rounded mx-3 mb-3 p-3 bg-light">
+                <div class="row g-2 mb-2">
+                  <div class="col-md-8"><input class="form-control form-control-sm" [ngModel]="tz.name" (ngModelChange)="editingTz.set({ ...tz, name: $event })" placeholder="Name" /></div>
+                  <div class="col-md-4 form-check form-switch pt-1">
+                    <input class="form-check-input" type="checkbox" id="hol" [ngModel]="tz.holidaysApply" (ngModelChange)="editingTz.set({ ...tz, holidaysApply: $event })" />
+                    <label class="form-check-label small" for="hol">Closed on holidays</label>
+                  </div>
+                </div>
+                <table class="table table-sm mb-2">
+                  <tbody>
+                    @for (d of tz.days; track $index) {
+                      <tr>
+                        <td class="small" style="width: 60px">{{ weekdays[$index] }}</td>
+                        <td><input type="time" class="form-control form-control-sm" [ngModel]="d.from" (ngModelChange)="setDay($index, 'from', $event)" /></td>
+                        <td><input type="time" class="form-control form-control-sm" [ngModel]="d.to" (ngModelChange)="setDay($index, 'to', $event)" /></td>
+                        <td><button type="button" class="btn btn-sm btn-link py-0" (click)="setDay($index, 'from', ''); setDay($index, 'to', '')">closed</button></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+                <button type="button" class="btn btn-sm btn-primary me-1" (click)="saveTz()">Save</button>
+                <button type="button" class="btn btn-sm btn-light" (click)="editingTz.set(null)">Cancel</button>
+              </div>
+            }
+            <table class="table table-sm table-hover mb-0 align-middle">
+              <tbody>
+                @for (tz of access.state().timeZones; track tz.id) {
+                  <tr>
+                    <td class="ps-3 fw-semibold text-nowrap">{{ tz.name }}</td>
+                    <td class="small text-muted">{{ daySummary(tz) }}@if (tz.holidaysApply) { · closed on holidays }</td>
+                    <td class="text-end pe-3 text-nowrap">
+                      <button type="button" class="btn btn-sm btn-light-primary py-0 me-1" (click)="editTz(tz)"><i class="feather icon-edit-2"></i></button>
+                      <button type="button" class="btn btn-sm btn-light-danger py-0" (click)="removeTz(tz)"><i class="feather icon-trash-2"></i></button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="col-xl-4">
+            <div class="p-3">
+              <h6>Holidays</h6>
+              <div class="input-group input-group-sm mb-2">
+                <input type="date" class="form-control" [ngModel]="newHoliday().date" (ngModelChange)="newHoliday.set({ ...newHoliday(), date: $event })" />
+                <input class="form-control" placeholder="Name" [ngModel]="newHoliday().name" (ngModelChange)="newHoliday.set({ ...newHoliday(), name: $event })" />
+                <button type="button" class="btn btn-primary" (click)="addHoliday()">Add</button>
+              </div>
+              <ul class="list-group list-group-flush">
+                @for (h of access.state().holidays; track h.id) {
+                  <li class="list-group-item d-flex align-items-center px-0 py-1">
+                    <span class="font-monospace small me-2">{{ h.date }}</span>
+                    <span class="small me-auto">{{ h.name }}</span>
+                    <button type="button" class="btn btn-sm btn-link text-danger py-0" (click)="access.removeHoliday(h.id)"><i class="feather icon-x"></i></button>
+                  </li>
+                } @empty {
+                  <li class="list-group-item px-0 small text-muted">No holidays.</li>
+                }
+              </ul>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- EVENTS -->
+      @if (tab() === 'events') {
+        <div class="d-flex align-items-center gap-2 p-3">
+          <small class="text-muted me-auto">Newest first. Alarms stay highlighted until acknowledged.</small>
+          <button type="button" class="btn btn-sm btn-light-danger" (click)="access.acknowledgeAll()" [disabled]="access.activeAlarms().length === 0">Acknowledge all</button>
+          <button type="button" class="btn btn-sm btn-light-secondary" (click)="access.clearEvents()">Clear</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm table-hover mb-0 align-middle">
+            <thead><tr><th class="ps-3">Time</th><th>Door</th><th>Employee</th><th>Event</th><th class="pe-3"></th></tr></thead>
+            <tbody>
+              @for (e of events(); track e.id) {
+                <tr [class.table-danger]="e.alarm && !e.acknowledged">
+                  <td class="ps-3 font-monospace small text-nowrap">{{ e.deviceTime }}</td>
+                  <td class="small">{{ e.doorName }}</td>
+                  <td class="small">@if (e.userId) { <code>{{ e.userId }}</code> {{ e.userName }} } @else { — }</td>
+                  <td class="small">
+                    @if (e.alarm) { <span class="badge bg-danger me-1">{{ e.alarm }}</span> }
+                    @else if (e.granted === true) { <span class="badge bg-success me-1">Granted</span> }
+                    @else if (e.granted === false) { <span class="badge bg-secondary me-1">Denied</span> }
+                    {{ e.event }}
+                  </td>
+                  <td class="pe-3 text-end">
+                    @if (e.alarm && !e.acknowledged) {
+                      <button type="button" class="btn btn-sm btn-light-danger py-0" (click)="access.acknowledge(e.id)">Ack</button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5" class="text-center text-muted py-4">No events yet.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (access.state().events.length > eventLimit()) {
+          <div class="text-center py-2"><button type="button" class="btn btn-sm btn-link" (click)="eventLimit.set(eventLimit() + 100)">Show more</button></div>
+        }
+      }
     </app-card>
   </div>
 </div>
