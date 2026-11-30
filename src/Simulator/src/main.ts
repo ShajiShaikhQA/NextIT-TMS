@@ -9,6 +9,7 @@ import { AppRoutingModule } from './app/app-routing.module';
 import { AppComponent } from './app/app.component';
 import { FleetService } from './app/core/services/fleet.service';
 import { PushService } from './app/core/services/push.service';
+import { AccessService } from './app/core/services/access.service';
 
 if (environment.production) {
   enableProdMode();
@@ -22,6 +23,7 @@ bootstrapApplication(AppComponent, {
     provideAppInitializer(() => {
       inject(FleetService).start();
       inject(PushService).start();
+      inject(AccessService).start();
     })
   ]
 }).catch((err) => console.error(err));
