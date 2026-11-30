@@ -67,7 +67,18 @@ export function autoState(hhmm: string): PunchState {
 }
 
 /** Result shown on the device screen and kept in the attempts list. */
-export type AttemptResult = Exclude<Outcome, 'Auto'> | 'Unknown User' | 'Inactive' | 'Device Off' | 'Buffer Full';
+export type AttemptResult =
+  | Exclude<Outcome, 'Auto'>
+  | 'Unknown User'
+  | 'Inactive'
+  | 'Device Off'
+  | 'Buffer Full'
+  // access control (Access devices)
+  | 'No Access'
+  | 'Outside Time Zone'
+  | 'Holiday'
+  | 'Anti-passback'
+  | 'Door Locked';
 
 /** Every verification attempt, successful or not. Successful ones carry an attendance log. */
 export interface VerifyAttempt {
@@ -87,6 +98,10 @@ export interface VerifyAttempt {
   log?: AttendanceLog;
   /** Photo captured at the terminal (data URL); kept for the most recent attempts only. */
   photo?: string;
+  /** Access devices: door name and reader side. */
+  door?: string;
+  reader?: 'In' | 'Out';
+  duress?: boolean;
 }
 
 /** Attendance log as stored in the device buffer (ZKTeco ATTLOG fields). */

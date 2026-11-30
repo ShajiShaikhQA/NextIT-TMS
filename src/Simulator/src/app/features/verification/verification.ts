@@ -21,6 +21,7 @@ import { FACTOR_ICONS, SimUser, enrolledFactors } from 'src/app/core/models/user
 import { AttendanceService } from 'src/app/core/services/attendance.service';
 import { DeviceStore } from 'src/app/core/services/device-store.service';
 import { UserStore } from 'src/app/core/services/user-store.service';
+import { AccessService } from 'src/app/core/services/access.service';
 import { UserForm } from './user-form/user-form';
 
 /** Text on the simulated device screen for each result. */
@@ -34,7 +35,12 @@ const SCREEN_TEXT: Record<AttemptResult, { title: string; detail: string; ok: bo
   'Unknown User': { title: 'Not registered', detail: 'User ID not found on device', ok: false },
   Inactive: { title: 'Not activated', detail: 'User is not active — activate on the Users list', ok: false },
   'Device Off': { title: 'No response', detail: 'Device is stopped or rebooting', ok: false },
-  'Buffer Full': { title: 'Log full', detail: 'Attendance log is full — clear the buffer', ok: false }
+  'Buffer Full': { title: 'Log full', detail: 'Attendance log is full — clear the buffer', ok: false },
+  'No Access': { title: 'Access denied', detail: 'No access group for this door', ok: false },
+  'Outside Time Zone': { title: 'Access denied', detail: 'Outside the allowed time', ok: false },
+  Holiday: { title: 'Access denied', detail: 'Holiday — access not allowed', ok: false },
+  'Anti-passback': { title: 'Access denied', detail: 'Anti-passback violation', ok: false },
+  'Door Locked': { title: 'Door locked', detail: 'Door is in lock-down mode', ok: false }
 };
 
 @Component({
@@ -47,6 +53,7 @@ export class Verification {
   protected readonly devices = inject(DeviceStore);
   protected readonly users = inject(UserStore);
   protected readonly attendance = inject(AttendanceService);
+  private readonly access = inject(AccessService);
   private readonly modals = inject(NgbModal);
 
   protected readonly modes = VERIFY_MODES;
@@ -64,6 +71,14 @@ export class Verification {
   protected readonly modeKey = signal(VERIFY_MODES[0].key);
   protected readonly outcome = signal<Outcome>('Auto');
   protected readonly punchState = signal<PunchState | 'Auto'>('Auto');
+  // Access devices
+  protected readonly reader = signal<'In' | 'Out'>('In');
+  protected readonly doorNumber = signal(1);
+  protected readonly duress = signal(false);
+  protected readonly deviceDoors = computed(() => {
+    const d = this.device();
+    return d ? this.access.doors().filter((x) => x.deviceId === d.id) : [];
+  });
   protected readonly filterDevice = signal('');
   protected readonly generateCount = signal(10);
   protected readonly userFilter = signal<'all' | 'active' | 'inactive'>('all');
@@ -117,7 +132,16 @@ export class Verification {
     const d = this.device();
     if (!d || !this.userId().trim()) return;
     this.lastAttempt.set(
-      this.attendance.punch({ device: d, userId: this.userId(), mode: this.mode(), outcome: this.outcome(), punchState: this.punchState() })
+      this.attendance.punch({
+        device: d,
+        userId: this.userId(),
+        mode: this.mode(),
+        outcome: this.outcome(),
+        punchState: this.punchState(),
+        reader: d.type === 'Access' && d.direction === 'InOut' ? this.reader() : undefined,
+        doorNumber: this.doorNumber(),
+        duress: this.duress()
+      })
     );
   }
 
@@ -173,6 +197,10 @@ export class Verification {
   protected removeUser(u: SimUser): void {
     this.users.remove(u.id);
     if (this.userId() === u.userId) this.userId.set('');
+  }
+
+  protected screenTitle(a: VerifyAttempt, title: string): string {
+    return a.result === 'Match' && a.door ? 'Access granted' : title;
   }
 
   protected resultClass(r: AttemptResult): string {

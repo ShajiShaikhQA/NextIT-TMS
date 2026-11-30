@@ -22,7 +22,8 @@ src/app/
 │   ├── models/          # VirtualDevice, SimUser, VerifyMode, AttendanceLog …
 │   └── services/        # DeviceStore, FleetService (engine), ActivityLog,
 │                        #   UserStore, AttendanceService (verify + punch),
-│                        #   PushService + AdmsTransport (ADMS push), ProtocolSettingsStore
+│                        #   PushService + AdmsTransport (ADMS push), ProtocolSettingsStore,
+│                        #   ScenarioService (scenarios / load), AccessService (doors, groups, alarms)
 ├── features/            # simulator screens (dashboard, devices, fleet, verification,
 │                        #   scenarios, access-control, protocol)
 ├── theme/

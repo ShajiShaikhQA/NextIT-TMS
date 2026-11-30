@@ -1,0 +1,65 @@
+<div class="modal-header">
+  <h5 class="modal-title">{{ group ? 'Edit access group' : 'New access group' }}</h5>
+  <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+</div>
+<div class="modal-body">
+  <div class="row g-3">
+    <div class="col-md-7">
+      <label class="form-label" for="gname">Name *</label>
+      <input id="gname" class="form-control" [ngModel]="g().name" (ngModelChange)="patch({ name: $event })" [class.is-invalid]="submitted && !g().name.trim()" />
+      <div class="invalid-feedback">Name is required.</div>
+    </div>
+    <div class="col-md-5">
+      <label class="form-label" for="gtz">Time zone</label>
+      <select id="gtz" class="form-select" [ngModel]="g().timeZoneId" (ngModelChange)="patch({ timeZoneId: $event })">
+        @for (tz of access.state().timeZones; track tz.id) {
+          <option [value]="tz.id">{{ tz.name }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="col-md-5">
+      <label class="form-label d-block">Doors</label>
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" id="alldoors" [ngModel]="g().allDoors" (ngModelChange)="patch({ allDoors: $event })" />
+        <label class="form-check-label" for="alldoors">All doors</label>
+      </div>
+      @if (!g().allDoors) {
+        <div class="border rounded p-2" style="max-height: 220px; overflow: auto">
+          @for (d of access.doors(); track d.id) {
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" [id]="'door-' + d.id" [checked]="g().doorIds.includes(d.id)" (change)="toggle('doorIds', d.id)" />
+              <label class="form-check-label small" [for]="'door-' + d.id">{{ d.name }}</label>
+            </div>
+          } @empty {
+            <small class="text-muted">No doors. Add an Access-type device first.</small>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="col-md-7">
+      <label class="form-label d-block">Members</label>
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" id="allusers" [ngModel]="g().allUsers" (ngModelChange)="patch({ allUsers: $event })" />
+        <label class="form-check-label" for="allusers">All employees</label>
+      </div>
+      @if (!g().allUsers) {
+        <input class="form-control form-control-sm mb-2" placeholder="Search name or ID…" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+        <div class="border rounded p-2" style="max-height: 220px; overflow: auto">
+          @for (u of matches(); track u.id) {
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" [id]="'u-' + u.id" [checked]="g().userIds.includes(u.userId)" (change)="toggle('userIds', u.userId)" />
+              <label class="form-check-label small" [for]="'u-' + u.id"><code>{{ u.userId }}</code> {{ u.name }}</label>
+            </div>
+          }
+        </div>
+        <small class="text-muted">{{ g().userIds.length }} selected</small>
+      }
+    </div>
+  </div>
+</div>
+<div class="modal-footer">
+  <button type="button" class="btn btn-light" (click)="modal.dismiss()">Cancel</button>
+  <button type="button" class="btn btn-primary" (click)="save()">Save</button>
+</div>

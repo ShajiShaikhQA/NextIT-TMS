@@ -72,10 +72,33 @@
             </select>
           </div>
           <div class="col-md-6">
-            <label class="form-label small mb-1" for="state">Punch state</label>
-            @if (device()?.type === 'Access') {
-              <input id="state" class="form-control form-control-sm" disabled value="From door direction (In / Out)" />
-            } @else {
+            <label class="form-label small mb-1" for="state">{{ device()?.type === 'Access' ? 'Reader / door' : 'Punch state' }}</label>
+            @if (device(); as d) {
+              @if (d.type === 'Access') {
+                <div class="d-flex gap-2 align-items-center">
+                  @if (d.direction === 'InOut') {
+                    <select id="state" class="form-select form-select-sm" [ngModel]="reader()" (ngModelChange)="reader.set($event)" title="Reader">
+                      <option value="In">Reader: In</option>
+                      <option value="Out">Reader: Out</option>
+                    </select>
+                  } @else {
+                    <input id="state" class="form-control form-control-sm" disabled [value]="'Reader: ' + d.direction" />
+                  }
+                  @if (deviceDoors().length > 1) {
+                    <select class="form-select form-select-sm" [ngModel]="doorNumber()" (ngModelChange)="doorNumber.set(+$event)" title="Door">
+                      @for (door of deviceDoors(); track door.id) {
+                        <option [value]="door.number">Door {{ door.number }}</option>
+                      }
+                    </select>
+                  }
+                  <div class="form-check text-nowrap mb-0" title="Duress finger / PIN: door opens, silent alarm">
+                    <input class="form-check-input" type="checkbox" id="duress" [ngModel]="duress()" (ngModelChange)="duress.set($event)" />
+                    <label class="form-check-label small" for="duress">Duress</label>
+                  </div>
+                </div>
+              }
+            }
+            @if (device()?.type !== 'Access') {
               <select id="state" class="form-select form-select-sm" [ngModel]="punchState()" (ngModelChange)="punchState.set($event)">
                 <option value="Auto">Auto by time ({{ autoStateNow() }})</option>
                 @for (s of punchStates; track s) {
@@ -114,10 +137,10 @@
                   <img class="screen-photo" [src]="a.photo" alt="Captured photo" />
                 }
                 <div>
-                  <h5><i class="feather" [class.icon-check-circle]="s.ok" [class.icon-x-circle]="!s.ok"></i> {{ s.title }}</h5>
+                  <h5><i class="feather" [class.icon-check-circle]="s.ok" [class.icon-x-circle]="!s.ok"></i> {{ screenTitle(a, s.title) }}</h5>
                   @if (a.log) {
                     <p>{{ a.userName || a.userId }} · {{ a.log.punchState }} · {{ a.log.deviceTime.slice(11) }}</p>
-                    <p class="text-muted">{{ a.mode }} · log #{{ a.log.logId }}</p>
+                    <p class="text-muted">{{ a.door ? a.door + ' · ' : '' }}{{ a.mode }} · log #{{ a.log.logId }}@if (a.duress) { · duress }</p>
                   } @else {
                     <p>{{ s.detail }}</p>
                     <p class="text-muted">{{ a.userId }} · {{ a.mode }}</p>
