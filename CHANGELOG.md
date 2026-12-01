@@ -5,6 +5,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [simulator-v0.7.2] - 2026-12-01
+
+### Simulator
+- Added
+  - **Device UI** in a neumorphic (soft UI) style, drawn like a real terminal: camera and status LED, screen with clock, date, punch state, network / middleware / log-memory indicators, result with the employee photo; **Check In, Check Out, Break Out, Break In, OT In, OT Out** keys; numeric keypad (user ID, PIN / OK); **Finger, Face, Card, Palm, Iris** sensors. Access devices show In / Out reader, door and Duress keys.
+  - Tester panel beside the device: person at the device (with photo), result override, combined verify modes, last punches on this device.
+  - **Punch Terminal** page now uses the device UI.
+  - **Fleet Control**: new device button on each row opens the device UI in a popup with every row operation — Start / Stop, Reboot, network cut / restore, clock drift and Sync, log memory Fill / Delete logs — plus device info and middleware link status.
+- Notes
+  - Colours and shadows follow Themesberg's Neumorphism UI (MIT licence); the styles are written for this component only and do not change the rest of the app.
+
 ### Repository
 - Added
   - **Online demo**: GitHub Actions publishes the simulator to GitHub Pages on every push to `main` (`.github/workflows/simulator-pages.yml`).
@@ -163,6 +174,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   - Versioning, branching and commit conventions.
   - `.gitignore` for Angular and .NET; `src/`, `db/`, `docs/` folders.
 
+[simulator-v0.7.2]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.7.2
 [simulator-v0.7.1]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.7.1
 [simulator-v0.7.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.7.0
 [simulator-v0.6.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.6.0

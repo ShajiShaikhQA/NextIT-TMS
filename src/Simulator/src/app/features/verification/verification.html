@@ -7,175 +7,31 @@
       </div>
     </div>
   }
-  <!-- Punch console (compact) -->
-  <div class="col-xl-8">
-    <app-card cardTitle="Punch console" blockClass="py-3">
+  <!-- Device -->
+  <div class="col-sm-12">
+    <app-card [hidHeader]="true" blockClass="p-3">
       @if (devices.count() === 0) {
         <p class="text-muted mb-0">Add a device on the <a routerLink="/devices">Devices</a> page first.</p>
       } @else {
-        <div class="row g-2 align-items-end mb-2">
-          <div class="col-md-5">
-            <label class="form-label small mb-1" for="device">Device</label>
-            <select id="device" class="form-select form-select-sm" [ngModel]="deviceId()" (ngModelChange)="deviceId.set($event)">
-              @for (d of devices.devices(); track d.id) {
-                <option [value]="d.id">{{ d.name }} — {{ devState(d) }}</option>
-              }
-            </select>
-          </div>
-          <div class="col-md-4">
-            <label class="form-label small mb-1" for="user">User ID</label>
-            <div class="input-group input-group-sm">
-              @if (selectedUser(); as u) {
-                <span class="input-group-text p-1"><img [src]="u.photo" class="emp-photo-sm" alt="" /></span>
-              }
-              <input id="user" class="form-control" list="user-list" placeholder="e.g. 1001" [ngModel]="userId()" (ngModelChange)="userId.set($event)" />
-            </div>
-            <datalist id="user-list">
-              @for (u of users.users(); track u.id) {
-                <option [value]="u.userId">{{ u.name }}</option>
-              }
-            </datalist>
-          </div>
-          <div class="col-md-3 d-grid">
-            <button type="button" class="btn btn-success btn-sm" (click)="verify()" [disabled]="!device() || !userId().trim()">
-              <i class="feather icon-check-circle"></i> Verify &amp; punch
-            </button>
-          </div>
-        </div>
-        <div class="small text-muted mb-2">
-          @if (selectedUser(); as u) {
-            <strong class="text-body">{{ u.name }}</strong> · {{ enrolled(u).join(', ') || 'nothing enrolled' }}
-            @if (!u.active) { · <span class="text-danger">not active</span> }
-          } @else if (userId()) {
-            Not enrolled — "Auto" will reject it.
-          }
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <label class="mb-0 fw-semibold" for="device">Device</label>
+          <select id="device" class="form-select form-select-sm" style="max-width: 320px" [ngModel]="deviceId()" (ngModelChange)="deviceId.set($event)">
+            @for (d of devices.devices(); track d.id) {
+              <option [value]="d.id">{{ d.name }} — {{ devState(d) }}</option>
+            }
+          </select>
           @if (device(); as d) {
-            <span class="float-end">{{ d.type }} · buffer {{ d.bufferUsed | number }} / {{ d.bufferCapacity | number }}</span>
+            @if (d.status !== 'Running') {
+              <small class="text-danger">This device is {{ devState(d) | lowercase }} — start it in <a routerLink="/fleet">Fleet Control</a> (or open it there with the <i class="feather icon-monitor"></i> button).</small>
+            }
           }
         </div>
-
-        <div class="mode-pills mb-2">
-          @for (m of modes; track m.key) {
-            <button
-              type="button"
-              class="btn btn-sm"
-              [title]="m.label"
-              [class.btn-primary]="modeKey() === m.key"
-              [class.btn-light-primary]="modeKey() !== m.key"
-              (click)="modeKey.set(m.key)"
-            >
-              @for (f of m.factors; track f) {<i class="feather {{ factorIcons[f] }}"></i>}
-              {{ short(m.label) }}
-            </button>
+        @if (deviceId()) {
+          @for (id of [deviceId()]; track id) {
+            <app-device-terminal [deviceId]="id" />
           }
-        </div>
-
-        <div class="row g-2">
-          <div class="col-md-6">
-            <label class="form-label small mb-1" for="outcome">Result</label>
-            <select id="outcome" class="form-select form-select-sm" [ngModel]="outcome()" (ngModelChange)="outcome.set($event)">
-              @for (o of outcomes; track o) {
-                <option [value]="o">{{ o === 'Auto' ? 'Auto (by enrollment)' : o }}</option>
-              }
-            </select>
-          </div>
-          <div class="col-md-6">
-            <label class="form-label small mb-1" for="state">{{ device()?.type === 'Access' ? 'Reader / door' : 'Punch state' }}</label>
-            @if (device(); as d) {
-              @if (d.type === 'Access') {
-                <div class="d-flex gap-2 align-items-center">
-                  @if (d.direction === 'InOut') {
-                    <select id="state" class="form-select form-select-sm" [ngModel]="reader()" (ngModelChange)="reader.set($event)" title="Reader">
-                      <option value="In">Reader: In</option>
-                      <option value="Out">Reader: Out</option>
-                    </select>
-                  } @else {
-                    <input id="state" class="form-control form-control-sm" disabled [value]="'Reader: ' + d.direction" />
-                  }
-                  @if (deviceDoors().length > 1) {
-                    <select class="form-select form-select-sm" [ngModel]="doorNumber()" (ngModelChange)="doorNumber.set(+$event)" title="Door">
-                      @for (door of deviceDoors(); track door.id) {
-                        <option [value]="door.number">Door {{ door.number }}</option>
-                      }
-                    </select>
-                  }
-                  <div class="form-check text-nowrap mb-0" title="Duress finger / PIN: door opens, silent alarm">
-                    <input class="form-check-input" type="checkbox" id="duress" [ngModel]="duress()" (ngModelChange)="duress.set($event)" />
-                    <label class="form-check-label small" for="duress">Duress</label>
-                  </div>
-                </div>
-              }
-            }
-            @if (device()?.type !== 'Access') {
-              <select id="state" class="form-select form-select-sm" [ngModel]="punchState()" (ngModelChange)="punchState.set($event)">
-                <option value="Auto">Auto by time ({{ autoStateNow() }})</option>
-                @for (s of punchStates; track s) {
-                  <option [value]="s">{{ s }}</option>
-                }
-              </select>
-            }
-          </div>
-        </div>
+        }
       }
-    </app-card>
-  </div>
-
-  <!-- Device screen (compact) -->
-  <div class="col-xl-4">
-    <app-card [hidHeader]="true" blockClass="p-2">
-      <div class="device-screen">
-        @if (device(); as d) {
-          <div class="screen-top">
-            <span>{{ d.name }}</span>
-            <span>
-              <i class="feather" [class.icon-wifi]="d.network === 'Connected'" [class.icon-wifi-off]="d.network === 'Lost'"></i>
-              <span class="badge ms-1 {{ stateBadge[devState(d)] }}">{{ devState(d) }}</span>
-            </span>
-          </div>
-          @if (d.status === 'Running') {
-            <div class="screen-clock">{{ deviceClock().slice(11) }}</div>
-            <div class="screen-state">{{ deviceClock().slice(0, 10) }} · {{ d.type === 'Access' ? 'Access' : (punchState() === 'Auto' ? autoStateNow() : punchState()) }}</div>
-          } @else {
-            <div class="screen-off"><i class="feather icon-power f-30"></i><br />Device is {{ d.status === 'Rebooting' ? 'rebooting…' : 'off' }}</div>
-          }
-          @if (lastAttempt(); as a) {
-            @if (a.deviceId === d.id && screen(); as s) {
-              <div class="screen-result" [class.ok]="s.ok" [class.fail]="!s.ok">
-                @if (photo(a); as ph) {
-                  <img class="screen-photo" [src]="ph" alt="Captured photo" />
-                }
-                <div>
-                  <h5><i class="feather" [class.icon-check-circle]="s.ok" [class.icon-x-circle]="!s.ok"></i> {{ screenTitle(a, s.title) }}</h5>
-                  @if (a.log) {
-                    <p>{{ a.userName || a.userId }} · {{ a.log.punchState }} · {{ a.log.deviceTime.slice(11) }}</p>
-                    <p class="text-muted">{{ a.door ? a.door + ' · ' : '' }}{{ a.mode }} · log #{{ a.log.logId }}@if (a.duress) { · duress }</p>
-                  } @else {
-                    <p>{{ s.detail }}</p>
-                    <p class="text-muted">{{ a.userId }} · {{ a.mode }}</p>
-                  }
-                </div>
-              </div>
-            }
-          }
-        } @else {
-          <div class="screen-off">No device selected</div>
-        }
-      </div>
-      <div class="mt-2">
-        <div class="d-flex justify-content-between align-items-center px-1">
-          <small class="fw-semibold">Recent punches</small>
-          <a href="javascript:void(0)" class="small" (click)="tab.set('logs')">Full log ↓</a>
-        </div>
-        @for (a of recent(); track a.id) {
-          <div class="d-flex align-items-center small px-1 py-1 border-bottom">
-            @if (photo(a); as ph) { <img [src]="ph" class="emp-photo-sm me-2" alt="" /> }
-            <span class="text-truncate me-auto">{{ a.userName || a.userId }} <span class="text-muted">· {{ a.deviceTime.slice(11) }}</span></span>
-            <span class="badge ms-1 {{ resultClass(a.result) }}">{{ a.log ? a.log.punchState : a.result }}</span>
-          </div>
-        } @empty {
-          <div class="small text-muted px-1 py-2">No punches yet.</div>
-        }
-      </div>
     </app-card>
   </div>
 

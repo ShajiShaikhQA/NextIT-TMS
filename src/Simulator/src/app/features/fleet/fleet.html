@@ -61,7 +61,10 @@
               @for (d of store.devices(); track d.id) {
                 <tr [class.table-active]="isSelected(d.id)">
                   <td><input type="checkbox" class="form-check-input" [checked]="isSelected(d.id)" (change)="toggle(d.id)" /></td>
-                  <td style="min-width: 170px">
+                  <td style="min-width: 190px">
+                    <button type="button" class="btn btn-sm btn-light-primary float-end ms-2" title="Open device" (click)="openDevice(d)">
+                      <i class="feather icon-monitor"></i>
+                    </button>
                     <h6 class="mb-0">{{ d.name }}</h6>
                     <small class="text-muted"><code>{{ d.serialNumber }}</code> · {{ d.protocol }}</small>
                   </td>
