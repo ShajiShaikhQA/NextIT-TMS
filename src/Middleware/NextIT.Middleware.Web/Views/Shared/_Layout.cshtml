@@ -1,0 +1,112 @@
+@{
+    var path = Context.Request.Path.Value ?? "/";
+    string Active(string prefix) => (prefix == "/" ? path == "/" : path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) ? "active" : "";
+    var displayName = User.FindFirst("display_name")?.Value ?? User.Identity?.Name ?? "";
+    var isAdmin = User.IsInRole("Admin");
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <title>@ViewData["Title"] | NextIT Middleware</title>
+    <partial name="_Head" />
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body data-pc-header="header-1" data-pc-preset="preset-1" data-pc-sidebar-theme="light" data-pc-sidebar-caption="true" data-pc-direction="ltr" data-pc-theme="light">
+    <div class="loader-bg"><div class="loader-track"><div class="loader-fill"></div></div></div>
+
+    <nav class="pc-sidebar">
+        <div class="navbar-wrapper">
+            <div class="m-header">
+                <a href="/" class="b-brand text-primary nextit-brand">
+                    <img src="~/img/nextit-icon.png" alt="Next IT" /> <span>NextIT <small>Middleware</small></span>
+                </a>
+            </div>
+            <div class="navbar-content">
+                <ul class="pc-navbar">
+                    <li class="pc-item pc-caption"><label>Overview</label></li>
+                    <li class="pc-item @Active("/")"><a href="/" class="pc-link"><span class="pc-micon"><i class="feather icon-home"></i></span><span class="pc-mtext">Dashboard</span></a></li>
+
+                    <li class="pc-item pc-caption"><label>Devices</label></li>
+                    <li class="pc-item disabled-item" title="middleware-v0.3.0"><span class="pc-link"><span class="pc-micon"><i class="feather icon-tablet"></i></span><span class="pc-mtext">Devices</span><span class="badge bg-light-secondary ms-auto">soon</span></span></li>
+                    <li class="pc-item disabled-item" title="middleware-v0.3.0"><span class="pc-link"><span class="pc-micon"><i class="feather icon-list"></i></span><span class="pc-mtext">Device logs</span><span class="badge bg-light-secondary ms-auto">soon</span></span></li>
+                    <li class="pc-item disabled-item" title="middleware-v0.4.0"><span class="pc-link"><span class="pc-micon"><i class="feather icon-send"></i></span><span class="pc-mtext">Commands</span><span class="badge bg-light-secondary ms-auto">soon</span></span></li>
+
+                    @if (isAdmin)
+                    {
+                        <li class="pc-item pc-caption"><label>Configuration</label></li>
+                        <li class="pc-item @Active("/configuration/database")"><a href="/configuration/database" class="pc-link"><span class="pc-micon"><i class="feather icon-database"></i></span><span class="pc-mtext">Database</span></a></li>
+                    }
+                    <li class="pc-item"><a href="/health" target="_blank" class="pc-link"><span class="pc-micon"><i class="feather icon-activity"></i></span><span class="pc-mtext">Health</span></a></li>
+                </ul>
+                <div class="version-tag">v@(typeof(Program).Assembly.GetName().Version?.ToString(3))</div>
+            </div>
+        </div>
+    </nav>
+
+    <header class="pc-header">
+        <div class="header-wrapper">
+            <div class="me-auto pc-mob-drp">
+                <ul class="list-unstyled">
+                    <li class="pc-h-item pc-sidebar-collapse"><a href="#" class="pc-head-link ms-0" id="sidebar-hide"><i class="feather icon-menu"></i></a></li>
+                    <li class="pc-h-item pc-sidebar-popup"><a href="#" class="pc-head-link ms-0" id="mobile-collapse"><i class="feather icon-menu"></i></a></li>
+                </ul>
+            </div>
+            <div class="ms-auto">
+                <ul class="list-unstyled">
+                    <li class="dropdown pc-h-item header-user-profile">
+                        <a class="pc-head-link dropdown-toggle arrow-none me-0" data-bs-toggle="dropdown" href="#" role="button" aria-expanded="false">
+                            <span class="nextit-avatar">@(displayName.Length > 0 ? displayName[..1].ToUpper() : "?")</span>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end pc-h-dropdown p-3" style="min-width: 220px">
+                            <div class="fw-semibold">@displayName</div>
+                            <div class="text-muted small mb-2">@User.Identity?.Name · @(isAdmin ? "Admin" : "Operator")</div>
+                            <form method="post" action="/account/logout">
+                                <button type="submit" class="btn btn-sm btn-light-danger w-100"><i class="feather icon-log-out"></i> Sign out</button>
+                            </form>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </header>
+
+    <div class="pc-container">
+        <div class="pc-content">
+            <div class="page-header">
+                <div class="page-block card mb-0">
+                    <div class="card-body">
+                        <div class="page-header-title border-bottom pb-2 mb-2"><h4 class="mb-0">@ViewData["Title"]</h4></div>
+                        <ul class="breadcrumb">
+                            <li class="breadcrumb-item"><a href="/"><i class="feather icon-home"></i></a></li>
+                            <li class="breadcrumb-item" aria-current="page">@ViewData["Title"]</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            @if (TempData["Info"] is string info)
+            {
+                <div class="alert alert-success">@info</div>
+            }
+            @if (TempData["Error"] is string err)
+            {
+                <div class="alert alert-danger">@err</div>
+            }
+
+            @RenderBody()
+        </div>
+    </div>
+
+    <footer class="pc-footer">
+        <div class="footer-wrapper container-fluid">
+            <div class="row">
+                <div class="col my-1"><p class="m-0">NextIT TMS · Middleware</p></div>
+                <div class="col-auto my-1"><p class="m-0 text-muted">Theme: Gradient Able by <a href="https://codedthemes.com/" target="_blank" rel="noopener">CodedThemes</a> (MIT)</p></div>
+            </div>
+        </div>
+    </footer>
+
+    <partial name="_Scripts" />
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

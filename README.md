@@ -93,13 +93,15 @@ powershell -ExecutionPolicy Bypass -File scripts\run-simulator.ps1 -Version simu
 NextIT-TMS/
 ├── src/
 │   ├── Simulator/          # Angular device simulator
-│   ├── Middleware/         # ASP.NET Core (later)
-│   ├── TMS/                # ASP.NET Core (later)
+│   ├── Middleware/         # ASP.NET Core: Web (admin UI), Gateway (device connection service), Worker, Core, Infrastructure, Adapters
+│   ├── TMS/                # ASP.NET Core (separate solution, later)
 │   └── Shared/             # shared contracts (later)
+├── tests/                  # NextIT.Middleware.UnitTests (xUnit)
+├── NextIT.Middleware.slnx  # Visual Studio solution: Simulator + Middleware
 ├── tools/
 │   └── mock-adms/          # Node mock ADMS server for testing Push
 ├── scripts/                # run-simulator.ps1 (demo on any PC)
-├── .github/workflows/      # simulator-pages.yml (online demo)
+├── .github/workflows/      # simulator-pages.yml (online demo), middleware-ci.yml (build + tests)
 ├── db/                     # SQL scripts / migrations
 ├── docs/                   # design notes
 ├── CHANGELOG.md
@@ -143,3 +145,23 @@ npm install
 npm start
 ```
 Open http://localhost:4200. See [`src/Simulator/README.md`](src/Simulator/README.md) for the folder layout and how to add screens.
+
+
+---
+
+## Getting started (Middleware)
+
+Prerequisites: Visual Studio 2026 with the **ASP.NET and web development** workload, .NET SDK 10, SQL Server (Express is fine), Node.js (for the simulator project).
+
+1. Clone the repo and open **`NextIT.Middleware.slnx`** in Visual Studio.
+2. The repo holds **no secrets and no connection string**. On first run the middleware opens a **Setup wizard** (only reachable from the same PC) where you pick the SQL Server, Windows or SQL authentication, test the connection, create the database and the first admin.
+3. Settings are saved per machine in `C:\ProgramData\NextIT\Middleware` (`database.json`; a SQL password is encrypted with ASP.NET Core Data Protection). Change them later under **Configuration → Database** (Admin only).
+4. To run the simulator, Web, Gateway and Worker together, choose the **Everything** launch profile next to the Start button.
+
+| Service | Purpose | Default URL |
+| --- | --- | --- |
+| NextIT.Middleware.Web | Admin UI, setup wizard, configuration | https://localhost:7080 |
+| NextIT.Middleware.Gateway | Device connection service (simulator now, real devices later) | http://localhost:8081 |
+| NextIT.Middleware.Worker | Background jobs | – |
+
+Optional overrides (CI, servers): environment variable `NEXTIT_MIDDLEWARE_HOME` moves the settings folder; `ConnectionStrings__Middleware` replaces the saved database settings.

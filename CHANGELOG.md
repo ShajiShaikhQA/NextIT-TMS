@@ -5,6 +5,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [middleware-v0.1.0] - 2026-12-01
+
+### Middleware
+- Added
+  - Visual Studio solution `NextIT.Middleware.slnx` (Simulator + Middleware); TMS stays in its own solution.
+  - Projects: **Web** (ASP.NET Core MVC admin, Gradient Able theme), **Gateway** (device connection service, port 8081, `/health`), **Worker** (background service), **Core** (entities), **Infrastructure** (EF Core SQL Server, schema `mw`), **Adapters.Abstractions** (`IDeviceAdapter` for any device brand).
+  - **Setup wizard** (local only): SQL Server with Windows or SQL authentication, Test connection, create / upgrade database, first Admin account.
+  - **Configuration → Database** page for Admins; settings stored per machine, SQL password encrypted with Data Protection. No secrets in the repo.
+  - Local sign-in (Admin, Operator roles), audit log, service heartbeats on the dashboard, Serilog logs, `/health`.
+  - Web, Gateway and Worker can run as Windows Services.
+  - Unit tests and **Middleware CI** workflow (build + test on GitHub).
+
 ## [simulator-v0.7.2] - 2026-12-01
 
 ### Simulator

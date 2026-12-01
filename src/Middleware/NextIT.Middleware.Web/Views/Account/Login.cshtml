@@ -1,0 +1,28 @@
+@model LoginForm
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Sign in";
+}
+@if (TempData["Info"] is string info)
+{
+    <div class="alert alert-success">@info</div>
+}
+<form method="post" action="/account/login">
+    <input type="hidden" asp-for="ReturnUrl" />
+    <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
+    <div class="form-group mb-3">
+        <input asp-for="UserName" class="form-control" placeholder="User name" autocomplete="username" autofocus />
+        <span asp-validation-for="UserName" class="text-danger small"></span>
+    </div>
+    <div class="form-group mb-3">
+        <input asp-for="Password" class="form-control" placeholder="Password" autocomplete="current-password" />
+        <span asp-validation-for="Password" class="text-danger small"></span>
+    </div>
+    <div class="form-check mb-3">
+        <input class="form-check-input input-primary" asp-for="RememberMe" />
+        <label class="form-check-label text-muted" asp-for="RememberMe">Keep me signed in</label>
+    </div>
+    <div class="d-grid">
+        <button type="submit" class="btn btn-primary">Sign in</button>
+    </div>
+</form>

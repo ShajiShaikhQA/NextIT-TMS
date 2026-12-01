@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The contract every device adapter (ZKTeco, Hikvision, ACTAtek, Iris ID …) implements. -->
+  <PropertyGroup>
+    <RootNamespace>NextIT.Adapters</RootNamespace>
+  </PropertyGroup>
+</Project>

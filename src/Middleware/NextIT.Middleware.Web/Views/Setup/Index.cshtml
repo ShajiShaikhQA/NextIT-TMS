@@ -1,0 +1,89 @@
+@using NextIT.Middleware.Infrastructure.Setup
+@model SetupViewModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Setup";
+    ViewData["Wide"] = true;
+    string StepClass(int step)
+    {
+        var current = Model.Stage switch
+        {
+            SetupStage.NeedsDatabase or SetupStage.NeedsDatabaseUpgrade => 1,
+            SetupStage.NeedsAdmin => 2,
+            _ => 3
+        };
+        return step < current ? "step done" : step == current ? "step current" : "step";
+    }
+}
+
+<p class="text-center text-muted mb-4">First-time setup. These settings are saved on this server only — never in source control.</p>
+
+<div class="setup-steps">
+    <div class="@StepClass(1)">1 · Database</div>
+    <div class="@StepClass(2)">2 · Administrator</div>
+    <div class="@StepClass(3)">3 · Sign in</div>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.Message))
+{
+    <div class="alert @(Model.MessageIsError ? "alert-danger" : "alert-success")">@Model.Message</div>
+}
+
+@if (Model.Stage is SetupStage.NeedsDatabase or SetupStage.NeedsDatabaseUpgrade)
+{
+    <h5 class="mb-3">Database connection</h5>
+    @if (Model.Stage == SetupStage.NeedsDatabaseUpgrade)
+    {
+        <div class="alert alert-warning">Settings are saved, but the database is missing, unreachable or needs an upgrade. Check the details and click <strong>Save &amp; prepare database</strong>.</div>
+    }
+    <form method="post" action="/setup/database" class="db-form-host">
+        <partial name="_DatabaseFields" for="Database" />
+        <div class="test-result"></div>
+        <div class="d-flex gap-2 mt-4">
+            <button type="button" class="btn btn-outline-primary" data-test-url="/setup/test"><i class="feather icon-zap"></i> Test connection</button>
+            <button type="submit" class="btn btn-primary ms-auto"><i class="feather icon-database"></i> Save &amp; prepare database</button>
+        </div>
+    </form>
+}
+else if (Model.Stage == SetupStage.NeedsAdmin)
+{
+    <h5 class="mb-3">First administrator</h5>
+    <p class="text-muted small">This account manages the middleware. You can add more users later.</p>
+    <form method="post" action="/setup/admin">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Admin.UserName" class="form-label"></label>
+                <input asp-for="Admin.UserName" class="form-control" autocomplete="username" />
+                <span asp-validation-for="Admin.UserName" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Admin.DisplayName" class="form-label"></label>
+                <input asp-for="Admin.DisplayName" class="form-control" />
+                <span asp-validation-for="Admin.DisplayName" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Admin.Password" class="form-label"></label>
+                <input asp-for="Admin.Password" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="Admin.Password" class="text-danger small"></span>
+                <div class="form-text">At least 8 characters, with letters and digits.</div>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Admin.ConfirmPassword" class="form-label"></label>
+                <input asp-for="Admin.ConfirmPassword" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="Admin.ConfirmPassword" class="text-danger small"></span>
+            </div>
+        </div>
+        <div class="d-flex mt-4">
+            <button type="submit" class="btn btn-primary ms-auto"><i class="feather icon-user-check"></i> Create administrator</button>
+        </div>
+    </form>
+}
+else
+{
+    <div class="alert alert-success">Setup is complete.</div>
+    <a href="/account/login" class="btn btn-primary w-100">Sign in</a>
+}
+
+@section Scripts {
+    <script src="~/js/database-form.js" asp-append-version="true"></script>
+}

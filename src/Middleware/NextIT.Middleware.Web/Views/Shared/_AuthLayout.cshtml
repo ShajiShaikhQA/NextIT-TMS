@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <title>@ViewData["Title"] | NextIT Middleware</title>
+    <partial name="_Head" />
+</head>
+<body data-pc-header="header-1" data-pc-preset="preset-1" data-pc-sidebar-theme="light" data-pc-sidebar-caption="true" data-pc-direction="ltr" data-pc-theme="light">
+    <div class="loader-bg"><div class="loader-track"><div class="loader-fill"></div></div></div>
+    <div class="auth-main v1 bg-grd-primary">
+        <div class="auth-wrapper">
+            <div class="auth-form @(ViewData["Wide"] is true ? "auth-wide" : "")">
+                <div class="card my-5">
+                    <div class="card-body">
+                        <div class="text-center mb-3">
+                            <img src="~/img/nextit-icon.png" alt="Next IT" style="width: 48px" />
+                            <h4 class="f-w-500 mt-2 mb-0">NextIT Middleware</h4>
+                        </div>
+                        @RenderBody()
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <partial name="_Scripts" />
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
