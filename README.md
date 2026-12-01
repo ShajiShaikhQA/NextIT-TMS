@@ -67,6 +67,26 @@ More Phase 2 items will be added as they are agreed.
 
 ---
 
+## Demo the simulator
+
+**Online (no install):** https://shajishaikhqa.github.io/NextIT-TMS/
+Published automatically from `main` by GitHub Actions (`.github/workflows/simulator-pages.yml`). Use the **Built-in mock** server on the Protocol page there; a browser on an `https://` page cannot reach `http://localhost` servers.
+Each visitor's data stays in their own browser.
+
+**On another PC (Windows):**
+```powershell
+winget install --id Git.Git -e
+winget install --id OpenJS.NodeJS.LTS -e
+# close and reopen PowerShell
+git clone https://github.com/ShajiShaikhQA/NextIT-TMS.git
+cd NextIT-TMS
+powershell -ExecutionPolicy Bypass -File scripts\run-simulator.ps1                 # latest main
+powershell -ExecutionPolicy Bypass -File scripts\run-simulator.ps1 -WithMockServer # + mock ADMS server
+powershell -ExecutionPolicy Bypass -File scripts\run-simulator.ps1 -Version simulator-v0.7.1
+```
+
+---
+
 ## Repository structure
 
 ```
@@ -78,6 +98,8 @@ NextIT-TMS/
 │   └── Shared/             # shared contracts (later)
 ├── tools/
 │   └── mock-adms/          # Node mock ADMS server for testing Push
+├── scripts/                # run-simulator.ps1 (demo on any PC)
+├── .github/workflows/      # simulator-pages.yml (online demo)
 ├── db/                     # SQL scripts / migrations
 ├── docs/                   # design notes
 ├── CHANGELOG.md

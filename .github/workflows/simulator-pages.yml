@@ -1,0 +1,58 @@
+# Publishes the device simulator to GitHub Pages so it can be demoed from any browser:
+#   https://shajishaikhqa.github.io/NextIT-TMS/
+# Runs on every push to main that changes the simulator, or manually (Actions → Run workflow).
+name: Simulator – publish demo (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/Simulator/**'
+      - '.github/workflows/simulator-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: simulator-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/Simulator
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/Simulator/package-lock.json
+
+      - run: npm ci
+
+      # The site lives under /NextIT-TMS/, so the app needs that base path.
+      - run: npx ng build --configuration production --base-href /NextIT-TMS/
+
+      # GitHub Pages has no server-side routing: serve index.html for unknown paths (e.g. /NextIT-TMS/fleet).
+      - run: cp dist/index.html dist/404.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: src/Simulator/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

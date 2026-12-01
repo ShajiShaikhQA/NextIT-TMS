@@ -5,6 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+### Repository
+- Added
+  - **Online demo**: GitHub Actions publishes the simulator to GitHub Pages on every push to `main` (`.github/workflows/simulator-pages.yml`).
+  - `scripts/run-simulator.ps1`: one command to run the simulator (optionally a given release and the mock ADMS server) on any Windows PC.
+
 ## [simulator-v0.7.1] - 2026-12-01
 
 ### Simulator
