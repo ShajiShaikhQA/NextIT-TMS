@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Admin web app: Setup wizard, login, dashboard, configuration, REST API (/api). Hosted in IIS. -->
+  <PropertyGroup>
+    <RootNamespace>NextIT.Middleware.Web</RootNamespace>
+    <UserSecretsId>nextit-middleware-web</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Needed by EF Core tools (Add-Migration) when this is the startup project. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\NextIT.Middleware.Infrastructure\NextIT.Middleware.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

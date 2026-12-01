@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Business logic and entities. No database or web code here. -->
+  <PropertyGroup>
+    <RootNamespace>NextIT.Middleware.Core</RootNamespace>
+  </PropertyGroup>
+</Project>

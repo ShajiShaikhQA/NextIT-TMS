@@ -1,0 +1,15 @@
+<Project>
+  <!-- Common settings for every .NET project in this repository. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Company>Next IT</Company>
+    <Product>NextIT TMS</Product>
+    <Copyright>Next IT</Copyright>
+    <!-- Middleware version: keep in step with the middleware-vX.Y.Z tag and CHANGELOG. -->
+    <Version>0.1.0</Version>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>

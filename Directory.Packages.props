@@ -1,0 +1,23 @@
+<Project>
+  <!-- Central package versions for all .NET projects (one place to upgrade). -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Database -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.*" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.*" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.*" />
+    <!-- Hosting / logging -->
+    <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.*" />
+    <PackageVersion Include="Serilog.Extensions.Hosting" Version="*" />
+    <PackageVersion Include="Serilog.Settings.Configuration" Version="*" />
+    <PackageVersion Include="Serilog.Sinks.Console" Version="*" />
+    <PackageVersion Include="Serilog.Sinks.File" Version="*" />
+    <!-- Tests -->
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="*" />
+    <PackageVersion Include="xunit.v3" Version="*" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="*" />
+  </ItemGroup>
+</Project>

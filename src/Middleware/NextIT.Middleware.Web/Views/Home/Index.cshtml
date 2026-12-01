@@ -1,0 +1,68 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+<div class="row">
+    <div class="col-md-6 col-xl-3">
+        <div class="card"><div class="card-body">
+            <h6 class="mb-2 text-muted">Devices</h6><h3 class="mb-0">@Model.Devices</h3>
+        </div></div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card"><div class="card-body">
+            <h6 class="mb-2 text-muted">Events today</h6><h3 class="mb-0">@Model.EventsToday</h3>
+        </div></div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card"><div class="card-body">
+            <h6 class="mb-2 text-muted">Logs waiting to process</h6><h3 class="mb-0">@Model.UnprocessedLogs</h3>
+        </div></div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card"><div class="card-body">
+            <h6 class="mb-2 text-muted">Open alerts · outbox</h6><h3 class="mb-0">@Model.OpenAlerts <small class="text-muted">· @Model.PendingOutbox</small></h3>
+        </div></div>
+    </div>
+
+    <div class="col-xl-7">
+        <div class="card">
+            <div class="card-header"><h5 class="mb-0">Services</h5></div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th class="ps-4">Service</th><th>Machine</th><th>Version</th><th>Last seen (UTC)</th></tr></thead>
+                    <tbody>
+                    @foreach (var s in Model.Services)
+                    {
+                        <tr>
+                            <td class="ps-4"><span class="svc-dot @(s.Alive ? "on" : "")"></span>@s.Name</td>
+                            <td>@(string.IsNullOrEmpty(s.Machine) ? "—" : s.Machine)</td>
+                            <td>@(string.IsNullOrEmpty(s.Version) ? "—" : s.Version)</td>
+                            <td>@(s.LastSeenUtc?.ToString("yyyy-MM-dd HH:mm:ss") ?? "not started")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer small text-muted">
+                Green = reported in the last 45 seconds. The <strong>Gateway</strong> (@Model.GatewayUrl) is the service devices and the simulator connect to; the <strong>Worker</strong> runs background jobs.
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-5">
+        <div class="card">
+            <div class="card-header"><h5 class="mb-0">Database</h5></div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-5">Server</dt><dd class="col-7">@Model.Server</dd>
+                    <dt class="col-5">Database</dt><dd class="col-7">@Model.Database</dd>
+                    <dt class="col-5">Authentication</dt><dd class="col-7">@Model.Authentication</dd>
+                </dl>
+                @if (User.IsInRole("Admin"))
+                {
+                    <a href="/configuration/database" class="btn btn-sm btn-light-primary mt-3"><i class="feather icon-settings"></i> Change</a>
+                }
+            </div>
+        </div>
+    </div>
+</div>

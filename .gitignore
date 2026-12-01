@@ -16,3 +16,14 @@ Thumbs.db
 
 # Mock ADMS server output
 tools/mock-adms/received/
+
+# .NET / Visual Studio
+[Bb]in/
+[Oo]bj/
+TestResults/
+*.rsuser
+launchSettings.local.json
+# Machine-local middleware settings never live in the repo (they are in C:\ProgramData\NextIT\Middleware)
+database.json
+keys/
+logs/

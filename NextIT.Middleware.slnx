@@ -1,0 +1,28 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="global.json" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="README.md" />
+    <File Path="CHANGELOG.md" />
+    <File Path=".github/workflows/middleware-ci.yml" />
+  </Folder>
+  <Folder Name="/Simulator/">
+    <Project Path="src/Simulator/NextIT.Simulator.esproj">
+      <Build Project="false" />
+    </Project>
+  </Folder>
+  <Folder Name="/Middleware/">
+    <Project Path="src/Middleware/NextIT.Middleware.Core/NextIT.Middleware.Core.csproj" />
+    <Project Path="src/Middleware/NextIT.Middleware.Infrastructure/NextIT.Middleware.Infrastructure.csproj" />
+    <Project Path="src/Middleware/NextIT.Middleware.Web/NextIT.Middleware.Web.csproj" />
+    <Project Path="src/Middleware/NextIT.Middleware.Gateway/NextIT.Middleware.Gateway.csproj" />
+    <Project Path="src/Middleware/NextIT.Middleware.Worker/NextIT.Middleware.Worker.csproj" />
+  </Folder>
+  <Folder Name="/Middleware/Adapters/">
+    <Project Path="src/Middleware/Adapters/NextIT.Adapters.Abstractions/NextIT.Adapters.Abstractions.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="tests/NextIT.Middleware.UnitTests/NextIT.Middleware.UnitTests.csproj" />
+  </Folder>
+</Solution>

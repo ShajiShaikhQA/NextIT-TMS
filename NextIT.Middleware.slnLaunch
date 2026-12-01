@@ -1,0 +1,19 @@
+[
+  {
+    "Name": "Middleware (Web + Gateway + Worker)",
+    "Projects": [
+      { "Path": "src\\Middleware\\NextIT.Middleware.Web\\NextIT.Middleware.Web.csproj", "Action": "Start" },
+      { "Path": "src\\Middleware\\NextIT.Middleware.Gateway\\NextIT.Middleware.Gateway.csproj", "Action": "Start" },
+      { "Path": "src\\Middleware\\NextIT.Middleware.Worker\\NextIT.Middleware.Worker.csproj", "Action": "Start" }
+    ]
+  },
+  {
+    "Name": "Everything (Simulator + Middleware)",
+    "Projects": [
+      { "Path": "src\\Simulator\\NextIT.Simulator.esproj", "Action": "Start" },
+      { "Path": "src\\Middleware\\NextIT.Middleware.Web\\NextIT.Middleware.Web.csproj", "Action": "Start" },
+      { "Path": "src\\Middleware\\NextIT.Middleware.Gateway\\NextIT.Middleware.Gateway.csproj", "Action": "Start" },
+      { "Path": "src\\Middleware\\NextIT.Middleware.Worker\\NextIT.Middleware.Worker.csproj", "Action": "Start" }
+    ]
+  }
+]
