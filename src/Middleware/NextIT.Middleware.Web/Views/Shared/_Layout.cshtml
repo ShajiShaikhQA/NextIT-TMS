@@ -60,7 +60,7 @@
                         <div class="dropdown-menu dropdown-menu-end pc-h-dropdown p-3" style="min-width: 220px">
                             <div class="fw-semibold">@displayName</div>
                             <div class="text-muted small mb-2">@User.Identity?.Name · @(isAdmin ? "Admin" : "Operator")</div>
-                            <form method="post" action="/account/logout">
+                            <form method="post" asp-antiforgery="true" action="/account/logout">
                                 <button type="submit" class="btn btn-sm btn-light-danger w-100"><i class="feather icon-log-out"></i> Sign out</button>
                             </form>
                         </div>

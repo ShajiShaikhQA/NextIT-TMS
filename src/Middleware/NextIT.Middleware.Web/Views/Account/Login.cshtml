@@ -7,7 +7,7 @@
 {
     <div class="alert alert-success">@info</div>
 }
-<form method="post" action="/account/login">
+<form method="post" asp-antiforgery="true" action="/account/login">
     <input type="hidden" asp-for="ReturnUrl" />
     <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
     <div class="form-group mb-3">

@@ -36,7 +36,7 @@
     {
         <div class="alert alert-warning">Settings are saved, but the database is missing, unreachable or needs an upgrade. Check the details and click <strong>Save &amp; prepare database</strong>.</div>
     }
-    <form method="post" action="/setup/database" class="db-form-host">
+    <form method="post" asp-antiforgery="true" action="/setup/database" class="db-form-host">
         <partial name="_DatabaseFields" for="Database" />
         <div class="test-result"></div>
         <div class="d-flex gap-2 mt-4">
@@ -49,7 +49,7 @@ else if (Model.Stage == SetupStage.NeedsAdmin)
 {
     <h5 class="mb-3">First administrator</h5>
     <p class="text-muted small">This account manages the middleware. You can add more users later.</p>
-    <form method="post" action="/setup/admin">
+    <form method="post" asp-antiforgery="true" action="/setup/admin">
         <div class="row g-3">
             <div class="col-md-6">
                 <label asp-for="Admin.UserName" class="form-label"></label>

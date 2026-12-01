@@ -14,7 +14,7 @@
                 {
                     <div class="alert alert-danger">@error</div>
                 }
-                <form method="post" action="/configuration/database" class="db-form-host">
+                <form method="post" asp-antiforgery="true" action="/configuration/database" class="db-form-host">
                     <partial name="_DatabaseFields" model="Model" />
                     <div class="test-result"></div>
                     <div class="d-flex gap-2 mt-4">
