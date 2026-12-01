@@ -4,6 +4,7 @@ Angular app that emulates ZKTeco-style attendance and access-control devices for
 
 - **Framework:** Angular 22, Bootstrap 5, ng-bootstrap
 - **Theme:** [Gradient Able (free)](https://github.com/codedthemes/gradient-able-free-admin-template) by CodedThemes, MIT licence — see [`THEME-LICENSE.md`](THEME-LICENSE.md)
+- **Device UI:** neumorphic style after [Neumorphism UI](https://github.com/themesberg/neumorphism-ui) by Themesberg (MIT), scoped to `features/device-terminal`
 - **Node.js:** 22.22.3 or newer (or 24.15+)
 
 ## Run

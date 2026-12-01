@@ -10,6 +10,7 @@ import { AttendanceService } from 'src/app/core/services/attendance.service';
 import { DeviceStore } from 'src/app/core/services/device-store.service';
 import { FleetService } from 'src/app/core/services/fleet.service';
 import { BulkCreate } from './bulk-create/bulk-create';
+import { DeviceDialog } from '../device-terminal/device-dialog';
 
 @Component({
   selector: 'app-fleet',
@@ -84,6 +85,12 @@ export class Fleet {
 
   protected rebootSelected(): void {
     this.fleet.rebootMany([...this.selected()]);
+  }
+
+  /** Open the device UI with all operations for one device. */
+  protected openDevice(d: VirtualDevice): void {
+    const ref = this.modals.open(DeviceDialog, { size: 'xl', centered: true, windowClass: 'neu-modal' });
+    ref.componentInstance.deviceId = d.id;
   }
 
   protected bulkCreate(): void {
