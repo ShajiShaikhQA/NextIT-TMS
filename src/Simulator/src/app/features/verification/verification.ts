@@ -22,6 +22,7 @@ import { AttendanceService } from 'src/app/core/services/attendance.service';
 import { DeviceStore } from 'src/app/core/services/device-store.service';
 import { UserStore } from 'src/app/core/services/user-store.service';
 import { AccessService } from 'src/app/core/services/access.service';
+import { StorageHealth } from 'src/app/core/services/storage-health.service';
 import { UserForm } from './user-form/user-form';
 
 /** Text on the simulated device screen for each result. */
@@ -54,6 +55,7 @@ export class Verification {
   protected readonly users = inject(UserStore);
   protected readonly attendance = inject(AttendanceService);
   private readonly access = inject(AccessService);
+  protected readonly storage = inject(StorageHealth);
   private readonly modals = inject(NgbModal);
 
   protected readonly modes = VERIFY_MODES;
@@ -84,7 +86,7 @@ export class Verification {
   protected readonly userFilter = signal<'all' | 'active' | 'inactive'>('all');
   protected readonly userSearch = signal('');
   protected readonly userLimit = signal(25);
-  protected readonly tab = signal<'employees' | 'logs'>('employees');
+  protected readonly tab = signal<'employees' | 'logs'>('logs');
   protected readonly importMessage = signal('');
   protected readonly limit = signal(20);
 
@@ -113,6 +115,9 @@ export class Verification {
   });
   protected readonly visibleUsers = computed(() => this.filteredUsers().slice(0, this.userLimit()));
 
+  /** Newest punches on any device, shown under the device screen. */
+  protected readonly recent = computed(() => this.attendance.attempts().slice(0, 6));
+
   protected readonly attempts = computed(() => {
     const f = this.filterDevice();
     return this.attendance.attempts().filter((a) => !f || a.deviceId === f).slice(0, this.limit());
@@ -123,6 +128,8 @@ export class Verification {
     if (first) this.deviceId.set(first.id);
     const u = this.users.users()[0];
     if (u) this.userId.set(u.userId);
+    // Open the employee list when there is nobody to punch yet, otherwise the punch log.
+    if (this.users.count() === 0) this.tab.set('employees');
 
     const timer = setInterval(() => this.now.set(Date.now()), 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
@@ -157,6 +164,11 @@ export class Verification {
   protected generate(): void {
     const n = Math.max(1, Math.min(500, Number(this.generateCount()) || 10));
     this.users.generateRandom(n);
+  }
+
+  /** Photo "captured" with an attempt: the employee's photo. */
+  protected photo(a: VerifyAttempt): string | undefined {
+    return a.result === 'Device Off' ? undefined : (a.photo ?? this.users.photoOf(a.userId));
   }
 
   /** Short label for the compact mode buttons. */
