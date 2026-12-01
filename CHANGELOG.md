@@ -5,6 +5,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [simulator-v0.7.1] - 2026-12-01
+
+### Simulator
+- Changed
+  - **"Verification" renamed to "Punch Terminal"** (`/terminal`; the old `/verification` link redirects).
+  - Punch Terminal: **Recent punches** list under the device screen; the **Punch log** tab (was "Attempts & logs") opens first, or Employees when there are none yet.
+- Fixed
+  - **Punch logs could disappear after a reload**: every attempt stored its own copy of the employee photo, which filled the browser's storage (about 5 MB) so new logs were no longer saved. Photos are now looked up from the employee, old copies are removed on load, and a red banner warns if browser storage is full.
+
 ## [simulator-v0.7.0] - 2026-11-30
 
 ### Simulator
@@ -149,6 +158,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   - Versioning, branching and commit conventions.
   - `.gitignore` for Angular and .NET; `src/`, `db/`, `docs/` folders.
 
+[simulator-v0.7.1]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.7.1
 [simulator-v0.7.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.7.0
 [simulator-v0.6.0]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.6.0
 [simulator-v0.5.1]: https://github.com/ShajiShaikhQA/NextIT-TMS/releases/tag/simulator-v0.5.1

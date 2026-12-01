@@ -8,6 +8,7 @@ import { AdmsTransport } from './adms-transport.service';
 import { AttendanceService } from './attendance.service';
 import { DeviceStore } from './device-store.service';
 import { ProtocolSettingsStore } from './protocol-settings.service';
+import { UserStore } from './user-store.service';
 
 /**
  * ZKTeco ADMS "Push" client for every online Push device:
@@ -24,6 +25,7 @@ export class PushService {
   private readonly transport = inject(AdmsTransport);
   private readonly settings = inject(ProtocolSettingsStore);
   private readonly activity = inject(ActivityLog);
+  private readonly users = inject(UserStore);
 
   private readonly _sessions = signal<Record<string, PushSession>>({});
   /** Push session per device id. */
@@ -192,9 +194,10 @@ export class PushService {
 
   private async uploadPhotos(d: VirtualDevice, batch: VerifyAttempt[]): Promise<void> {
     for (const a of batch) {
-      if (!a.photo || !a.log) continue;
+      const photo = a.photo ?? this.users.photoOf(a.userId);
+      if (!photo || !a.log) continue;
       try {
-        const jpeg = await this.jpegBytes(a.photo);
+        const jpeg = await this.jpegBytes(photo);
         const name = `${a.log.deviceTime.replace(/[-: ]/g, '')}-${a.log.userId}.jpg`;
         const header = `PIN=${name}\nSN=${d.serialNumber}\nsize=${jpeg.byteLength}\nCMD=uploadphoto\0`;
         await this.transport.send({

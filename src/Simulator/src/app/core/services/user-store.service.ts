@@ -1,17 +1,24 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { generateAvatar } from '../models/avatar';
 import { randomUsers } from '../models/random-users';
 import { SimUser, SimUserInput } from '../models/user';
+import { StorageHealth } from './storage-health.service';
 
 const STORAGE_KEY = 'nextit.simulator.users.v1';
 
 /** Employees enrolled on the simulated devices (shared by all devices in Phase 1). */
 @Injectable({ providedIn: 'root' })
 export class UserStore {
+  private readonly storage = inject(StorageHealth);
   private readonly _users = signal<SimUser[]>(this.load());
   readonly users = this._users.asReadonly();
   readonly count = computed(() => this._users().length);
   readonly activeCount = computed(() => this._users().filter((u) => u.active).length);
+
+  /** Photo of an employee by user ID (what the terminal camera "captures"). */
+  photoOf(userId: string): string | undefined {
+    return this.findByUserId(userId)?.photo;
+  }
 
   findByUserId(userId: string): SimUser | undefined {
     const id = userId.trim();
@@ -87,11 +94,7 @@ export class UserStore {
 
   private save(users: SimUser[]): void {
     this._users.set(users);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(users));
-    } catch {
-      // memory only
-    }
+    this.storage.write(STORAGE_KEY, users);
   }
 
   private load(): SimUser[] {

@@ -34,7 +34,7 @@ export const NavigationItems: NavigationItem[] = [
     children: [
       { id: 'devices', title: 'Devices', type: 'item', url: '/devices', icon: 'feather icon-tablet' },
       { id: 'fleet', title: 'Fleet Control', type: 'item', url: '/fleet', icon: 'feather icon-sliders' },
-      { id: 'verification', title: 'Verification', type: 'item', url: '/verification', icon: 'feather icon-user-check' },
+      { id: 'terminal', title: 'Punch Terminal', type: 'item', url: '/terminal', icon: 'feather icon-user-check' },
       { id: 'scenarios', title: 'Scenarios', type: 'item', url: '/scenarios', icon: 'feather icon-layers' },
       { id: 'access-control', title: 'Access Control', type: 'item', url: '/access-control', icon: 'feather icon-lock' }
     ]

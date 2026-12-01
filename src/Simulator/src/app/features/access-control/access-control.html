@@ -37,7 +37,7 @@
               <button type="button" class="btn btn-sm btn-danger" (click)="access.setAllModes('Emergency open')"><i class="feather icon-unlock"></i> Emergency open all</button>
               <button type="button" class="btn btn-sm btn-dark" (click)="access.setAllModes('Locked down')"><i class="feather icon-lock"></i> Lock down all</button>
               <button type="button" class="btn btn-sm btn-light-primary" (click)="access.setAllModes('Normal')">All back to normal</button>
-              <small class="text-muted align-self-center ms-2">Punch on an access device from <a routerLink="/verification">Verification</a>; the door unlocks for a few seconds when access is granted.</small>
+              <small class="text-muted align-self-center ms-2">Punch on an access device from <a routerLink="/terminal">Punch Terminal</a>; the door unlocks for a few seconds when access is granted.</small>
             </div>
             @for (dev of accessDevices(); track dev.id) {
               <div class="d-flex align-items-center gap-2 mb-2">

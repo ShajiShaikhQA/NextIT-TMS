@@ -1,4 +1,12 @@
 <div class="row">
+  @if (storage.failedKey()) {
+    <div class="col-sm-12">
+      <div class="alert alert-danger py-2 small">
+        <strong>Browser storage is full</strong> (about {{ storage.usedKb() | number }} KB used). New punches still work but will not be kept after a reload.
+        Clear the Punch log, delete devices' logs in Fleet Control, or remove imported photos / unused employees.
+      </div>
+    </div>
+  }
   <!-- Punch console (compact) -->
   <div class="col-xl-8">
     <app-card cardTitle="Punch console" blockClass="py-3">
@@ -133,8 +141,8 @@
           @if (lastAttempt(); as a) {
             @if (a.deviceId === d.id && screen(); as s) {
               <div class="screen-result" [class.ok]="s.ok" [class.fail]="!s.ok">
-                @if (a.photo) {
-                  <img class="screen-photo" [src]="a.photo" alt="Captured photo" />
+                @if (photo(a); as ph) {
+                  <img class="screen-photo" [src]="ph" alt="Captured photo" />
                 }
                 <div>
                   <h5><i class="feather" [class.icon-check-circle]="s.ok" [class.icon-x-circle]="!s.ok"></i> {{ screenTitle(a, s.title) }}</h5>
@@ -153,6 +161,21 @@
           <div class="screen-off">No device selected</div>
         }
       </div>
+      <div class="mt-2">
+        <div class="d-flex justify-content-between align-items-center px-1">
+          <small class="fw-semibold">Recent punches</small>
+          <a href="javascript:void(0)" class="small" (click)="tab.set('logs')">Full log ↓</a>
+        </div>
+        @for (a of recent(); track a.id) {
+          <div class="d-flex align-items-center small px-1 py-1 border-bottom">
+            @if (photo(a); as ph) { <img [src]="ph" class="emp-photo-sm me-2" alt="" /> }
+            <span class="text-truncate me-auto">{{ a.userName || a.userId }} <span class="text-muted">· {{ a.deviceTime.slice(11) }}</span></span>
+            <span class="badge ms-1 {{ resultClass(a.result) }}">{{ a.log ? a.log.punchState : a.result }}</span>
+          </div>
+        } @empty {
+          <div class="small text-muted px-1 py-2">No punches yet.</div>
+        }
+      </div>
     </app-card>
   </div>
 
@@ -161,14 +184,14 @@
     <app-card [hidHeader]="true" blockClass="p-0">
       <ul class="nav nav-tabs px-3 pt-2">
         <li class="nav-item">
-          <a class="nav-link" href="javascript:void(0)" [class.active]="tab() === 'employees'" (click)="tab.set('employees')">
-            Employees <span class="badge bg-primary-subtle text-primary">{{ users.count() }}</span>
-            <span class="badge bg-success-subtle text-success">{{ users.activeCount() }} active</span>
+          <a class="nav-link" href="javascript:void(0)" [class.active]="tab() === 'logs'" (click)="tab.set('logs')">
+            Punch log <span class="badge bg-primary-subtle text-primary">{{ attendance.attempts().length }}</span>
           </a>
         </li>
         <li class="nav-item">
-          <a class="nav-link" href="javascript:void(0)" [class.active]="tab() === 'logs'" (click)="tab.set('logs')">
-            Attempts &amp; logs <span class="badge bg-primary-subtle text-primary">{{ attendance.attempts().length }}</span>
+          <a class="nav-link" href="javascript:void(0)" [class.active]="tab() === 'employees'" (click)="tab.set('employees')">
+            Employees <span class="badge bg-primary-subtle text-primary">{{ users.count() }}</span>
+            <span class="badge bg-success-subtle text-success">{{ users.activeCount() }} active</span>
           </a>
         </li>
       </ul>
@@ -275,7 +298,7 @@
                   <td class="ps-3 font-monospace small text-nowrap">{{ a.deviceTime }}</td>
                   <td class="small">{{ a.deviceName }}</td>
                   <td class="small text-nowrap">
-                    @if (a.photo) { <img [src]="a.photo" class="emp-photo-sm me-1" alt="" /> }
+                    @if (photo(a); as ph) { <img [src]="ph" class="emp-photo-sm me-1" alt="" /> }
                     <code>{{ a.userId }}</code> {{ a.userName }}
                   </td>
                   <td class="small">{{ a.mode }}</td>
