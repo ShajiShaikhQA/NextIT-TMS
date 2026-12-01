@@ -34,3 +34,10 @@
   font-weight: 600;
   text-transform: uppercase;
 }
+
+// Fleet Control device popup uses the neumorphic device UI background.
+.neu-modal .modal-content {
+  background: #e6e7ee;
+  border: 0;
+  border-radius: 1.25rem;
+}

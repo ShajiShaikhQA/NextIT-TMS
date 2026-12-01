@@ -4,7 +4,7 @@
 
 | App | Technology | Phase 1 status |
 | --- | --- | --- |
-| Device Simulator | Angular 22 + Bootstrap 5 (Gradient Able theme) | 🟡 In progress — `simulator-v0.7.1` (Access Control, Punch Terminal) — next: Pull protocol (v0.8.0) |
+| Device Simulator | Angular 22 + Bootstrap 5 (Gradient Able theme) | 🟡 In progress — `simulator-v0.7.2` (device UI, Punch Terminal, Access Control) — next: Pull protocol (v0.8.0) |
 | Middleware | ASP.NET Core Web API + Worker Service + MVC admin | ⚪ Not started |
 | TMS | ASP.NET Core MVC + Web API | ⚪ Not started |
 | Database | SQL Server | ⚪ Not started |

@@ -24,6 +24,7 @@ import { UserStore } from 'src/app/core/services/user-store.service';
 import { AccessService } from 'src/app/core/services/access.service';
 import { StorageHealth } from 'src/app/core/services/storage-health.service';
 import { UserForm } from './user-form/user-form';
+import { DeviceTerminal } from '../device-terminal/device-terminal';
 
 /** Text on the simulated device screen for each result. */
 const SCREEN_TEXT: Record<AttemptResult, { title: string; detail: string; ok: boolean }> = {
@@ -46,7 +47,7 @@ const SCREEN_TEXT: Record<AttemptResult, { title: string; detail: string; ok: bo
 
 @Component({
   selector: 'app-verification',
-  imports: [SharedModule, FormsModule, RouterLink],
+  imports: [SharedModule, FormsModule, RouterLink, DeviceTerminal],
   templateUrl: './verification.html',
   styleUrl: './verification.scss'
 })
