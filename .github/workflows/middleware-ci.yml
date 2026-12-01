@@ -28,4 +28,4 @@ jobs:
           dotnet build src/Middleware/NextIT.Middleware.Gateway/NextIT.Middleware.Gateway.csproj -c Release --no-restore
           dotnet build src/Middleware/NextIT.Middleware.Worker/NextIT.Middleware.Worker.csproj -c Release --no-restore
       - name: Test
-        run: dotnet test tests/NextIT.Middleware.UnitTests/NextIT.Middleware.UnitTests.csproj -c Release --no-restore
+        run: dotnet test --project tests/NextIT.Middleware.UnitTests/NextIT.Middleware.UnitTests.csproj -c Release --no-restore
