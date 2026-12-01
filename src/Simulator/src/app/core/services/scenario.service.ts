@@ -51,7 +51,7 @@ export class ScenarioService {
     const devices = this.devices.devices().filter((d) => cfg.deviceIds.includes(d.id));
     if (devices.length === 0) return { events: [], warning: 'Pick at least one device.' };
     let people = this.users.users().filter((u) => u.active);
-    if (people.length === 0) return { events: [], warning: 'No active employees. Generate and activate employees on the Verification page.' };
+    if (people.length === 0) return { events: [], warning: 'No active employees. Generate and activate employees on the Punch Terminal page.' };
     if (cfg.employees > 0) people = [...people].sort(() => Math.random() - 0.5).slice(0, cfg.employees);
     if (cfg.type === 'load') return { events: [] };
 

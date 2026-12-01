@@ -7,13 +7,12 @@ import { enrolledFactors } from '../models/user';
 import { AccessService } from './access.service';
 import { ActivityLog } from './activity-log.service';
 import { DeviceStore } from './device-store.service';
+import { StorageHealth } from './storage-health.service';
 import { UserStore } from './user-store.service';
 
 const STORAGE_KEY = 'nextit.simulator.attempts.v1';
 /** Attempts kept in the browser. The device buffer counter itself is not capped. */
 const MAX_ATTEMPTS = 5000;
-/** Photos are large; keep them only on the newest attempts so localStorage does not fill up. */
-const MAX_PHOTOS = 150;
 
 export interface PunchRequest {
   device: VirtualDevice;
@@ -43,6 +42,7 @@ export class AttendanceService {
   private readonly users = inject(UserStore);
   private readonly activity = inject(ActivityLog);
   private readonly access = inject(AccessService);
+  private readonly storage = inject(StorageHealth);
 
   private readonly _attempts = signal<VerifyAttempt[]>(this.load());
   /** Newest first. */
@@ -81,8 +81,8 @@ export class AttendanceService {
       result,
       deviceTime,
       realTime: new Date().toISOString(),
-      // The terminal camera "captures" the person in front of it: the employee photo.
-      photo: user && result !== 'Device Off' ? user.photo : undefined,
+      // The terminal camera "captures" the employee: the photo is looked up from the employee by user ID
+      // (not copied into every attempt, which used to fill up browser storage).
       door: doorName,
       reader,
       duress: req.duress || undefined
@@ -186,25 +186,17 @@ export class AttendanceService {
   private persistTimer?: ReturnType<typeof setTimeout>;
 
   private save(attempts: VerifyAttempt[]): void {
-    // Drop photos beyond the newest MAX_PHOTOS attempts.
-    let withPhoto = 0;
-    attempts = attempts.map((a) => (a.photo && ++withPhoto > MAX_PHOTOS ? { ...a, photo: undefined } : a));
     this._attempts.set(attempts);
     // Writing thousands of records on every punch is slow during load tests: write at most twice a second.
     clearTimeout(this.persistTimer);
-    this.persistTimer = setTimeout(() => {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(this._attempts()));
-      } catch {
-        // memory only
-      }
-    }, 500);
+    this.persistTimer = setTimeout(() => this.storage.write(STORAGE_KEY, this._attempts()), 500);
   }
 
   private load(): VerifyAttempt[] {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? (JSON.parse(raw) as VerifyAttempt[]) : [];
+      // Older versions copied the photo into every attempt; drop those copies to free storage.
+      return raw ? (JSON.parse(raw) as VerifyAttempt[]).map(({ photo: _photo, ...a }) => a as VerifyAttempt) : [];
     } catch {
       return [];
     }
