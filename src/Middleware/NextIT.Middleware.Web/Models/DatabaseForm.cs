@@ -119,6 +119,7 @@ public sealed class DashboardViewModel
     public int EventsToday { get; set; }
     public int OpenAlerts { get; set; }
     public int PendingOutbox { get; set; }
+    public int OpenErrors { get; set; }
     public List<ServiceStatus> Services { get; set; } = [];
     public string GatewayUrl { get; set; } = "";
 }

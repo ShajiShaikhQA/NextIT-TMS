@@ -58,6 +58,13 @@ app.UseMiddleware<SetupGateMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Adds the signed-in user to every log entry (files, sys_logs, sys_errorLogs).
+app.Use(async (ctx, next) =>
+{
+    using (Serilog.Context.LogContext.PushProperty("UserName", ctx.User.Identity?.IsAuthenticated == true ? ctx.User.Identity.Name : null))
+        await next(ctx);
+});
+
 app.MapHealthChecks("/health").AllowAnonymous();
 app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
 

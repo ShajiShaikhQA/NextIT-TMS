@@ -33,7 +33,10 @@
 
                     @if (isAdmin)
                     {
-                        <li class="pc-item pc-caption"><label>Configuration</label></li>
+                        <li class="pc-item pc-caption"><label>Monitoring</label></li>
+                        <li class="pc-item @Active("/monitoring/errors")"><a href="/monitoring/errors" class="pc-link"><span class="pc-micon"><i class="feather icon-alert-triangle"></i></span><span class="pc-mtext">Error logs</span></a></li>
+                        <li class="pc-item @Active("/monitoring/logs")"><a href="/monitoring/logs" class="pc-link"><span class="pc-micon"><i class="feather icon-file-text"></i></span><span class="pc-mtext">System logs</span></a></li>
+                        <li class="pc-item pc-caption"><label>Settings</label></li>
                         <li class="pc-item @Active("/configuration/database")"><a href="/configuration/database" class="pc-link"><span class="pc-micon"><i class="feather icon-database"></i></span><span class="pc-mtext">Database</span></a></li>
                     }
                     <li class="pc-item"><a href="/health" target="_blank" class="pc-link"><span class="pc-micon"><i class="feather icon-activity"></i></span><span class="pc-mtext">Health</span></a></li>

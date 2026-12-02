@@ -32,7 +32,7 @@ public sealed class DatabaseSetupService(IDatabaseSettingsStore store, ILogger<D
         }
         catch (Exception ex)
         {
-            log.LogWarning(ex, "Database connection test failed for {Server}", settings.Server);
+            log.LogError(ex, "Database connection test failed: server {Server}, database {Database}, {Authentication} authentication", settings.Server, settings.Database, settings.Authentication);
             return new SetupResult(false, ex.Message);
         }
     }
@@ -48,12 +48,14 @@ public sealed class DatabaseSetupService(IDatabaseSettingsStore store, ILogger<D
             var all = db.Database.GetMigrations().ToList();
             if (all.Count == 0)
             {
+                log.LogError("Creating the database failed: the project has no migration yet (run Add-Migration InitialCreate)");
                 return new SetupResult(false,
                     "The project has no database migration yet. In Visual Studio open Package Manager Console, select " +
                     "NextIT.Middleware.Infrastructure and run: Add-Migration InitialCreate  — then try again.");
             }
             var pending = (await db.Database.GetPendingMigrationsAsync(ct)).ToList();
             await db.Database.MigrateAsync(ct);
+            log.LogInformation("Database ready: {Count} migration(s) applied", pending.Count);
             return new SetupResult(true, pending.Count == 0
                 ? "Database is up to date."
                 : $"Database ready ({pending.Count} migration(s) applied).");

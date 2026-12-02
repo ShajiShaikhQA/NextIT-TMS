@@ -1,0 +1,66 @@
+@model SystemLogListViewModel
+@{
+    ViewData["Title"] = "System logs";
+    var f = Model.Filter;
+    var baseQuery = $"level={f.Level}&service={Uri.EscapeDataString(f.Service ?? "")}&from={f.From:yyyy-MM-dd}&to={f.To:yyyy-MM-dd}&q={Uri.EscapeDataString(f.Q ?? "")}";
+}
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Information and warnings</h5>
+        <small class="text-muted">Table mw.sys_logs (kept 90 days) · also written to logs\&lt;Service&gt;\info-YYYYMMDD.log · errors are under <a href="/monitoring/errors">Error logs</a></small>
+    </div>
+    <div class="card-body border-bottom">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-6 col-md-2">
+                <label class="form-label small">Level</label>
+                <select name="level" class="form-select form-select-sm">
+                    <option value="">All</option>
+                    <option value="Information" selected="@(f.Level == "Information")">Information</option>
+                    <option value="Warning" selected="@(f.Level == "Warning")">Warning</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small">Service</label>
+                <select name="service" class="form-select form-select-sm">
+                    <option value="">All</option>
+                    @foreach (var s in Model.Services)
+                    {
+                        <option value="@s" selected="@(f.Service == s)">@s</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-2"><label class="form-label small">From</label><input type="date" name="from" value="@(f.From?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+            <div class="col-6 col-md-2"><label class="form-label small">To</label><input type="date" name="to" value="@(f.To?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+            <div class="col-12 col-md-3"><label class="form-label small">Search</label><input name="q" value="@f.Q" placeholder="message or source" class="form-control form-control-sm" /></div>
+            <div class="col-12 col-md-1 d-grid"><button class="btn btn-sm btn-primary"><i class="feather icon-filter"></i> Filter</button></div>
+        </form>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Items.Count == 0)
+        {
+            <div class="p-4 text-center text-muted">No log entries match these filters.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0 align-middle">
+                    <thead><tr><th>Time</th><th>Level</th><th>Service</th><th>Message</th><th>Source</th><th>User</th></tr></thead>
+                    <tbody>
+                    @foreach (var e in Model.Items)
+                    {
+                        <tr>
+                            <td class="text-nowrap small">@e.TimestampUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td><span class="badge @(e.Level == "Warning" ? "bg-light-warning" : "bg-light-info")">@e.Level</span></td>
+                            <td><span class="badge bg-light-secondary">@e.Service</span></td>
+                            <td class="small" style="max-width: 520px"><div class="text-truncate" title="@e.Message">@e.Message</div></td>
+                            <td class="small text-muted text-truncate" style="max-width: 200px" title="@e.Source">@(e.Source?.Split('.').Last())</td>
+                            <td class="small">@(e.UserName ?? "")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+    <div class="card-footer"><partial name="_Pager" model="(f.Page, Model.PageSize, Model.Total, baseQuery)" /></div>
+</div>

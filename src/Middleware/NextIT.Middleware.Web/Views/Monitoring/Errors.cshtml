@@ -1,0 +1,99 @@
+@model ErrorLogListViewModel
+@{
+    ViewData["Title"] = "Error logs";
+    var f = Model.Filter;
+    var baseQuery = $"status={f.Status}&service={Uri.EscapeDataString(f.Service ?? "")}&from={f.From:yyyy-MM-dd}&to={f.To:yyyy-MM-dd}&q={Uri.EscapeDataString(f.Q ?? "")}";
+}
+<div class="card">
+    <div class="card-header d-flex align-items-center">
+        <div class="flex-grow-1">
+            <h5 class="mb-0">Errors from Web, Gateway and Worker</h5>
+            <small class="text-muted">Table mw.sys_errorLogs · also written to logs\&lt;Service&gt;\error-YYYYMMDD.log</small>
+        </div>
+        <span class="badge @(Model.OpenCount > 0 ? "bg-danger" : "bg-success") fs-6">@Model.OpenCount open</span>
+    </div>
+    <div class="card-body border-bottom">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-6 col-md-2">
+                <label class="form-label small">Status</label>
+                <select name="status" class="form-select form-select-sm">
+                    <option value="open" selected="@(f.Status == "open")">Open</option>
+                    <option value="resolved" selected="@(f.Status == "resolved")">Resolved</option>
+                    <option value="all" selected="@(f.Status == "all")">All</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small">Service</label>
+                <select name="service" class="form-select form-select-sm">
+                    <option value="">All</option>
+                    @foreach (var s in Model.Services)
+                    {
+                        <option value="@s" selected="@(f.Service == s)">@s</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-2"><label class="form-label small">From</label><input type="date" name="from" value="@(f.From?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+            <div class="col-6 col-md-2"><label class="form-label small">To</label><input type="date" name="to" value="@(f.To?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+            <div class="col-12 col-md-3"><label class="form-label small">Search</label><input name="q" value="@f.Q" placeholder="message, exception, source" class="form-control form-control-sm" /></div>
+            <div class="col-12 col-md-1 d-grid"><button class="btn btn-sm btn-primary"><i class="feather icon-filter"></i> Filter</button></div>
+        </form>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Items.Count == 0)
+        {
+            <div class="p-4 text-center text-muted"><i class="feather icon-check-circle text-success fs-3 d-block mb-2"></i>No errors match these filters.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead><tr><th>#</th><th>Time</th><th>Service</th><th>Message</th><th>Source</th><th>Status</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var e in Model.Items)
+                    {
+                        <tr>
+                            <td class="text-muted small">@e.Id</td>
+                            <td class="text-nowrap small">@e.TimestampUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td><span class="badge bg-light-secondary">@e.Service</span></td>
+                            <td style="max-width: 420px">
+                                <div class="text-truncate fw-semibold" title="@e.Message">@e.Message</div>
+                                @if (e.ExceptionType is not null)
+                                {
+                                    <div class="text-truncate small text-danger" title="@e.ExceptionMessage">@(e.ExceptionType?.Split('.').Last()): @e.ExceptionMessage</div>
+                                }
+                            </td>
+                            <td class="small text-muted text-truncate" style="max-width: 200px" title="@e.Source">@(e.Source?.Split('.').Last())</td>
+                            <td>
+                                @if (e.IsResolved)
+                                {
+                                    <span class="badge bg-light-success" title="@e.ResolvedBy, @(e.ResolvedUtc?.ToLocalTime().ToString("g"))">Resolved</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-light-danger">@(e.Level == "Fatal" ? "Fatal" : "Open")</span>
+                                }
+                            </td>
+                            <td class="text-end"><a href="/monitoring/errors/@e.Id" class="btn btn-sm btn-light-primary">Details</a></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+    <div class="card-footer">
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <partial name="_Pager" model="(f.Page, Model.PageSize, Model.Total, baseQuery)" />
+            @if (f.Status != "resolved" && Model.Total > 0)
+            {
+                <form method="post" asp-antiforgery="true" action="/monitoring/errors/resolve-filtered" onsubmit="return confirm('Mark all @Model.Total matching open error(s) as resolved?');">
+                    <input type="hidden" name="service" value="@f.Service" />
+                    <input type="hidden" name="from" value="@(f.From?.ToString("yyyy-MM-dd"))" />
+                    <input type="hidden" name="to" value="@(f.To?.ToString("yyyy-MM-dd"))" />
+                    <input type="hidden" name="q" value="@f.Q" />
+                    <button class="btn btn-sm btn-outline-success"><i class="feather icon-check"></i> Resolve all shown</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>

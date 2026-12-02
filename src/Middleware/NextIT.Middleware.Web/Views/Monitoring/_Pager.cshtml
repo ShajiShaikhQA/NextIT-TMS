@@ -1,0 +1,15 @@
+@model (int Page, int PageSize, int Total, string BaseQuery)
+@{
+    var pages = Math.Max(1, (int)Math.Ceiling(Model.Total / (double)Model.PageSize));
+    string Url(int p) => "?" + Model.BaseQuery + "&page=" + p;
+}
+<div class="d-flex justify-content-between align-items-center">
+    <small class="text-muted">@Model.Total entr@(Model.Total == 1 ? "y" : "ies") · page @Model.Page of @pages</small>
+    @if (pages > 1)
+    {
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item @(Model.Page <= 1 ? "disabled" : "")"><a class="page-link" href="@Url(Model.Page - 1)">Previous</a></li>
+            <li class="page-item @(Model.Page >= pages ? "disabled" : "")"><a class="page-link" href="@Url(Model.Page + 1)">Next</a></li>
+        </ul>
+    }
+</div>

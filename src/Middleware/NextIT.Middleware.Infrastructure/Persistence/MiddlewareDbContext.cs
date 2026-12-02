@@ -18,6 +18,8 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
     public DbSet<AuditEntry> AuditLog => Set<AuditEntry>();
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
     public DbSet<ServiceHeartbeat> ServiceHeartbeats => Set<ServiceHeartbeat>();
+    public DbSet<SysLog> SysLogs => Set<SysLog>();
+    public DbSet<SysErrorLog> SysErrorLogs => Set<SysErrorLog>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -131,6 +133,36 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
             e.Property(x => x.ServiceName).HasMaxLength(40);
             e.Property(x => x.MachineName).HasMaxLength(80);
             e.Property(x => x.Version).HasMaxLength(40);
+        });
+
+        b.Entity<SysLog>(e =>
+        {
+            e.ToTable("sys_logs");
+            e.Property(x => x.Level).HasMaxLength(12);
+            e.Property(x => x.Service).HasMaxLength(40);
+            e.Property(x => x.MachineName).HasMaxLength(80);
+            e.Property(x => x.Source).HasMaxLength(256);
+            e.Property(x => x.RequestPath).HasMaxLength(400);
+            e.Property(x => x.UserName).HasMaxLength(64);
+            e.HasIndex(x => x.TimestampUtc);
+            e.HasIndex(x => new { x.Level, x.TimestampUtc });
+        });
+
+        b.Entity<SysErrorLog>(e =>
+        {
+            e.ToTable("sys_errorLogs");
+            e.Property(x => x.Level).HasMaxLength(12);
+            e.Property(x => x.Service).HasMaxLength(40);
+            e.Property(x => x.MachineName).HasMaxLength(80);
+            e.Property(x => x.Source).HasMaxLength(256);
+            e.Property(x => x.ExceptionType).HasMaxLength(256);
+            e.Property(x => x.ExceptionMessage).HasMaxLength(2000);
+            e.Property(x => x.RequestPath).HasMaxLength(400);
+            e.Property(x => x.UserName).HasMaxLength(64);
+            e.Property(x => x.ResolvedBy).HasMaxLength(64);
+            e.Property(x => x.ResolutionNote).HasMaxLength(1000);
+            e.HasIndex(x => new { x.IsResolved, x.TimestampUtc });
+            e.HasIndex(x => x.TimestampUtc);
         });
     }
 }

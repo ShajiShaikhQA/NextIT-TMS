@@ -5,6 +5,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [middleware-v0.2.0] - 2026-12-02
+
+### Middleware
+- Added
+  - **Two log files per service** in `C:\ProgramData\NextIT\Middleware\logs\<Service>\`: `error-YYYYMMDD.log` (errors only, kept 90 days) and `info-YYYYMMDD.log` (everything else, kept 30 days).
+  - **Database log tables** `mw.sys_logs` (information, warnings; kept 90 days) and `mw.sys_errorLogs` (errors with exception and stack trace), written in the background once the database is ready.
+  - **Monitoring → Error logs** (Admin): filter by status, service, dates and text; details with stack trace; mark as resolved with a note, reopen, resolve all shown. Dashboard shows a banner when errors are open.
+  - **Monitoring → System logs** (Admin): browse information and warnings.
+  - Signed-in user and request path are stored with every log entry.
+- Changed
+  - A failed database test or database creation during setup is logged as an error (server, database and authentication type, never the password).
+- Fixed
+  - Forms now include the anti-forgery token (Test connection, Save, Login, Sign out returned an empty 400 response).
+  - EF Core Tools package added so `Add-Migration` works in Package Manager Console.
+
 ## [middleware-v0.1.0] - 2026-12-01
 
 ### Middleware

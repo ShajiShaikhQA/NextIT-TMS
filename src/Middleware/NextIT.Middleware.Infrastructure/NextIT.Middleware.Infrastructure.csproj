@@ -19,6 +19,9 @@
     <PackageReference Include="Serilog.Sinks.File" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="NextIT.Middleware.UnitTests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\NextIT.Middleware.Core\NextIT.Middleware.Core.csproj" />
   </ItemGroup>
 </Project>

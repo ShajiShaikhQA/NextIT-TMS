@@ -1,0 +1,77 @@
+@model NextIT.Middleware.Core.Entities.SysErrorLog
+@{
+    ViewData["Title"] = $"Error #{Model.Id}";
+}
+<div class="mb-3"><a href="/monitoring/errors" class="btn btn-sm btn-light"><i class="feather icon-arrow-left"></i> Back to error logs</a></div>
+<div class="row">
+    <div class="col-xl-8">
+        <div class="card">
+            <div class="card-header">
+                <span class="badge @(Model.Level == "Fatal" ? "bg-dark" : "bg-danger") me-2">@Model.Level</span>
+                <h5 class="d-inline mb-0">@Model.Message</h5>
+            </div>
+            <div class="card-body">
+                @if (Model.ExceptionType is not null)
+                {
+                    <h6>@Model.ExceptionType</h6>
+                    <p class="text-danger">@Model.ExceptionMessage</p>
+                }
+                @if (Model.Exception is not null)
+                {
+                    <label class="form-label small text-muted">Exception and stack trace</label>
+                    <pre class="bg-light p-3 rounded small mb-0" style="max-height: 480px; overflow: auto; white-space: pre-wrap">@Model.Exception</pre>
+                }
+                else
+                {
+                    <p class="text-muted mb-0">No exception was attached to this entry.</p>
+                }
+            </div>
+        </div>
+        @if (Model.Properties is not null)
+        {
+            <div class="card">
+                <div class="card-header"><h6 class="mb-0">Properties</h6></div>
+                <div class="card-body"><pre class="small mb-0" style="white-space: pre-wrap">@Model.Properties</pre></div>
+            </div>
+        }
+    </div>
+    <div class="col-xl-4">
+        <div class="card">
+            <div class="card-header"><h6 class="mb-0">Details</h6></div>
+            <div class="card-body">
+                <dl class="row small mb-0">
+                    <dt class="col-5">Time</dt><dd class="col-7">@Model.TimestampUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")</dd>
+                    <dt class="col-5">Service</dt><dd class="col-7">@Model.Service</dd>
+                    <dt class="col-5">Machine</dt><dd class="col-7">@Model.MachineName</dd>
+                    <dt class="col-5">Source</dt><dd class="col-7 text-break">@Model.Source</dd>
+                    <dt class="col-5">Request</dt><dd class="col-7 text-break">@(Model.RequestPath ?? "–")</dd>
+                    <dt class="col-5">User</dt><dd class="col-7">@(Model.UserName ?? "–")</dd>
+                </dl>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><h6 class="mb-0">Status</h6></div>
+            <div class="card-body">
+                @if (Model.IsResolved)
+                {
+                    <p class="mb-2"><span class="badge bg-success">Resolved</span> by <strong>@Model.ResolvedBy</strong> on @(Model.ResolvedUtc?.ToLocalTime().ToString("g"))</p>
+                    @if (Model.ResolutionNote is not null)
+                    {
+                        <p class="small text-muted">@Model.ResolutionNote</p>
+                    }
+                    <form method="post" asp-antiforgery="true" action="/monitoring/errors/@Model.Id/reopen">
+                        <button class="btn btn-sm btn-outline-secondary"><i class="feather icon-rotate-ccw"></i> Reopen</button>
+                    </form>
+                }
+                else
+                {
+                    <form method="post" asp-antiforgery="true" action="/monitoring/errors/@Model.Id/resolve">
+                        <label class="form-label small">Note (optional)</label>
+                        <textarea name="note" rows="3" maxlength="1000" class="form-control form-control-sm mb-2" placeholder="What was done to fix it?"></textarea>
+                        <button class="btn btn-sm btn-success w-100"><i class="feather icon-check"></i> Mark as resolved</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>
