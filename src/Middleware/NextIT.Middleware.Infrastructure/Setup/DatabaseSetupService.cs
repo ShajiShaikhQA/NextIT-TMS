@@ -50,8 +50,13 @@ public sealed class DatabaseSetupService(IDatabaseSettingsStore store, ILogger<D
             {
                 log.LogError("Creating the database failed: the project has no migration yet (run Add-Migration InitialCreate)");
                 return new SetupResult(false,
-                    "The project has no database migration yet. In Visual Studio open Package Manager Console, select " +
-                    "NextIT.Middleware.Infrastructure and run: Add-Migration InitialCreate  — then try again.");
+                    "The project has no database migration yet. From the repository folder run: " +
+                    "scripts\\add-migration.cmd InitialCreate  — then try again.");
+            }
+            if (db.Database.HasPendingModelChanges())
+            {
+                log.LogError("Creating / upgrading the database failed: the code has database changes that no migration contains");
+                return new SetupResult(false, ModelChangesMessage);
             }
             var pending = (await db.Database.GetPendingMigrationsAsync(ct)).ToList();
             await db.Database.MigrateAsync(ct);
@@ -67,7 +72,11 @@ public sealed class DatabaseSetupService(IDatabaseSettingsStore store, ILogger<D
         }
     }
 
-    /// <summary>True when the database can be reached and has no pending migrations.</summary>
+    public const string ModelChangesMessage =
+        "The code has database changes that no migration contains (for example after a pull). From the repository folder run: " +
+        "scripts\\add-migration.cmd <ShortName>  — then restart and prepare the database again.";
+
+    /// <summary>True when the database can be reached, the migrations match the code, and none is pending.</summary>
     public async Task<bool> IsDatabaseReadyAsync(CancellationToken ct)
     {
         var cs = store.GetConnectionString();
@@ -77,6 +86,11 @@ public sealed class DatabaseSetupService(IDatabaseSettingsStore store, ILogger<D
             await using var db = CreateContext(cs);
             if (!await db.Database.CanConnectAsync(ct)) return false;
             if (!db.Database.GetMigrations().Any()) return false;
+            if (db.Database.HasPendingModelChanges())
+            {
+                log.LogWarning("Database not ready: {Message}", ModelChangesMessage);
+                return false;
+            }
             return !(await db.Database.GetPendingMigrationsAsync(ct)).Any();
         }
         catch (Exception ex)

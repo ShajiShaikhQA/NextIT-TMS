@@ -43,9 +43,17 @@ public sealed class SetupState(IDatabaseSettingsStore store, DatabaseSetupServic
     {
         if (!store.IsConfigured) return SetupStage.NeedsDatabase;
         if (!await setup.IsDatabaseReadyAsync(ct)) return SetupStage.NeedsDatabaseUpgrade;
-        await using var db = DatabaseSetupService.CreateContext(store.GetConnectionString()!);
-        return await db.AppUsers.AnyAsync(u => u.Role == Core.Entities.Roles.Admin && u.IsActive, ct)
-            ? SetupStage.Complete
-            : SetupStage.NeedsAdmin;
+        try
+        {
+            await using var db = DatabaseSetupService.CreateContext(store.GetConnectionString()!);
+            return await db.AppUsers.AnyAsync(u => u.Role == Core.Entities.Roles.Admin && u.IsActive, ct)
+                ? SetupStage.Complete
+                : SetupStage.NeedsAdmin;
+        }
+        catch (Microsoft.Data.SqlClient.SqlException)
+        {
+            // Tables differ from the code (an old database): send the user to the wizard instead of crashing.
+            return SetupStage.NeedsDatabaseUpgrade;
+        }
     }
 }
