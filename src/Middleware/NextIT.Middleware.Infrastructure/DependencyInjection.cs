@@ -10,7 +10,9 @@ using NextIT.Middleware.Infrastructure.Hosting;
 using NextIT.Middleware.Infrastructure.Persistence;
 using NextIT.Middleware.Infrastructure.Security;
 using NextIT.Middleware.Infrastructure.Setup;
+using NextIT.Middleware.Infrastructure.Devices;
 using NextIT.Middleware.Infrastructure.Logging;
+using NextIT.Middleware.Infrastructure.Notifications;
 using Serilog;
 using Serilog.Events;
 
@@ -51,6 +53,8 @@ public static class DependencyInjection
         services.AddSingleton<SetupState>();
         services.AddScoped<UserService>();
         services.AddScoped<AuditService>();
+        services.AddScoped<NotificationService>();
+        services.AddScoped<DeviceIngestService>();
 
         services.AddHostedService(sp => new HeartbeatPublisher(
             serviceName,
@@ -65,7 +69,7 @@ public static class DependencyInjection
     /// Logging for every service, in C:\ProgramData\NextIT\Middleware\logs\&lt;Service&gt;\:
     ///   error-YYYYMMDD.log  – Error and Fatal only
     ///   info-YYYYMMDD.log   – everything else (Information, Warning)
-    /// plus the database tables mw.sys_logs and mw.sys_errorLogs once the database is ready.
+    /// plus the database tables mw.SYS_Logs and mw.SYS_ErrorLogs once the database is ready.
     /// Levels can be tuned in appsettings.json → "Serilog".
     /// </summary>
     public static IServiceCollection AddMiddlewareLogging(this IServiceCollection services, IConfiguration configuration, string serviceName)

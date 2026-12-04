@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- ZKTeco device protocols. Push (ADMS / iclock) today; the TCP "pull" SDK comes later. No packages. -->
+  <PropertyGroup>
+    <RootNamespace>NextIT.Adapters.ZKTeco</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\NextIT.Adapters.Abstractions\NextIT.Adapters.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

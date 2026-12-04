@@ -10,5 +10,8 @@ public class DeviceSyncCheckpoint
     public long LastLogId { get; set; }
     public DateTime? LastLogTimeUtc { get; set; }
     public int LogEpoch { get; set; }
+
+    /// <summary>Last ZKTeco push "Stamp" the device reported for this table.</summary>
+    public string? Stamp { get; set; }
     public DateTime UpdatedUtc { get; set; } = DateTime.UtcNow;
 }

@@ -1,0 +1,129 @@
+using System.ComponentModel.DataAnnotations;
+using System.Net;
+using Microsoft.AspNetCore.Html;
+using NextIT.Middleware.Core.Entities;
+using NextIT.Middleware.Infrastructure.Notifications;
+
+namespace NextIT.Middleware.Web.Models;
+
+public sealed class DeviceListViewModel
+{
+    /// <summary>all, pending, approved, blocked, online, offline</summary>
+    public string Status { get; set; } = "all";
+    public string? Q { get; set; }
+    public List<Device> Items { get; set; } = [];
+    public Dictionary<long, int> PunchesToday { get; set; } = [];
+    public Dictionary<string, int> Counts { get; set; } = [];
+}
+
+public sealed class DeviceEditForm
+{
+    [Required, StringLength(100)]
+    public string Name { get; set; } = "";
+
+    [StringLength(120)]
+    public string? Location { get; set; }
+
+    [Required, StringLength(64)]
+    public string TimeZone { get; set; } = "Asia/Qatar";
+
+    [Required]
+    public string DeviceType { get; set; } = "Attendance";
+
+    public bool IsSimulated { get; set; }
+
+    public static DeviceEditForm From(Device d) => new()
+    {
+        Name = d.Name, Location = d.Location, TimeZone = d.TimeZone, DeviceType = d.DeviceType, IsSimulated = d.IsSimulated
+    };
+}
+
+public sealed record RawUploadRow(long Id, string Kind, DateTime ReceivedUtc, int Length);
+
+public sealed class DeviceDetailViewModel
+{
+    public Device Device { get; set; } = new();
+    public DeviceEditForm Form { get; set; } = new();
+    public List<DeviceStatusChange> History { get; set; } = [];
+    public List<DevicePunch> RecentPunches { get; set; } = [];
+    public List<DeviceCommand> Commands { get; set; } = [];
+    public List<RawUploadRow> RawUploads { get; set; } = [];
+    public int TotalPunches { get; set; }
+    public int TotalPhotos { get; set; }
+    public int OfflineAfterSeconds { get; set; }
+}
+
+public sealed class PunchFilter
+{
+    public long? Device { get; set; }
+    public string? User { get; set; }
+    public DateTime? From { get; set; }
+    public DateTime? To { get; set; }
+    public int Page { get; set; } = 1;
+}
+
+public sealed record PunchRow(DevicePunch Punch, string DeviceName, long? PhotoId);
+
+public sealed class PunchListViewModel
+{
+    public PunchFilter Filter { get; set; } = new();
+    public List<PunchRow> Items { get; set; } = [];
+    public int Total { get; set; }
+    public int PageSize { get; set; }
+    public List<(long Id, string Name)> Devices { get; set; } = [];
+}
+
+public sealed class NotificationListViewModel
+{
+    public bool UnreadOnly { get; set; }
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; }
+    public int Total { get; set; }
+    public List<NotificationItem> Items { get; set; } = [];
+}
+
+public static class Display
+{
+    /// <summary>
+    /// An &lt;option&gt; with "selected" only when <paramref name="selected"/> is true. Written as raw HTML because
+    /// the option tag helper would otherwise print selected="False", which browsers treat as selected.
+    /// </summary>
+    public static IHtmlContent Option(string value, string text, bool selected) =>
+        new HtmlString($"<option value=\"{WebUtility.HtmlEncode(value)}\"{(selected ? " selected" : "")}>{WebUtility.HtmlEncode(text)}</option>");
+
+    /// <summary>"just now", "5 min ago", "3 h ago", "2 days ago".</summary>
+    public static string Ago(DateTime? utc)
+    {
+        if (utc is null) return "never";
+        var d = DateTime.UtcNow - utc.Value;
+        if (d.TotalSeconds < 45) return "just now";
+        if (d.TotalMinutes < 60) return $"{(int)d.TotalMinutes} min ago";
+        if (d.TotalHours < 24) return $"{(int)d.TotalHours} h ago";
+        return $"{(int)d.TotalDays} day{((int)d.TotalDays == 1 ? "" : "s")} ago";
+    }
+
+    public static string Local(DateTime? utc, string format = "yyyy-MM-dd HH:mm:ss") => utc is null ? "–" : utc.Value.ToLocalTime().ToString(format);
+
+    public static string StatusBadge(DeviceStatus s) => s switch
+    {
+        DeviceStatus.Approved => "bg-light-success",
+        DeviceStatus.Blocked => "bg-light-danger",
+        _ => "bg-light-warning"
+    };
+
+    public static string ConnectionText(ConnectionState c) => c switch
+    {
+        ConnectionState.Online => "Online",
+        ConnectionState.Offline => "Offline",
+        _ => "Never connected"
+    };
+
+    public static string CommandBadge(CommandStatus s) => s switch
+    {
+        CommandStatus.Succeeded => "bg-light-success",
+        CommandStatus.Failed => "bg-light-danger",
+        CommandStatus.Sent => "bg-light-info",
+        CommandStatus.Cancelled => "bg-light-secondary",
+        _ => "bg-light-warning"
+    };
+}

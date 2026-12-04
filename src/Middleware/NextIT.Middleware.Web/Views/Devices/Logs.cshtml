@@ -1,0 +1,81 @@
+@model PunchListViewModel
+@using NextIT.Middleware.Core.Devices
+@{
+    ViewData["Title"] = "Device logs";
+    var f = Model.Filter;
+    var pages = Math.Max(1, (int)Math.Ceiling(Model.Total / (double)Model.PageSize));
+    string PageUrl(int p) => $"?device={f.Device}&user={Uri.EscapeDataString(f.User ?? "")}&from={f.From:yyyy-MM-dd}&to={f.To:yyyy-MM-dd}&page={p}";
+}
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Punches received from devices</h5>
+        <small class="text-muted">Exactly as each device sent them (table EVT_Punches). Times are the device's own clock. Repeated uploads of the same punch are stored once.</small>
+    </div>
+    <div class="card-body border-bottom">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small">Device</label>
+                <select name="device" class="form-select form-select-sm">
+                    <option value="">All devices</option>
+                    @foreach (var (id, name) in Model.Devices)
+                    {
+                        @Display.Option(id.ToString(), name, f.Device == id)
+                    }
+                </select>
+            </div>
+            <div class="col-md-2"><label class="form-label small">User ID</label><input name="user" value="@f.User" class="form-control form-control-sm" placeholder="e.g. 1001" /></div>
+            <div class="col-md-2"><label class="form-label small">From</label><input type="date" name="from" value="@(f.From?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small">To</label><input type="date" name="to" value="@(f.To?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+            <div class="col-md-2 d-grid"><button class="btn btn-sm btn-primary"><i class="feather icon-filter"></i> Filter</button></div>
+        </form>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Items.Count == 0)
+        {
+            <div class="p-4 text-center text-muted">No punches match these filters.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0 align-middle">
+                    <thead><tr><th class="ps-4">Device time</th><th>Device</th><th>User ID</th><th>Punch</th><th>Verified by</th><th>Photo</th><th>Received</th></tr></thead>
+                    <tbody>
+                    @foreach (var r in Model.Items)
+                    {
+                        var p = r.Punch;
+                        <tr>
+                            <td class="ps-4 text-nowrap">@p.PunchTimeLocal.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td><a href="/devices/@p.DeviceId">@r.DeviceName</a>
+                                @if (p.FromPendingDevice)
+                                {
+                                    <span class="badge bg-light-warning ms-1" title="The device was not approved yet when this punch arrived">unapproved device</span>
+                                }
+                            </td>
+                            <td><a href="?user=@Uri.EscapeDataString(p.UserPin)">@p.UserPin</a></td>
+                            <td>@ZkCodes.PunchState(p.PunchState)</td>
+                            <td>@ZkCodes.VerifyMode(p.VerifyMode)</td>
+                            <td>
+                                @if (r.PhotoId is { } photo)
+                                {
+                                    <a href="/devices/photos/@photo" target="_blank"><img src="/devices/photos/@photo" class="punch-photo" alt="Photo at punch" loading="lazy" /></a>
+                                }
+                            </td>
+                            <td class="small text-muted">@Display.Local(p.ReceivedUtc)</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <small class="text-muted">@Model.Total punch@(Model.Total == 1 ? "" : "es") · page @f.Page of @pages</small>
+        @if (pages > 1)
+        {
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item @(f.Page <= 1 ? "disabled" : "")"><a class="page-link" href="@PageUrl(f.Page - 1)">Previous</a></li>
+                <li class="page-item @(f.Page >= pages ? "disabled" : "")"><a class="page-link" href="@PageUrl(f.Page + 1)">Next</a></li>
+            </ul>
+        }
+    </div>
+</div>

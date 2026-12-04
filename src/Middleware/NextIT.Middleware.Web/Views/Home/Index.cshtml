@@ -10,25 +10,33 @@
         <a href="/monitoring/errors" class="btn btn-sm btn-danger">Review errors</a>
     </div>
 }
+@if (Model.DevicesPending > 0)
+{
+    <div class="alert alert-warning d-flex align-items-center">
+        <i class="feather icon-tablet me-2"></i>
+        <div class="flex-grow-1"><strong>@Model.DevicesPending</strong> device(s) waiting for approval.</div>
+        <a href="/devices?status=pending" class="btn btn-sm btn-warning">Review devices</a>
+    </div>
+}
 <div class="row">
     <div class="col-md-6 col-xl-3">
-        <div class="card"><div class="card-body">
-            <h6 class="mb-2 text-muted">Devices</h6><h3 class="mb-0">@Model.Devices</h3>
-        </div></div>
+        <a href="/devices" class="card text-reset"><div class="card-body">
+            <h6 class="mb-2 text-muted">Devices online</h6><h3 class="mb-0">@Model.DevicesOnline <small class="text-muted">of @Model.Devices</small></h3>
+        </div></a>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <a href="/devices?status=pending" class="card text-reset"><div class="card-body">
+            <h6 class="mb-2 text-muted">Waiting for approval</h6><h3 class="mb-0">@Model.DevicesPending</h3>
+        </div></a>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <a href="/devices/logs?from=@DateTime.Today.ToString("yyyy-MM-dd")" class="card text-reset"><div class="card-body">
+            <h6 class="mb-2 text-muted">Punches today</h6><h3 class="mb-0">@Model.PunchesToday</h3>
+        </div></a>
     </div>
     <div class="col-md-6 col-xl-3">
         <div class="card"><div class="card-body">
-            <h6 class="mb-2 text-muted">Events today</h6><h3 class="mb-0">@Model.EventsToday</h3>
-        </div></div>
-    </div>
-    <div class="col-md-6 col-xl-3">
-        <div class="card"><div class="card-body">
-            <h6 class="mb-2 text-muted">Logs waiting to process</h6><h3 class="mb-0">@Model.UnprocessedLogs</h3>
-        </div></div>
-    </div>
-    <div class="col-md-6 col-xl-3">
-        <div class="card"><div class="card-body">
-            <h6 class="mb-2 text-muted">Open alerts · outbox</h6><h3 class="mb-0">@Model.OpenAlerts <small class="text-muted">· @Model.PendingOutbox</small></h3>
+            <h6 class="mb-2 text-muted">Waiting to send to TMS</h6><h3 class="mb-0">@Model.PendingOutbox</h3>
         </div></div>
     </div>
 

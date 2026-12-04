@@ -1,0 +1,61 @@
+// Bell icon: polls /notifications/summary every 20 seconds and fills the dropdown and the menu badge.
+(function () {
+  const list = document.getElementById('ntf-list');
+  const count = document.getElementById('ntf-count');
+  const pending = document.getElementById('nav-pending-devices');
+  if (!list || !count) return;
+
+  const icon = { critical: 'icon-alert-octagon text-danger', warning: 'icon-alert-triangle text-warning', info: 'icon-info text-info' };
+
+  function ago(iso) {
+    const s = (Date.now() - Date.parse(iso)) / 1000;
+    if (s < 45) return 'just now';
+    if (s < 3600) return Math.floor(s / 60) + ' min ago';
+    if (s < 86400) return Math.floor(s / 3600) + ' h ago';
+    return Math.floor(s / 86400) + ' d ago';
+  }
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  }
+
+  function render(data) {
+    count.textContent = data.unread > 99 ? '99+' : String(data.unread);
+    count.classList.toggle('d-none', data.unread === 0);
+    if (pending) {
+      pending.textContent = String(data.pendingDevices);
+      pending.classList.toggle('d-none', data.pendingDevices === 0);
+    }
+    list.replaceChildren();
+    if (data.items.length === 0) {
+      list.appendChild(el('div', 'p-3 text-muted small', 'No notifications yet.'));
+      return;
+    }
+    for (const n of data.items) {
+      const a = el('a', 'ntf-item' + (n.read ? '' : ' ntf-unread') + (n.resolved ? ' ntf-resolved' : ''));
+      a.href = '/notifications/' + n.id + '/open';
+      a.appendChild(el('i', 'feather ' + (icon[n.severity] || icon.info)));
+      const body = el('div', 'flex-grow-1');
+      body.appendChild(el('div', 'ntf-title', n.title + (n.resolved ? ' (resolved)' : '')));
+      if (n.message) body.appendChild(el('div', 'ntf-msg', n.message));
+      body.appendChild(el('div', 'ntf-time', ago(n.created)));
+      a.appendChild(body);
+      list.appendChild(a);
+    }
+  }
+
+  async function refresh() {
+    try {
+      const r = await fetch('/notifications/summary', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      if (r.ok && (r.headers.get('content-type') || '').includes('application/json')) render(await r.json());
+    } catch {
+      // Offline or signed out: try again on the next tick.
+    }
+  }
+
+  refresh();
+  setInterval(refresh, 20000);
+})();

@@ -8,8 +8,8 @@ using Serilog.Debugging;
 namespace NextIT.Middleware.Infrastructure.Logging;
 
 /// <summary>
-/// Writes queued log entries to mw.sys_logs / mw.sys_errorLogs in batches every 2 seconds.
-/// The Worker also removes old entries once a day (sys_logs after 90 days, resolved errors after 365 days).
+/// Writes queued log entries to mw.SYS_Logs / mw.SYS_ErrorLogs in batches every 2 seconds.
+/// The Worker also removes old entries once a day (SYS_Logs after 90 days, resolved errors after 365 days).
 /// </summary>
 public sealed class DbLogWriter(DbLogSink sink, IDatabaseSettingsStore store, DatabaseSetupService setup) : BackgroundService
 {

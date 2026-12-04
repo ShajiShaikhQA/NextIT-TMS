@@ -1,6 +1,6 @@
 namespace NextIT.Middleware.Core.Entities;
 
-/// <summary>Application log entry (Information / Warning) from Web, Gateway or Worker. Table mw.sys_logs.</summary>
+/// <summary>Application log entry (Information / Warning) from Web, Gateway or Worker. Table mw.SYS_Logs.</summary>
 public class SysLog
 {
     public long Id { get; set; }
@@ -16,7 +16,7 @@ public class SysLog
     public string? Properties { get; set; }
 }
 
-/// <summary>Error / Fatal log entry with exception details; admins review and resolve them. Table mw.sys_errorLogs.</summary>
+/// <summary>Error / Fatal log entry with exception details; admins review and resolve them. Table mw.SYS_ErrorLogs.</summary>
 public class SysErrorLog
 {
     public long Id { get; set; }

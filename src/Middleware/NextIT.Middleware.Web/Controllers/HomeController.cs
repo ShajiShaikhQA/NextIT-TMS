@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NextIT.Middleware.Core.Configuration;
+using NextIT.Middleware.Core.Entities;
 using NextIT.Middleware.Infrastructure.Persistence;
 using NextIT.Middleware.Web.Models;
 
@@ -13,7 +14,7 @@ public sealed class HomeController(MiddlewareDbContext db, IDatabaseSettingsStor
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         var s = store.Load();
-        var since = DateTime.UtcNow.Date;
+        var since = DateTime.Today.ToUniversalTime();
         var heartbeats = await db.ServiceHeartbeats.AsNoTracking().OrderBy(x => x.ServiceName).ToListAsync(ct);
 
         var vm = new DashboardViewModel
@@ -21,10 +22,10 @@ public sealed class HomeController(MiddlewareDbContext db, IDatabaseSettingsStor
             Server = s?.Server ?? "(from configuration)",
             Database = s?.Database ?? "",
             Authentication = s?.Authentication.ToString() ?? "",
-            Devices = await db.Devices.CountAsync(ct),
-            UnprocessedLogs = await db.RawDeviceLogs.CountAsync(x => x.ProcessedUtc == null, ct),
-            EventsToday = await db.NormalizedEvents.CountAsync(x => x.ReceivedUtc >= since, ct),
-            OpenAlerts = await db.Alerts.CountAsync(x => x.AcknowledgedUtc == null, ct),
+            Devices = await db.Devices.CountAsync(d => d.Status != DeviceStatus.Blocked, ct),
+            DevicesOnline = await db.Devices.CountAsync(d => d.Status != DeviceStatus.Blocked && d.Connection == ConnectionState.Online, ct),
+            DevicesPending = await db.Devices.CountAsync(d => d.Status == DeviceStatus.Pending, ct),
+            PunchesToday = await db.DevicePunches.CountAsync(x => x.PunchUtc >= since, ct),
             PendingOutbox = await db.OutboxEvents.CountAsync(x => x.DeliveredUtc == null, ct),
             OpenErrors = await db.SysErrorLogs.CountAsync(x => !x.IsResolved, ct),
             GatewayUrl = config["Middleware:GatewayUrl"] ?? "",

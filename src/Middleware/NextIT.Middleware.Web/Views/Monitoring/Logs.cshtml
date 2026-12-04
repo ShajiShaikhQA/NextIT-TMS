@@ -7,7 +7,7 @@
 <div class="card">
     <div class="card-header">
         <h5 class="mb-0">Information and warnings</h5>
-        <small class="text-muted">Table mw.sys_logs (kept 90 days) · also written to logs\&lt;Service&gt;\info-YYYYMMDD.log · errors are under <a href="/monitoring/errors">Error logs</a></small>
+        <small class="text-muted">Table mw.SYS_Logs (kept 90 days) · also written to logs\&lt;Service&gt;\info-YYYYMMDD.log · errors are under <a href="/monitoring/errors">Error logs</a></small>
     </div>
     <div class="card-body border-bottom">
         <form method="get" class="row g-2 align-items-end">
@@ -15,8 +15,8 @@
                 <label class="form-label small">Level</label>
                 <select name="level" class="form-select form-select-sm">
                     <option value="">All</option>
-                    <option value="Information" selected="@(f.Level == "Information")">Information</option>
-                    <option value="Warning" selected="@(f.Level == "Warning")">Warning</option>
+                    @Display.Option("Information", "Information", f.Level == "Information")
+                    @Display.Option("Warning", "Warning", f.Level == "Warning")
                 </select>
             </div>
             <div class="col-6 col-md-2">
@@ -25,7 +25,7 @@
                     <option value="">All</option>
                     @foreach (var s in Model.Services)
                     {
-                        <option value="@s" selected="@(f.Service == s)">@s</option>
+                        @Display.Option(s, s, f.Service == s)
                     }
                 </select>
             </div>

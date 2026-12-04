@@ -28,5 +28,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\NextIT.Middleware.Core\NextIT.Middleware.Core.csproj" />
+    <ProjectReference Include="..\Adapters\NextIT.Adapters.ZKTeco\NextIT.Adapters.ZKTeco.csproj" />
   </ItemGroup>
 </Project>

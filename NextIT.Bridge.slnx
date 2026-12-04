@@ -21,6 +21,7 @@
   </Folder>
   <Folder Name="/Middleware/Adapters/">
     <Project Path="src/Middleware/Adapters/NextIT.Adapters.Abstractions/NextIT.Adapters.Abstractions.csproj" />
+    <Project Path="src/Middleware/Adapters/NextIT.Adapters.ZKTeco/NextIT.Adapters.ZKTeco.csproj" />
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="tests/NextIT.Middleware.UnitTests/NextIT.Middleware.UnitTests.csproj" />

@@ -3,7 +3,11 @@ using NextIT.Middleware.Core.Entities;
 
 namespace NextIT.Middleware.Infrastructure.Persistence;
 
-/// <summary>The middleware database (NextIT_Middleware).</summary>
+/// <summary>
+/// The NextIT Bridge database (NextIT_Middleware), schema "mw".
+/// Tables are named PREFIX_Name by module: DEV_ devices, EVT_ device events, CMD_ commands,
+/// NTF_ notifications, SYS_ system. Simulator tables (SIM_) follow in v0.4.0.
+/// </summary>
 public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) : DbContext(options)
 {
     public DbSet<Device> Devices => Set<Device>();
@@ -13,7 +17,11 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
     public DbSet<DeviceCommand> DeviceCommands => Set<DeviceCommand>();
     public DbSet<OutboxEvent> OutboxEvents => Set<OutboxEvent>();
     public DbSet<DeadLetter> DeadLetters => Set<DeadLetter>();
-    public DbSet<Alert> Alerts => Set<Alert>();
+    public DbSet<DeviceStatusChange> DeviceStatusChanges => Set<DeviceStatusChange>();
+    public DbSet<DevicePunch> DevicePunches => Set<DevicePunch>();
+    public DbSet<DevicePhoto> DevicePhotos => Set<DevicePhoto>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<NotificationRead> NotificationReads => Set<NotificationRead>();
     public DbSet<AppUser> AppUsers => Set<AppUser>();
     public DbSet<AuditEntry> AuditLog => Set<AuditEntry>();
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
@@ -25,8 +33,13 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
     {
         b.HasDefaultSchema("mw");
 
+        // ---------- DEV_ devices ----------
         b.Entity<Device>(e =>
         {
+            e.ToTable("DEV_Devices");
+            e.Property(x => x.PushVersion).HasMaxLength(20);
+            e.Property(x => x.ApprovedBy).HasMaxLength(64);
+            e.HasIndex(x => x.Status);
             e.Property(x => x.SerialNumber).HasMaxLength(64).IsRequired();
             e.HasIndex(x => x.SerialNumber).IsUnique();
             e.Property(x => x.Name).HasMaxLength(100);
@@ -41,16 +54,51 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
             e.Property(x => x.CommKeyProtected).HasMaxLength(512);
         });
 
+        b.Entity<DeviceStatusChange>(e =>
+        {
+            e.ToTable("DEV_StatusHistory");
+            e.HasIndex(x => new { x.DeviceId, x.ChangedUtc });
+            e.HasOne(x => x.Device).WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // ---------- EVT_ device events ----------
         b.Entity<RawDeviceLog>(e =>
         {
+            e.ToTable("EVT_RawLogs");
             e.Property(x => x.Kind).HasMaxLength(30);
             e.HasIndex(x => new { x.ProcessedUtc, x.Id });
             e.HasIndex(x => new { x.DeviceId, x.ReceivedUtc });
             e.HasOne(x => x.Device).WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Restrict);
         });
 
+        b.Entity<DevicePunch>(e =>
+        {
+            e.ToTable("EVT_Punches");
+            e.Property(x => x.UserPin).HasMaxLength(32);
+            e.Property(x => x.WorkCode).HasMaxLength(32);
+            e.Property(x => x.PunchTimeLocal).HasColumnType("datetime2(0)");
+            e.Property(x => x.PunchUtc).HasColumnType("datetime2(0)");
+            // A device that resends the same line (lost "OK") does not create a second row.
+            e.HasIndex(x => new { x.DeviceId, x.UserPin, x.PunchTimeLocal, x.PunchState, x.VerifyMode }).IsUnique();
+            e.HasIndex(x => x.PunchUtc);
+            e.HasIndex(x => new { x.UserPin, x.PunchUtc });
+            e.HasOne(x => x.Device).WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<DevicePhoto>(e =>
+        {
+            e.ToTable("EVT_Photos");
+            e.Property(x => x.FileName).HasMaxLength(200);
+            e.Property(x => x.RelativePath).HasMaxLength(400);
+            e.Property(x => x.UserPin).HasMaxLength(32);
+            e.Property(x => x.TakenLocal).HasColumnType("datetime2(0)");
+            e.HasIndex(x => new { x.DeviceId, x.UserPin, x.TakenLocal });
+            e.HasOne(x => x.Device).WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Restrict);
+        });
+
         b.Entity<NormalizedEvent>(e =>
         {
+            e.ToTable("EVT_AttendanceEvents");
             e.Property(x => x.DeviceSerial).HasMaxLength(64);
             e.Property(x => x.UserId).HasMaxLength(32);
             e.Property(x => x.EventType).HasMaxLength(20);
@@ -66,21 +114,48 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
 
         b.Entity<DeviceSyncCheckpoint>(e =>
         {
+            e.ToTable("EVT_SyncCheckpoints");
+            e.Property(x => x.Stamp).HasMaxLength(40);
             e.Property(x => x.Kind).HasMaxLength(30);
             e.HasIndex(x => new { x.DeviceId, x.Kind }).IsUnique();
             e.HasOne(x => x.Device).WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Cascade);
         });
 
+        // ---------- CMD_ commands ----------
         b.Entity<DeviceCommand>(e =>
         {
+            e.ToTable("CMD_Commands");
             e.Property(x => x.Command).HasMaxLength(2000);
             e.Property(x => x.CreatedBy).HasMaxLength(64);
             e.HasIndex(x => new { x.DeviceId, x.Status });
             e.HasOne(x => x.Device).WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Cascade);
         });
 
+        // ---------- NTF_ notifications ----------
+        b.Entity<Notification>(e =>
+        {
+            e.ToTable("NTF_Notifications");
+            e.Property(x => x.Type).HasMaxLength(40);
+            e.Property(x => x.Title).HasMaxLength(200);
+            e.Property(x => x.Message).HasMaxLength(1000);
+            e.Property(x => x.Link).HasMaxLength(300);
+            e.Property(x => x.Key).HasMaxLength(120);
+            e.HasIndex(x => x.CreatedUtc);
+            e.HasIndex(x => new { x.Key, x.ResolvedUtc });
+        });
+
+        b.Entity<NotificationRead>(e =>
+        {
+            e.ToTable("NTF_Reads");
+            e.HasKey(x => new { x.NotificationId, x.UserName });
+            e.Property(x => x.UserName).HasMaxLength(64);
+            e.HasOne<Notification>().WithMany().HasForeignKey(x => x.NotificationId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // ---------- SYS_ system ----------
         b.Entity<OutboxEvent>(e =>
         {
+            e.ToTable("SYS_Outbox");
             e.Property(x => x.Type).HasMaxLength(60);
             e.HasIndex(x => x.EventId).IsUnique();
             e.HasIndex(x => new { x.DeliveredUtc, x.NextAttemptUtc });
@@ -88,21 +163,14 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
 
         b.Entity<DeadLetter>(e =>
         {
+            e.ToTable("SYS_DeadLetters");
             e.Property(x => x.Type).HasMaxLength(60);
             e.HasIndex(x => x.EventId);
         });
 
-        b.Entity<Alert>(e =>
-        {
-            e.Property(x => x.Code).HasMaxLength(40);
-            e.Property(x => x.Message).HasMaxLength(500);
-            e.Property(x => x.AcknowledgedBy).HasMaxLength(64);
-            e.HasIndex(x => new { x.AcknowledgedUtc, x.RaisedUtc });
-            e.HasOne(x => x.Device).WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.SetNull);
-        });
-
         b.Entity<AppUser>(e =>
         {
+            e.ToTable("SYS_AppUsers");
             e.Property(x => x.UserName).HasMaxLength(64).IsRequired();
             e.HasIndex(x => x.UserName).IsUnique();
             e.Property(x => x.DisplayName).HasMaxLength(100);
@@ -111,7 +179,7 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
 
         b.Entity<AuditEntry>(e =>
         {
-            e.ToTable("AuditLog");
+            e.ToTable("SYS_AuditLog");
             e.Property(x => x.UserName).HasMaxLength(64);
             e.Property(x => x.Action).HasMaxLength(100);
             e.Property(x => x.Target).HasMaxLength(200);
@@ -121,6 +189,7 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
 
         b.Entity<AppSetting>(e =>
         {
+            e.ToTable("SYS_Settings");
             e.HasKey(x => x.Key);
             e.Property(x => x.Key).HasMaxLength(120);
             e.Property(x => x.UpdatedBy).HasMaxLength(64);
@@ -128,6 +197,7 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
 
         b.Entity<ServiceHeartbeat>(e =>
         {
+            e.ToTable("SYS_Heartbeats");
             e.HasKey(x => x.ServiceKey);
             e.Property(x => x.ServiceKey).HasMaxLength(120);
             e.Property(x => x.ServiceName).HasMaxLength(40);
@@ -137,7 +207,7 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
 
         b.Entity<SysLog>(e =>
         {
-            e.ToTable("sys_logs");
+            e.ToTable("SYS_Logs");
             e.Property(x => x.Level).HasMaxLength(12);
             e.Property(x => x.Service).HasMaxLength(40);
             e.Property(x => x.MachineName).HasMaxLength(80);
@@ -150,7 +220,7 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
 
         b.Entity<SysErrorLog>(e =>
         {
-            e.ToTable("sys_errorLogs");
+            e.ToTable("SYS_ErrorLogs");
             e.Property(x => x.Level).HasMaxLength(12);
             e.Property(x => x.Service).HasMaxLength(40);
             e.Property(x => x.MachineName).HasMaxLength(80);

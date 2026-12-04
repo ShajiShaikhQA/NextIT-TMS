@@ -5,7 +5,25 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
-### NextIT Bridge (middleware)
+## [middleware-v0.3.0] - 2026-12-05
+
+### NextIT Bridge (middleware) – Devices
+- Added
+  - **ZKTeco Push (ADMS) in the Gateway** (port 8081): handshake `GET /iclock/cdata`, uploads `POST /iclock/cdata` (ATTLOG, OPERLOG and other tables), photos `POST /iclock/fdata`, heartbeat with commands `GET /iclock/getrequest`, command results `POST /iclock/devicecmd`. Works with the simulator's HTTP mode and real ZKTeco push terminals.
+  - **Automatic registration**: an unknown device is added as *Waiting for approval* and Admins are notified. Its data is kept. **Approve / Block / Unblock** on the device page; blocked devices get HTTP 403.
+  - **Devices** page (status tabs, search, online/offline, punches today) and **device details** (name, location, time zone, attendance or access, simulator flag, history, recent punches, last uploads).
+  - **Commands** to devices: INFO (model and firmware), CHECK, REBOOT; status Pending → Sent → Succeeded / Failed; no answer in 10 minutes = Failed. Approving a device asks it for INFO.
+  - **Device logs** page: every punch as the device sent it, with device / user / date filters and punch photos. Repeated uploads of the same punch are stored once. Times are converted to UTC with the device's time zone.
+  - **Online / offline**: a device silent for 90 seconds (setting `Devices.OfflineAfterSeconds`) is marked offline by the Worker and Admins are notified; the notification resolves itself when it reconnects.
+  - **Notifications**: bell icon with unread count (refreshes every 20 seconds), Notifications page, mark read / all read.
+  - Dashboard: devices online, waiting for approval, punches today.
+  - New adapter project `NextIT.Adapters.ZKTeco` with the push message formats, plus unit tests.
+- Changed
+  - **Tables renamed by module**: `DEV_Devices`, `DEV_StatusHistory`, `EVT_RawLogs`, `EVT_Punches`, `EVT_Photos`, `EVT_AttendanceEvents`, `EVT_SyncCheckpoints`, `CMD_Commands`, `NTF_Notifications`, `NTF_Reads`, `SYS_AppUsers`, `SYS_AuditLog`, `SYS_Settings`, `SYS_Heartbeats`, `SYS_Outbox`, `SYS_DeadLetters`, `SYS_Logs`, `SYS_ErrorLogs`. The old Alerts table is replaced by notifications.
+  - Punch photos are saved in `C:\ProgramData\NextIT\Middleware\photos\<serial>\<yyyy-MM>\`.
+  - Option lists in filters now keep the chosen value correctly.
+
+### NextIT Bridge (middleware) – naming
 - Changed
   - Product name is now **NextIT Bridge**: admin UI title and menu, sign-in page, Windows service names (*NextIT Bridge Gateway*, *NextIT Bridge Worker*), solution `NextIT.Bridge.slnx` and launch profiles. Project, namespace, database and settings-folder names are unchanged.
 

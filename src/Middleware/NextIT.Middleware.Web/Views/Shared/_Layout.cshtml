@@ -27,9 +27,9 @@
                     <li class="pc-item @Active("/")"><a href="/" class="pc-link"><span class="pc-micon"><i class="feather icon-home"></i></span><span class="pc-mtext">Dashboard</span></a></li>
 
                     <li class="pc-item pc-caption"><label>Devices</label></li>
-                    <li class="pc-item disabled-item" title="middleware-v0.3.0"><span class="pc-link"><span class="pc-micon"><i class="feather icon-tablet"></i></span><span class="pc-mtext">Devices</span><span class="badge bg-light-secondary ms-auto">soon</span></span></li>
-                    <li class="pc-item disabled-item" title="middleware-v0.3.0"><span class="pc-link"><span class="pc-micon"><i class="feather icon-list"></i></span><span class="pc-mtext">Device logs</span><span class="badge bg-light-secondary ms-auto">soon</span></span></li>
-                    <li class="pc-item disabled-item" title="middleware-v0.4.0"><span class="pc-link"><span class="pc-micon"><i class="feather icon-send"></i></span><span class="pc-mtext">Commands</span><span class="badge bg-light-secondary ms-auto">soon</span></span></li>
+                    <li class="pc-item @(path.StartsWith("/devices", StringComparison.OrdinalIgnoreCase) && !path.StartsWith("/devices/logs", StringComparison.OrdinalIgnoreCase) ? "active" : "")"><a href="/devices" class="pc-link"><span class="pc-micon"><i class="feather icon-tablet"></i></span><span class="pc-mtext">Devices</span><span class="badge bg-warning ms-auto d-none" id="nav-pending-devices" title="Waiting for approval"></span></a></li>
+                    <li class="pc-item @Active("/devices/logs")"><a href="/devices/logs" class="pc-link"><span class="pc-micon"><i class="feather icon-list"></i></span><span class="pc-mtext">Device logs</span></a></li>
+                    <li class="pc-item @Active("/notifications")"><a href="/notifications" class="pc-link"><span class="pc-micon"><i class="feather icon-bell"></i></span><span class="pc-mtext">Notifications</span></a></li>
 
                     @if (isAdmin)
                     {
@@ -56,6 +56,23 @@
             </div>
             <div class="ms-auto">
                 <ul class="list-unstyled">
+                    <li class="dropdown pc-h-item" id="ntf-bell">
+                        <a class="pc-head-link dropdown-toggle arrow-none me-0 position-relative" data-bs-toggle="dropdown" href="#" role="button" aria-expanded="false" aria-label="Notifications">
+                            <i class="feather icon-bell"></i>
+                            <span class="badge bg-danger ntf-count d-none" id="ntf-count"></span>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end pc-h-dropdown p-0 ntf-menu">
+                            <div class="d-flex align-items-center px-3 py-2 border-bottom">
+                                <h6 class="mb-0 flex-grow-1">Notifications</h6>
+                                <form method="post" asp-antiforgery="true" action="/notifications/read-all">
+                                    <input type="hidden" name="returnUrl" value="@path" />
+                                    <button type="submit" class="btn btn-link btn-sm p-0">Mark all read</button>
+                                </form>
+                            </div>
+                            <div id="ntf-list" class="ntf-list"><div class="p-3 text-muted small">Loading…</div></div>
+                            <a href="/notifications" class="d-block text-center py-2 border-top small">See all notifications</a>
+                        </div>
+                    </li>
                     <li class="dropdown pc-h-item header-user-profile">
                         <a class="pc-head-link dropdown-toggle arrow-none me-0" data-bs-toggle="dropdown" href="#" role="button" aria-expanded="false">
                             <span class="nextit-avatar">@(displayName.Length > 0 ? displayName[..1].ToUpper() : "?")</span>
@@ -110,6 +127,7 @@
     </footer>
 
     <partial name="_Scripts" />
+    <script src="~/js/notifications.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

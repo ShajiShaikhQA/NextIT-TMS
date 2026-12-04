@@ -58,7 +58,7 @@ app.UseMiddleware<SetupGateMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// Adds the signed-in user to every log entry (files, sys_logs, sys_errorLogs).
+// Adds the signed-in user to every log entry (files, SYS_Logs, SYS_ErrorLogs).
 app.Use(async (ctx, next) =>
 {
     using (Serilog.Context.LogContext.PushProperty("UserName", ctx.User.Identity?.IsAuthenticated == true ? ctx.User.Identity.Name : null))

@@ -1,3 +1,4 @@
+using NextIT.Middleware.Gateway.Endpoints;
 using NextIT.Middleware.Infrastructure;
 using NextIT.Middleware.Infrastructure.Setup;
 
@@ -8,8 +9,9 @@ builder.Host.UseWindowsService(o => o.ServiceName = "NextIT Bridge Gateway");
 
 builder.Services.AddMiddlewareLogging(builder.Configuration, ServiceName);
 builder.Services.AddMiddlewareInfrastructure(ServiceName);
+builder.Services.AddSingleton<GatewayReadiness>();
 
-// Browsers (the simulator) call the device endpoints from another origin.
+// The simulator runs in a browser on another origin, so device endpoints allow cross-origin calls.
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
 
 var app = builder.Build();
@@ -24,6 +26,6 @@ app.MapGet("/health", async (SetupState state, DatabaseSetupService setup, Cance
     return Results.Json(new { service = ServiceName, status = db ? "Healthy" : "Degraded", setup = stage.ToString(), database = db });
 });
 
-// Device adapters (ZKTeco Push /iclock/*, Hikvision event push, …) are added from middleware-v0.2.0.
+app.MapZkPush();
 
 app.Run();

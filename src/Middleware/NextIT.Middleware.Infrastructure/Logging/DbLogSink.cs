@@ -7,7 +7,7 @@ using Serilog.Events;
 namespace NextIT.Middleware.Infrastructure.Logging;
 
 /// <summary>
-/// Serilog sink that queues log events for the database (mw.sys_logs and mw.sys_errorLogs).
+/// Serilog sink that queues log events for the database (mw.SYS_Logs and mw.SYS_ErrorLogs).
 /// It never blocks or throws: <see cref="DbLogWriter"/> drains the queue in the background, and
 /// when the database is not ready yet (first run, server down) entries stay only in the log files.
 /// </summary>

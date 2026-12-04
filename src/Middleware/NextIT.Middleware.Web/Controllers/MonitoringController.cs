@@ -7,7 +7,7 @@ using NextIT.Middleware.Web.Models;
 
 namespace NextIT.Middleware.Web.Controllers;
 
-/// <summary>Admin pages for mw.sys_errorLogs (review / resolve) and mw.sys_logs (read only).</summary>
+/// <summary>Admin pages for mw.SYS_ErrorLogs (review / resolve) and mw.SYS_Logs (read only).</summary>
 [Authorize(Policy = "Admin")]
 [Route("monitoring")]
 public sealed class MonitoringController(MiddlewareDbContext db, AuditService audit) : Controller
@@ -57,7 +57,7 @@ public sealed class MonitoringController(MiddlewareDbContext db, AuditService au
         e.ResolvedBy = User.Identity!.Name;
         e.ResolutionNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim()[..Math.Min(note.Trim().Length, 1000)];
         await db.SaveChangesAsync(ct);
-        await audit.WriteAsync(User.Identity!.Name!, "Error resolved", $"sys_errorLogs #{id}", e.ResolutionNote, HttpContext.Connection.RemoteIpAddress?.ToString(), ct);
+        await audit.WriteAsync(User.Identity!.Name!, "Error resolved", $"SYS_ErrorLogs #{id}", e.ResolutionNote, HttpContext.Connection.RemoteIpAddress?.ToString(), ct);
         TempData["Info"] = $"Error #{id} marked as resolved.";
         return RedirectToAction(nameof(Errors));
     }
@@ -71,7 +71,7 @@ public sealed class MonitoringController(MiddlewareDbContext db, AuditService au
         e.ResolvedUtc = null;
         e.ResolvedBy = null;
         await db.SaveChangesAsync(ct);
-        await audit.WriteAsync(User.Identity!.Name!, "Error reopened", $"sys_errorLogs #{id}", ip: HttpContext.Connection.RemoteIpAddress?.ToString(), ct: ct);
+        await audit.WriteAsync(User.Identity!.Name!, "Error reopened", $"SYS_ErrorLogs #{id}", ip: HttpContext.Connection.RemoteIpAddress?.ToString(), ct: ct);
         return RedirectToAction(nameof(Error), new { id });
     }
 
@@ -92,7 +92,7 @@ public sealed class MonitoringController(MiddlewareDbContext db, AuditService au
             .SetProperty(x => x.IsResolved, true)
             .SetProperty(x => x.ResolvedUtc, now)
             .SetProperty(x => x.ResolvedBy, user), ct);
-        await audit.WriteAsync(user!, "Errors resolved (bulk)", "sys_errorLogs", $"{count} entries", HttpContext.Connection.RemoteIpAddress?.ToString(), ct);
+        await audit.WriteAsync(user!, "Errors resolved (bulk)", "SYS_ErrorLogs", $"{count} entries", HttpContext.Connection.RemoteIpAddress?.ToString(), ct);
         TempData["Info"] = $"{count} error(s) marked as resolved.";
         return RedirectToAction(nameof(Errors), new { f.Service, f.From, f.To, f.Q });
     }

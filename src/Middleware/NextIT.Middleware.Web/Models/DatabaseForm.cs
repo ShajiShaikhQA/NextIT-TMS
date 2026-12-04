@@ -115,9 +115,9 @@ public sealed class DashboardViewModel
     public string Database { get; set; } = "";
     public string Authentication { get; set; } = "";
     public int Devices { get; set; }
-    public int UnprocessedLogs { get; set; }
-    public int EventsToday { get; set; }
-    public int OpenAlerts { get; set; }
+    public int DevicesOnline { get; set; }
+    public int DevicesPending { get; set; }
+    public int PunchesToday { get; set; }
     public int PendingOutbox { get; set; }
     public int OpenErrors { get; set; }
     public List<ServiceStatus> Services { get; set; } = [];

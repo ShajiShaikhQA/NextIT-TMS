@@ -21,11 +21,14 @@ public static class MiddlewarePaths
     public static string DatabaseSettingsFile => Path.Combine(Home, "database.json");
     public static string KeysFolder => Path.Combine(Home, "keys");
     public static string LogsFolder => Path.Combine(Home, "logs");
+    /// <summary>Punch photos sent by devices: photos\&lt;serial&gt;\&lt;yyyy-MM&gt;\file.jpg.</summary>
+    public static string PhotosFolder => Path.Combine(Home, "photos");
 
     public static void EnsureCreated()
     {
         Directory.CreateDirectory(Home);
         Directory.CreateDirectory(KeysFolder);
         Directory.CreateDirectory(LogsFolder);
+        Directory.CreateDirectory(PhotosFolder);
     }
 }

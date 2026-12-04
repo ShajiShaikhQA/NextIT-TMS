@@ -1,0 +1,217 @@
+@model DeviceDetailViewModel
+@using NextIT.Middleware.Core.Entities
+@using NextIT.Middleware.Core.Devices
+@using NextIT.Middleware.Infrastructure.Devices
+@{
+    var d = Model.Device;
+    ViewData["Title"] = d.Name;
+    var isAdmin = User.IsInRole("Admin");
+    var zones = DeviceTime.Common.Contains(Model.Form.TimeZone) ? DeviceTime.Common : DeviceTime.Common.Append(Model.Form.TimeZone).ToArray();
+}
+<div class="mb-3 d-flex flex-wrap gap-2 align-items-center">
+    <a href="/devices" class="btn btn-sm btn-light"><i class="feather icon-arrow-left"></i> All devices</a>
+    <span class="badge @Display.StatusBadge(d.Status) fs-6">@(d.Status == DeviceStatus.Pending ? "Waiting for approval" : d.Status.ToString())</span>
+    <span class="ms-1"><span class="svc-dot @(d.Connection == ConnectionState.Online ? "on" : d.Connection == ConnectionState.NeverConnected ? "never" : "")"></span>@Display.ConnectionText(d.Connection) · last contact @Display.Ago(d.LastSeenUtc)</span>
+    @if (isAdmin)
+    {
+        <div class="ms-auto d-flex gap-2">
+            @if (d.Status != DeviceStatus.Approved)
+            {
+                <form method="post" asp-antiforgery="true" action="/devices/@d.Id/approve"><button class="btn btn-sm btn-success"><i class="feather icon-check"></i> Approve</button></form>
+            }
+            @if (d.Status != DeviceStatus.Blocked)
+            {
+                <form method="post" asp-antiforgery="true" action="/devices/@d.Id/block" onsubmit="return confirm('Block this device? Bridge will refuse its requests.');"><button class="btn btn-sm btn-outline-danger"><i class="feather icon-slash"></i> Block</button></form>
+            }
+            else
+            {
+                <form method="post" asp-antiforgery="true" action="/devices/@d.Id/unblock"><button class="btn btn-sm btn-outline-secondary"><i class="feather icon-rotate-ccw"></i> Unblock</button></form>
+            }
+        </div>
+    }
+</div>
+
+@if (d.Status == DeviceStatus.Pending)
+{
+    <div class="alert alert-warning">This device is waiting for approval. Its punches are stored but marked as coming from an unapproved device. Check the details, then approve it.</div>
+}
+else if (d.Status == DeviceStatus.Blocked)
+{
+    <div class="alert alert-danger">This device is blocked. Bridge answers its requests with "blocked" and stores nothing.</div>
+}
+
+<div class="row">
+    <div class="col-xl-5">
+        <div class="card">
+            <div class="card-header"><h5 class="mb-0">Details</h5></div>
+            <div class="card-body">
+                <form method="post" asp-antiforgery="true" action="/devices/@d.Id">
+                    <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+                    <fieldset disabled="@(!isAdmin)">
+                    <div class="mb-2">
+                        <label class="form-label small" for="Form_Name">Name</label>
+                        <input asp-for="Form.Name" class="form-control form-control-sm" />
+                        <span asp-validation-for="Form.Name" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small" for="Form_Location">Location</label>
+                        <input asp-for="Form.Location" class="form-control form-control-sm" placeholder="e.g. Head office, main entrance" />
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-7">
+                            <label class="form-label small" for="Form_TimeZone">Time zone of the device clock</label>
+                            <select asp-for="Form.TimeZone" class="form-select form-select-sm">
+                                @foreach (var z in zones)
+                                {
+                                    <option value="@z">@z</option>
+                                }
+                            </select>
+                            <span asp-validation-for="Form.TimeZone" class="text-danger small"></span>
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label small" for="Form_DeviceType">Used for</label>
+                            <select asp-for="Form.DeviceType" class="form-select form-select-sm">
+                                <option value="Attendance">Attendance</option>
+                                <option value="Access">Access control</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input asp-for="Form.IsSimulated" class="form-check-input" />
+                        <label class="form-check-label small" for="Form_IsSimulated">This is a NextIT simulator device</label>
+                    </div>
+                    </fieldset>
+                    @if (isAdmin)
+                    {
+                        <button class="btn btn-sm btn-primary"><i class="feather icon-save"></i> Save</button>
+                    }
+                </form>
+                <hr />
+                <dl class="row small mb-0">
+                    <dt class="col-5">Serial number</dt><dd class="col-7">@d.SerialNumber</dd>
+                    <dt class="col-5">Vendor / model</dt><dd class="col-7">@d.Vendor @(d.Model ?? "")</dd>
+                    <dt class="col-5">Firmware</dt><dd class="col-7">@(d.Firmware ?? "–")</dd>
+                    <dt class="col-5">Connection mode</dt><dd class="col-7">@d.Protocol @(d.PushVersion is null ? "" : $"(push {d.PushVersion})")</dd>
+                    <dt class="col-5">IP address</dt><dd class="col-7">@(d.IpAddress ?? "–")</dd>
+                    <dt class="col-5">First contact</dt><dd class="col-7">@Display.Local(d.CreatedUtc)</dd>
+                    <dt class="col-5">Last handshake</dt><dd class="col-7">@Display.Local(d.LastHandshakeUtc)</dd>
+                    <dt class="col-5">Approved</dt><dd class="col-7">@(d.ApprovedUtc is null ? "–" : $"{Display.Local(d.ApprovedUtc, "yyyy-MM-dd HH:mm")} by {d.ApprovedBy}")</dd>
+                    <dt class="col-5">Offline after</dt><dd class="col-7">@Model.OfflineAfterSeconds seconds without contact</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header d-flex align-items-center"><h5 class="mb-0 flex-grow-1">Commands</h5></div>
+            <div class="card-body">
+                @if (isAdmin)
+                {
+                    <form method="post" asp-antiforgery="true" action="/devices/@d.Id/commands" class="d-flex gap-2 mb-3">
+                        <select name="command" class="form-select form-select-sm">
+                            @foreach (var c in NextIT.Adapters.ZKTeco.ZkPushProtocol.AdminCommands)
+                            {
+                                <option value="@c.Key">@c.Key – @c.Value</option>
+                            }
+                        </select>
+                        <button class="btn btn-sm btn-light-primary text-nowrap"><i class="feather icon-send"></i> Send</button>
+                    </form>
+                }
+                @if (Model.Commands.Count == 0)
+                {
+                    <p class="text-muted small mb-0">No commands yet.</p>
+                }
+                else
+                {
+                    <table class="table table-sm mb-0 small">
+                        <thead><tr><th>Command</th><th>Status</th><th>Queued</th><th>Result</th></tr></thead>
+                        <tbody>
+                        @foreach (var c in Model.Commands)
+                        {
+                            <tr>
+                                <td>@c.Command</td>
+                                <td><span class="badge @Display.CommandBadge(c.Status)">@c.Status</span></td>
+                                <td class="text-nowrap">@Display.Local(c.CreatedUtc, "MM-dd HH:mm") <span class="text-muted">@c.CreatedBy</span></td>
+                                <td class="text-break">@(c.Result ?? "")</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-7">
+        <div class="card">
+            <div class="card-header d-flex align-items-center">
+                <h5 class="mb-0 flex-grow-1">Recent punches</h5>
+                <a href="/devices/logs?device=@d.Id" class="btn btn-sm btn-light-primary">All @Model.TotalPunches punches · @Model.TotalPhotos photos</a>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.RecentPunches.Count == 0)
+                {
+                    <p class="text-muted small p-3 mb-0">No punches received yet.</p>
+                }
+                else
+                {
+                    <table class="table table-sm table-hover mb-0 small">
+                        <thead><tr><th class="ps-3">Device time</th><th>User ID</th><th>Punch</th><th>Verified by</th><th>Received</th></tr></thead>
+                        <tbody>
+                        @foreach (var p in Model.RecentPunches)
+                        {
+                            <tr>
+                                <td class="ps-3 text-nowrap">@p.PunchTimeLocal.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                                <td>@p.UserPin</td>
+                                <td>@ZkCodes.PunchState(p.PunchState)</td>
+                                <td>@ZkCodes.VerifyMode(p.VerifyMode)</td>
+                                <td class="text-muted">@Display.Ago(p.ReceivedUtc)</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header"><h6 class="mb-0">Online / offline history</h6></div>
+                    <div class="card-body p-0">
+                        <table class="table table-sm mb-0 small">
+                            <tbody>
+                            @foreach (var h in Model.History)
+                            {
+                                <tr><td class="ps-3"><span class="svc-dot @(h.State == ConnectionState.Online ? "on" : "")"></span>@h.State</td><td class="text-muted">@Display.Local(h.ChangedUtc, "yyyy-MM-dd HH:mm:ss")</td></tr>
+                            }
+                            @if (Model.History.Count == 0)
+                            {
+                                <tr><td class="ps-3 text-muted">No changes yet.</td></tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header"><h6 class="mb-0">Last uploads (stored unchanged)</h6></div>
+                    <div class="card-body p-0">
+                        <table class="table table-sm mb-0 small">
+                            <tbody>
+                            @foreach (var r in Model.RawUploads)
+                            {
+                                <tr><td class="ps-3">#@r.Id</td><td>@r.Kind</td><td>@r.Length chars</td><td class="text-muted">@Display.Ago(r.ReceivedUtc)</td></tr>
+                            }
+                            @if (Model.RawUploads.Count == 0)
+                            {
+                                <tr><td class="ps-3 text-muted">Nothing uploaded yet.</td></tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
