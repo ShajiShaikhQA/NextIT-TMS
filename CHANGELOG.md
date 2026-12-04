@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+### NextIT Bridge (middleware)
+- Changed
+  - Product name is now **NextIT Bridge**: admin UI title and menu, sign-in page, Windows service names (*NextIT Bridge Gateway*, *NextIT Bridge Worker*), solution `NextIT.Bridge.slnx` and launch profiles. Project, namespace, database and settings-folder names are unchanged.
+
 ## [middleware-v0.2.0] - 2026-12-02
 
 ### Middleware

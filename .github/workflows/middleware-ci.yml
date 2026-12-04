@@ -1,9 +1,9 @@
-name: Middleware CI
+name: Bridge CI (middleware)
 
 on:
   push:
     branches: [ main, develop, 'feature/**' ]
-    paths: [ 'src/Middleware/**', 'tests/**', 'Directory.*.props', 'global.json', 'NextIT.Middleware.slnx', '.github/workflows/middleware-ci.yml' ]
+    paths: [ 'src/Middleware/**', 'tests/**', 'Directory.*.props', 'global.json', 'NextIT.Bridge.slnx', '.github/workflows/middleware-ci.yml' ]
   pull_request:
     branches: [ main, develop ]
   workflow_dispatch:

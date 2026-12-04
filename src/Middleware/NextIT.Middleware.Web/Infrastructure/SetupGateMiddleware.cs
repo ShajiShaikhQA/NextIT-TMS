@@ -36,7 +36,7 @@ public sealed class SetupGateMiddleware(RequestDelegate next)
         if (!IsLocal(ctx))
         {
             ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
-            await ctx.Response.WriteAsync("NextIT Middleware is not set up yet. Open it on the server itself (https://localhost) to run the Setup wizard.");
+            await ctx.Response.WriteAsync("NextIT Bridge is not set up yet. Open it on the server itself (https://localhost) to run the Setup wizard.");
             return;
         }
 

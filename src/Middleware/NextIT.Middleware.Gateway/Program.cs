@@ -4,7 +4,7 @@ using NextIT.Middleware.Infrastructure.Setup;
 const string ServiceName = "Gateway";
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Host.UseWindowsService(o => o.ServiceName = "NextIT Middleware Gateway");
+builder.Host.UseWindowsService(o => o.ServiceName = "NextIT Bridge Gateway");
 
 builder.Services.AddMiddlewareLogging(builder.Configuration, ServiceName);
 builder.Services.AddMiddlewareInfrastructure(ServiceName);
@@ -15,7 +15,7 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.AllowAnyOrigin().AllowAn
 var app = builder.Build();
 app.UseCors();
 
-app.MapGet("/", () => Results.Text("NextIT Middleware Gateway. Devices connect here (ZKTeco ADMS: /iclock/*)."));
+app.MapGet("/", () => Results.Text("NextIT Bridge – Gateway. Devices connect here (ZKTeco ADMS: /iclock/*)."));
 
 app.MapGet("/health", async (SetupState state, DatabaseSetupService setup, CancellationToken ct) =>
 {

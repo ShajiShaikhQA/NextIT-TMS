@@ -1,6 +1,6 @@
 [
   {
-    "Name": "Middleware (Web + Gateway + Worker)",
+    "Name": "Bridge (Web + Gateway + Worker)",
     "Projects": [
       { "Path": "src\\Middleware\\NextIT.Middleware.Web\\NextIT.Middleware.Web.csproj", "Action": "Start" },
       { "Path": "src\\Middleware\\NextIT.Middleware.Gateway\\NextIT.Middleware.Gateway.csproj", "Action": "Start" },
@@ -8,7 +8,7 @@
     ]
   },
   {
-    "Name": "Everything (Simulator + Middleware)",
+    "Name": "Everything (Simulator + Bridge)",
     "Projects": [
       { "Path": "src\\Simulator\\NextIT.Simulator.esproj", "Action": "Start" },
       { "Path": "src\\Middleware\\NextIT.Middleware.Web\\NextIT.Middleware.Web.csproj", "Action": "Start" },

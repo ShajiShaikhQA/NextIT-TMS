@@ -5,7 +5,7 @@
 | App | Technology | Phase 1 status |
 | --- | --- | --- |
 | Device Simulator | Angular 22 + Bootstrap 5 (Gradient Able theme) | 🟡 In progress — `simulator-v0.7.2` (device UI, Punch Terminal, Access Control) — next: Pull protocol (v0.8.0) |
-| Middleware | ASP.NET Core Web API + Worker Service + MVC admin | ⚪ Not started |
+| **NextIT Bridge** (middleware) | ASP.NET Core MVC admin + Gateway + Worker Service | 🟡 In progress (v0.2.0) |
 | TMS | ASP.NET Core MVC + Web API | ⚪ Not started |
 | Database | SQL Server | ⚪ Not started |
 
@@ -97,7 +97,7 @@ NextIT-TMS/
 │   ├── TMS/                # ASP.NET Core (separate solution, later)
 │   └── Shared/             # shared contracts (later)
 ├── tests/                  # NextIT.Middleware.UnitTests (xUnit)
-├── NextIT.Middleware.slnx  # Visual Studio solution: Simulator + Middleware
+├── NextIT.Bridge.slnx      # Visual Studio solution: Simulator + NextIT Bridge
 ├── tools/
 │   └── mock-adms/          # Node mock ADMS server for testing Push
 ├── scripts/                # run-simulator.ps1 (demo on any PC)
@@ -149,14 +149,17 @@ Open http://localhost:4200. See [`src/Simulator/README.md`](src/Simulator/README
 
 ---
 
-## Getting started (Middleware)
+## Getting started (NextIT Bridge)
+
+**NextIT Bridge** is the product name of the middleware: it connects the attendance / access devices to NextIT TMS, turns raw device logs into clean attendance information and sends it on. Project and code names stay `NextIT.Middleware.*`.
+
 
 Prerequisites: Visual Studio 2026 with the **ASP.NET and web development** workload, .NET SDK 10, SQL Server (Express is fine), Node.js (for the simulator project).
 
-1. Clone the repo and open **`NextIT.Middleware.slnx`** in Visual Studio.
+1. Clone the repo and open **`NextIT.Bridge.slnx`** in Visual Studio.
 2. The repo holds **no secrets and no connection string**. On first run the middleware opens a **Setup wizard** (only reachable from the same PC) where you pick the SQL Server, Windows or SQL authentication, test the connection, create the database and the first admin.
 3. Settings are saved per machine in `C:\ProgramData\NextIT\Middleware` (`database.json`; a SQL password is encrypted with ASP.NET Core Data Protection). Change them later under **Configuration → Database** (Admin only).
-4. To run the simulator, Web, Gateway and Worker together, choose the **Everything** launch profile next to the Start button.
+4. To run the simulator, Web, Gateway and Worker together, choose the **Everything (Simulator + Bridge)** launch profile next to the Start button.
 
 | Service | Purpose | Default URL |
 | --- | --- | --- |
