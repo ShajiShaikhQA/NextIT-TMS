@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [middleware-v0.3.3] - 2026-12-05
+
+### NextIT Bridge (middleware)
+- Added
+  - **NextIT Bridge Manager** (`NextIT.Bridge.Manager.exe`, Windows app): shows whether the Gateway is running and whether its database is ready, whether the port is free or used by another program, and the Windows service state (start / stop / restart when installed). Sets the Gateway's **listen address and port**, lists the server address to enter on devices and in the simulator, and adds a Windows Firewall rule for the port.
+  - Gateway address and port are saved per PC in `C:\ProgramData\NextIT\Middleware\gateway.json`; the Gateway reads it at start (it wins over appsettings.json). The dashboard shows the saved port.
+
 ## [middleware-v0.3.2] / [simulator-v0.8.0] - 2026-12-05
 
 ### NextIT Bridge (middleware)

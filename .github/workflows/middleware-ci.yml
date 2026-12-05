@@ -21,12 +21,14 @@ jobs:
           dotnet restore src/Middleware/NextIT.Middleware.Web/NextIT.Middleware.Web.csproj
           dotnet restore src/Middleware/NextIT.Middleware.Gateway/NextIT.Middleware.Gateway.csproj
           dotnet restore src/Middleware/NextIT.Middleware.Worker/NextIT.Middleware.Worker.csproj
+          dotnet restore src/Middleware/NextIT.Middleware.Manager/NextIT.Middleware.Manager.csproj
           dotnet restore tests/NextIT.Middleware.UnitTests/NextIT.Middleware.UnitTests.csproj
       - name: Build
         run: |
           dotnet build src/Middleware/NextIT.Middleware.Web/NextIT.Middleware.Web.csproj -c Release --no-restore
           dotnet build src/Middleware/NextIT.Middleware.Gateway/NextIT.Middleware.Gateway.csproj -c Release --no-restore
           dotnet build src/Middleware/NextIT.Middleware.Worker/NextIT.Middleware.Worker.csproj -c Release --no-restore
+          dotnet build src/Middleware/NextIT.Middleware.Manager/NextIT.Middleware.Manager.csproj -c Release --no-restore
       - name: Test
         run: dotnet test --project tests/NextIT.Middleware.UnitTests/NextIT.Middleware.UnitTests.csproj -c Release --no-restore
       - name: Check migrations tool

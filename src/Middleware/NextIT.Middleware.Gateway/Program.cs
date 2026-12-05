@@ -1,3 +1,4 @@
+using NextIT.Middleware.Core.Configuration;
 using NextIT.Middleware.Gateway.Endpoints;
 using NextIT.Middleware.Infrastructure;
 using NextIT.Middleware.Infrastructure.Devices;
@@ -6,6 +7,10 @@ using NextIT.Middleware.Infrastructure.Setup;
 const string ServiceName = "Gateway";
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Address and port saved with NextIT Bridge Manager (gateway.json) win over appsettings.json.
+if (GatewaySettings.Load(BridgeHome.Path) is { } gateway)
+    builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Kestrel:Endpoints:Http:Url"] = gateway.ListenUrl });
 builder.Host.UseWindowsService(o => o.ServiceName = "NextIT Bridge Gateway");
 
 builder.Services.AddMiddlewareLogging(builder.Configuration, ServiceName);

@@ -30,7 +30,7 @@ public sealed class HomeController(MiddlewareDbContext db, IDatabaseSettingsStor
             PunchesToday = await db.DevicePunches.CountAsync(x => x.PunchUtc >= since, ct),
             PendingOutbox = await db.OutboxEvents.CountAsync(x => x.DeliveredUtc == null, ct),
             OpenErrors = await db.SysErrorLogs.CountAsync(x => !x.IsResolved, ct),
-            GatewayUrl = config["Middleware:GatewayUrl"] ?? "",
+            GatewayUrl = GatewaySettings.Load(BridgeHome.Path) is { } gw ? $"http://localhost:{gw.Port}" : config["Middleware:GatewayUrl"] ?? "",
             Services = heartbeats
                 .Select(h => new ServiceStatus(h.ServiceName, h.MachineName, h.Version, h.LastSeenUtc, DateTime.UtcNow - h.LastSeenUtc < TimeSpan.FromSeconds(45)))
                 .ToList()

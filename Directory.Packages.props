@@ -10,6 +10,7 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.*" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.*" />
     <!-- Hosting / logging -->
+    <PackageVersion Include="System.ServiceProcess.ServiceController" Version="10.0.*" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.*" />
     <PackageVersion Include="Serilog.Extensions.Hosting" Version="*" />
     <PackageVersion Include="Serilog.Settings.Configuration" Version="*" />

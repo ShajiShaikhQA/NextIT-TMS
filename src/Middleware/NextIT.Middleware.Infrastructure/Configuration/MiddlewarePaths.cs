@@ -1,3 +1,5 @@
+using NextIT.Middleware.Core.Configuration;
+
 namespace NextIT.Middleware.Infrastructure.Configuration;
 
 /// <summary>
@@ -6,17 +8,9 @@ namespace NextIT.Middleware.Infrastructure.Configuration;
 /// </summary>
 public static class MiddlewarePaths
 {
-    public const string HomeVariable = "NEXTIT_MIDDLEWARE_HOME";
+    public const string HomeVariable = BridgeHome.Variable;
 
-    public static string Home
-    {
-        get
-        {
-            var overridden = Environment.GetEnvironmentVariable(HomeVariable);
-            if (!string.IsNullOrWhiteSpace(overridden)) return overridden;
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "NextIT", "Middleware");
-        }
-    }
+    public static string Home => BridgeHome.Path;
 
     public static string DatabaseSettingsFile => Path.Combine(Home, "database.json");
     public static string KeysFolder => Path.Combine(Home, "keys");

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    NextIT Bridge Manager: small Windows app to set the Gateway's address and port (gateway.json)
+    and see whether the Gateway is running. Start it from Visual Studio or run NextIT.Bridge.Manager.exe.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationVisualStyles>true</ApplicationVisualStyles>
+    <RootNamespace>NextIT.Middleware.Manager</RootNamespace>
+    <AssemblyName>NextIT.Bridge.Manager</AssemblyName>
+    <Product>NextIT Bridge Manager</Product>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.ServiceProcess.ServiceController" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\NextIT.Middleware.Core\NextIT.Middleware.Core.csproj" />
+  </ItemGroup>
+</Project>

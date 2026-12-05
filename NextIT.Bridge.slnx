@@ -18,6 +18,7 @@
     <Project Path="src/Middleware/NextIT.Middleware.Web/NextIT.Middleware.Web.csproj" />
     <Project Path="src/Middleware/NextIT.Middleware.Gateway/NextIT.Middleware.Gateway.csproj" />
     <Project Path="src/Middleware/NextIT.Middleware.Worker/NextIT.Middleware.Worker.csproj" />
+    <Project Path="src/Middleware/NextIT.Middleware.Manager/NextIT.Middleware.Manager.csproj" />
   </Folder>
   <Folder Name="/Middleware/Adapters/">
     <Project Path="src/Middleware/Adapters/NextIT.Adapters.Abstractions/NextIT.Adapters.Abstractions.csproj" />
