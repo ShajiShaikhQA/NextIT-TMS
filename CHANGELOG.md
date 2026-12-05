@@ -5,6 +5,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [middleware-v0.3.1] / [simulator-v0.7.3] - 2026-12-05
+
+### NextIT Bridge (middleware)
+- Changed
+  - **Gateway port is now 7081** (was 8081, which other software often uses). Devices and the simulator connect to `http://<bridge-pc>:7081`. To use another port on one PC, set `Kestrel:Endpoints:Http:Url` in the Gateway's `appsettings.Development.json` (not committed).
+- Fixed
+  - Setup wizard detects when the code has database changes with no migration, instead of crashing with "Invalid object name".
+
+### Simulator
+- Changed
+  - Default HTTP server URL is `http://localhost:7081` (NextIT Bridge Gateway). The mock ADMS test server now uses port 7082.
+  - Texts say "NextIT Bridge" instead of "middleware".
+
 ## [middleware-v0.3.0] - 2026-12-05
 
 ### NextIT Bridge (middleware) – Devices

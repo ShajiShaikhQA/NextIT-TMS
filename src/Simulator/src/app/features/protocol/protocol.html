@@ -4,7 +4,7 @@
     <div class="alert alert-primary d-flex gap-3 align-items-start">
       <i class="feather icon-info f-20 mt-1"></i>
       <div>
-        <strong>What this page is:</strong> how the virtual devices deliver punches to the middleware, using the same
+        <strong>What this page is:</strong> how the virtual devices deliver punches to NextIT Bridge, using the same
         <em>Push (ADMS)</em> protocol as real ZKTeco terminals. It runs on its own — you only watch and tune it here.
         <ol class="mb-0 mt-2 ps-3">
           <li>Make sure a device uses protocol <strong>Push</strong> (Devices → Edit) and is <strong>Online</strong> (Fleet Control → Start).</li>
@@ -13,7 +13,7 @@
         </ol>
         <small class="text-muted d-block mt-1">
           <strong>Built-in mock</strong> = a pretend server inside the browser (nothing to install).
-          <strong>HTTP server</strong> = a real server: start <code>node tools/mock-adms/server.mjs</code> now, or the NextIT middleware later.
+          <strong>HTTP server</strong> = a real server: NextIT Bridge's Gateway at <code>http://localhost:7081</code>, or the test server <code>node tools/mock-adms/server.mjs</code> at <code>http://localhost:7082</code>.
         </small>
       </div>
     </div>
@@ -21,7 +21,7 @@
 
   <!-- Connection settings -->
   <div class="col-xl-5">
-    <app-card cardTitle="Middleware connection (Push / ADMS)">
+    <app-card cardTitle="NextIT Bridge connection (Push / ADMS)">
       <div class="form-check form-switch mb-3">
         <input class="form-check-input" type="checkbox" id="enabled" [ngModel]="settings().enabled" (ngModelChange)="set('enabled', $event)" />
         <label class="form-check-label" for="enabled">Push enabled — online Push devices talk to the server</label>
@@ -40,7 +40,7 @@
       @if (settings().mode === 'http') {
         <label class="form-label d-block" for="url">Server URL</label>
         <div class="input-group mb-1">
-          <input id="url" class="form-control" [ngModel]="urlDraft()" (ngModelChange)="urlDraft.set($event)" (blur)="saveUrl()" placeholder="http://localhost:8081" />
+          <input id="url" class="form-control" [ngModel]="urlDraft()" (ngModelChange)="urlDraft.set($event)" (blur)="saveUrl()" placeholder="http://localhost:7081" />
           <button type="button" class="btn btn-outline-primary" (click)="test()" [disabled]="testing()">
             {{ testing() ? 'Testing…' : 'Test' }}
           </button>
@@ -51,7 +51,7 @@
         </div>
       } @else {
         <p class="text-muted small">
-          Requests are answered inside the browser like an ADMS server would. Use it until the middleware is ready.
+          Requests are answered inside the browser like an ADMS server would. Use it when NextIT Bridge is not running.
         </p>
         <label class="form-label" for="fail">Mock failure rate: {{ settings().mockFailRate }}%</label>
         <input id="fail" type="range" class="form-range mb-3" min="0" max="100" step="5" [ngModel]="settings().mockFailRate" (ngModelChange)="set('mockFailRate', $event)" />
@@ -97,7 +97,7 @@
       <small class="text-muted">
         Only <strong>online Push</strong> devices connect. Stopping a device or cutting its network ends the session; punches keep queuing in
         the buffer and are sent after the next handshake.
-        @if (pullCount() > 0) { {{ pullCount() }} Pull device(s) wait for the middleware to poll them (v0.8.0). }
+        @if (pullCount() > 0) { {{ pullCount() }} Pull device(s) wait for NextIT Bridge to poll them (v0.8.0). }
       </small>
     </app-card>
   </div>

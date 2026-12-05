@@ -3,12 +3,12 @@
 A tiny stand-in for the NextIT middleware's ADMS (ZKTeco Push) endpoint, for testing the device simulator before the middleware exists. Node.js only, no packages to install.
 
 ```bash
-node tools/mock-adms/server.mjs                      # port 8081
+node tools/mock-adms/server.mjs                      # port 7082
 node tools/mock-adms/server.mjs --port 9000 --fail 20 # 20% of requests fail (tests resend)
 node tools/mock-adms/server.mjs --command "DATA QUERY ATTLOG"  # send a command on next heartbeat
 ```
 
-Then in the simulator: **Protocol → HTTP server → `http://localhost:8081` → Test**.
+Then in the simulator: **Protocol → HTTP server → `http://localhost:7082` → Test**.
 
 | Endpoint | What it does |
 | --- | --- |

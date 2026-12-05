@@ -6,7 +6,7 @@ export interface ProtocolSettings {
   enabled: boolean;
   /** "mock": built-in fake server inside the browser. "http": real ADMS server at `serverUrl`. */
   mode: TransportMode;
-  /** Base URL of the ADMS server, e.g. http://localhost:8081 (the device adds /iclock/...). */
+  /** Base URL of the ADMS server, e.g. http://localhost:7081 (the device adds /iclock/...). */
   serverUrl: string;
   /** Upload each punch at once (Realtime=1) instead of waiting for the next transfer interval. */
   realtime: boolean;
@@ -21,7 +21,7 @@ export interface ProtocolSettings {
 export const DEFAULT_PROTOCOL_SETTINGS: ProtocolSettings = {
   enabled: true,
   mode: 'mock',
-  serverUrl: 'http://localhost:8081',
+  serverUrl: 'http://localhost:7081',
   realtime: true,
   batchSize: 50,
   uploadPhotos: true,

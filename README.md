@@ -164,7 +164,7 @@ Prerequisites: Visual Studio 2026 with the **ASP.NET and web development** workl
 | Service | Purpose | Default URL |
 | --- | --- | --- |
 | NextIT.Middleware.Web | Admin UI, setup wizard, configuration | https://localhost:7080 |
-| NextIT.Middleware.Gateway | Device connection service (simulator now, real devices later) | http://localhost:8081 |
+| NextIT.Middleware.Gateway | Device connection service (simulator now, real devices later) | http://localhost:7081 |
 | NextIT.Middleware.Worker | Background jobs | – |
 
 Optional overrides (CI, servers): environment variable `NEXTIT_MIDDLEWARE_HOME` moves the settings folder; `ConnectionStrings__Middleware` replaces the saved database settings.

@@ -41,7 +41,7 @@ src/scss/                # theme styles; NextIT additions in scss/_nextit.scss
 ```bash
 node ../../tools/mock-adms/server.mjs   # from src/Simulator, or: node tools/mock-adms/server.mjs from the repo root
 ```
-Then **Protocol → HTTP server → http://localhost:8081 → Test**. See `tools/mock-adms/README.md`.
+Then **Protocol → HTTP server → http://localhost:7082 → Test**. See `tools/mock-adms/README.md`.
 
 ## Adding a new screen
 

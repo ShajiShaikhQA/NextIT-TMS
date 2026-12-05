@@ -4,7 +4,7 @@
     "Middleware.Gateway": {
       "commandName": "Project",
       "launchBrowser": false,
-      "applicationUrl": "http://localhost:8081",
+      "applicationUrl": "http://localhost:7081",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       }

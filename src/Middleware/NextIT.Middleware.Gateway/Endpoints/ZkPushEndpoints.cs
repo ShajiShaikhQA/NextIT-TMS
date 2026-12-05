@@ -7,7 +7,7 @@ namespace NextIT.Middleware.Gateway.Endpoints;
 
 /// <summary>
 /// ZKTeco Push (ADMS) endpoints that real ZKTeco terminals and the NextIT simulator call.
-/// The device-side setting is "Cloud server / ADMS": server address = this PC, port 8081.
+/// The device-side setting is "Cloud server / ADMS": server address = this PC, port 7081 (Gateway appsettings.json, Kestrel URL).
 /// </summary>
 public static class ZkPushEndpoints
 {

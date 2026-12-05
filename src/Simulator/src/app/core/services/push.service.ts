@@ -110,7 +110,7 @@ export class PushService {
         lastError: undefined,
         nextActionAt: 0
       });
-      this.activity.add('Connected to middleware (ADMS handshake)', 'success', d);
+      this.activity.add('Connected to NextIT Bridge (ADMS handshake)', 'success', d);
     } else {
       this.fail(d, `Handshake failed: ${r.status || ''} ${r.body}`.trim());
     }
@@ -184,7 +184,7 @@ export class PushService {
         nextUploadAt: s.realtime ? 0 : Date.now() + (session?.transIntervalMinutes ?? 1) * 60000,
         lastError: undefined
       });
-      this.activity.add(`Uploaded ${batch.length} attendance log(s) to middleware`, 'success', d);
+      this.activity.add(`Uploaded ${batch.length} attendance log(s) to NextIT Bridge`, 'success', d);
       if (s.uploadPhotos) await this.uploadPhotos(d, batch);
     } else {
       // No OK → keep the records; the device resends after ErrorDelay.

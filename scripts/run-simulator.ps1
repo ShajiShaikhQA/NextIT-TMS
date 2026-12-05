@@ -11,7 +11,7 @@
 
   Options:
     -Version simulator-v0.7.1   run a specific release (default: latest main)
-    -WithMockServer             also start the mock ADMS server on port 8081
+    -WithMockServer             also start the mock ADMS server on port 7082
     -Port 4200                  port for the simulator
 #>
 param(
@@ -42,7 +42,7 @@ Write-Host "Installing packages (first run takes a few minutes)..." -ForegroundC
 npm ci --no-audit --no-fund
 
 if ($WithMockServer) {
-  Write-Host "Starting mock ADMS server on http://localhost:8081 ..." -ForegroundColor Cyan
+  Write-Host "Starting mock ADMS server on http://localhost:7082 ..." -ForegroundColor Cyan
   Start-Process powershell -ArgumentList "-NoExit", "-Command", "node `"$root\tools\mock-adms\server.mjs`""
 }
 

@@ -6,13 +6,13 @@
  * prints/keeps everything it receives, so the simulator can be tested before the
  * middleware exists. No dependencies.
  *
- *   node tools/mock-adms/server.mjs [--port 8081] [--fail 0] [--command "DATA QUERY ATTLOG"]
+ *   node tools/mock-adms/server.mjs [--port 7082] [--fail 0] [--command "DATA QUERY ATTLOG"]
  *
- *   --port      port to listen on (default 8081)
+ *   --port      port to listen on (default 7082)
  *   --fail      % of requests answered with HTTP 503, to test device resends (default 0)
  *   --command   queue one command for every device; sent on its next heartbeat
  *
- * Open http://localhost:8081/ to see what was received.
+ * Open http://localhost:7082/ to see what was received.
  * Received data is also written to tools/mock-adms/received/ (attlog.csv and photos/).
  */
 import { createServer } from 'node:http';
@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]]] : acc), [])
 );
-const PORT = Number(args.port ?? 8081);
+const PORT = Number(args.port ?? 7082);
 const FAIL = Number(args.fail ?? 0);
 const OUT = join(dirname(fileURLToPath(import.meta.url)), 'received');
 mkdirSync(join(OUT, 'photos'), { recursive: true });
