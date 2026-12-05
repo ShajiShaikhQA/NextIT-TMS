@@ -38,6 +38,8 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
         {
             e.ToTable("DEV_Devices");
             e.Property(x => x.PushVersion).HasMaxLength(20);
+            e.Property(x => x.LastAddress).HasMaxLength(64);
+            e.Property(x => x.Direction).HasMaxLength(10);
             e.Property(x => x.ApprovedBy).HasMaxLength(64);
             e.HasIndex(x => x.Status);
             e.Property(x => x.SerialNumber).HasMaxLength(64).IsRequired();

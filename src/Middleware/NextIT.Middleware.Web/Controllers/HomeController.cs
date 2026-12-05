@@ -15,6 +15,8 @@ public sealed class HomeController(MiddlewareDbContext db, IDatabaseSettingsStor
     {
         var s = store.Load();
         var since = DateTime.Today.ToUniversalTime();
+        var offlineSetting = await db.AppSettings.AsNoTracking().Where(x => x.Key == NextIT.Middleware.Infrastructure.Devices.DeviceWatchdog.OfflineSetting).Select(x => x.Value).FirstOrDefaultAsync(ct);
+        var onlineSince = DateTime.UtcNow.AddSeconds(-(int.TryParse(offlineSetting, out var os) && os >= 30 ? os : NextIT.Middleware.Infrastructure.Devices.DeviceWatchdog.DefaultOfflineSeconds));
         var heartbeats = await db.ServiceHeartbeats.AsNoTracking().OrderBy(x => x.ServiceName).ToListAsync(ct);
 
         var vm = new DashboardViewModel
@@ -23,7 +25,7 @@ public sealed class HomeController(MiddlewareDbContext db, IDatabaseSettingsStor
             Database = s?.Database ?? "",
             Authentication = s?.Authentication.ToString() ?? "",
             Devices = await db.Devices.CountAsync(d => d.Status != DeviceStatus.Blocked, ct),
-            DevicesOnline = await db.Devices.CountAsync(d => d.Status != DeviceStatus.Blocked && d.Connection == ConnectionState.Online, ct),
+            DevicesOnline = await db.Devices.CountAsync(d => d.Status != DeviceStatus.Blocked && d.Connection == ConnectionState.Online && d.LastSeenUtc >= onlineSince, ct),
             DevicesPending = await db.Devices.CountAsync(d => d.Status == DeviceStatus.Pending, ct),
             PunchesToday = await db.DevicePunches.CountAsync(x => x.PunchUtc >= since, ct),
             PendingOutbox = await db.OutboxEvents.CountAsync(x => x.DeliveredUtc == null, ct),

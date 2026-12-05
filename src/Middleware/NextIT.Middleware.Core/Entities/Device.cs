@@ -33,7 +33,12 @@ public class Device
     public string? Firmware { get; set; }
     /// <summary>Push protocol version the device reports (ZKTeco "pushver").</summary>
     public string? PushVersion { get; set; }
+    /// <summary>The device's own IP address (reported by the device, or the address of its first contact).</summary>
     public string? IpAddress { get; set; }
+
+    /// <summary>Address the last request came from (can differ from <see cref="IpAddress"/> behind NAT or for the simulator).</summary>
+    public string? LastAddress { get; set; }
+
     public string? Location { get; set; }
 
     /// <summary>"Push" (device calls Bridge) or "Pull" (Bridge calls the device).</summary>
@@ -41,6 +46,9 @@ public class Device
 
     /// <summary>"Attendance" or "Access".</summary>
     public string DeviceType { get; set; } = "Attendance";
+
+    /// <summary>Which way people pass the device: "In", "Out" or "InOut".</summary>
+    public string Direction { get; set; } = "InOut";
 
     /// <summary>IANA time zone of the device clock, e.g. Asia/Qatar. Used to turn device times into UTC.</summary>
     public string TimeZone { get; set; } = "Asia/Qatar";
@@ -54,6 +62,18 @@ public class Device
 
     /// <summary>Optional shared key the device must present (ZKTeco "comm key"), encrypted.</summary>
     public string? CommKeyProtected { get; set; }
+
+    // Reported by the device (heartbeat INFO or the INFO command).
+    public int? UserCount { get; set; }
+    public int? FingerprintCount { get; set; }
+    public int? FaceCount { get; set; }
+    /// <summary>Attendance records stored on the device.</summary>
+    public int? LogCount { get; set; }
+    public int? LogCapacity { get; set; }
+    public DateTime? InfoUpdatedUtc { get; set; }
+
+    /// <summary>When an Admin last saved the details form. Until then, details the device reports fill the form.</summary>
+    public DateTime? EditedUtc { get; set; }
 
     public ConnectionState Connection { get; set; } = ConnectionState.NeverConnected;
     public DateTime? LastSeenUtc { get; set; }

@@ -7,11 +7,12 @@
     ViewData["Title"] = d.Name;
     var isAdmin = User.IsInRole("Admin");
     var zones = DeviceTime.Common.Contains(Model.Form.TimeZone) ? DeviceTime.Common : DeviceTime.Common.Append(Model.Form.TimeZone).ToArray();
+    var conn = Display.Effective(d, Model.OfflineAfterSeconds);
 }
 <div class="mb-3 d-flex flex-wrap gap-2 align-items-center">
     <a href="/devices" class="btn btn-sm btn-light"><i class="feather icon-arrow-left"></i> All devices</a>
     <span class="badge @Display.StatusBadge(d.Status) fs-6">@(d.Status == DeviceStatus.Pending ? "Waiting for approval" : d.Status.ToString())</span>
-    <span class="ms-1"><span class="svc-dot @(d.Connection == ConnectionState.Online ? "on" : d.Connection == ConnectionState.NeverConnected ? "never" : "")"></span>@Display.ConnectionText(d.Connection) · last contact @Display.Ago(d.LastSeenUtc)</span>
+    <span class="ms-1"><span class="svc-dot @Display.ConnectionDot(conn)"></span>@Display.ConnectionText(conn) · last contact @Display.Ago(d.LastSeenUtc)</span>
     @if (isAdmin)
     {
         <div class="ms-auto d-flex gap-2">
@@ -76,6 +77,27 @@ else if (d.Status == DeviceStatus.Blocked)
                             </select>
                         </div>
                     </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-7">
+                            <label class="form-label small" for="Form_Direction">Direction (IN / OUT)</label>
+                            <select asp-for="Form.Direction" class="form-select form-select-sm">
+                                <option value="InOut">In and out</option>
+                                <option value="In">In only</option>
+                                <option value="Out">Out only</option>
+                            </select>
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label small" for="conn-mode">Connection mode</label>
+                            <select id="conn-mode" class="form-select form-select-sm" disabled>
+                                <option selected>Push (device calls Bridge)</option>
+                                <option>Pull (Bridge calls device) – v0.4.0</option>
+                            </select>
+                        </div>
+                    </div>
+                    @if (d.EditedUtc is null)
+                    {
+                        <p class="small text-muted mb-2">Filled from what the device reports until you save this form.</p>
+                    }
                     <div class="form-check mb-3">
                         <input asp-for="Form.IsSimulated" class="form-check-input" />
                         <label class="form-check-label small" for="Form_IsSimulated">This is a NextIT simulator device</label>
@@ -91,10 +113,14 @@ else if (d.Status == DeviceStatus.Blocked)
                     <dt class="col-5">Serial number</dt><dd class="col-7">@d.SerialNumber</dd>
                     <dt class="col-5">Vendor / model</dt><dd class="col-7">@d.Vendor @(d.Model ?? "")</dd>
                     <dt class="col-5">Firmware</dt><dd class="col-7">@(d.Firmware ?? "–")</dd>
-                    <dt class="col-5">Connection mode</dt><dd class="col-7">@d.Protocol @(d.PushVersion is null ? "" : $"(push {d.PushVersion})")</dd>
-                    <dt class="col-5">IP address</dt><dd class="col-7">@(d.IpAddress ?? "–")</dd>
+                    <dt class="col-5">Device IP address</dt><dd class="col-7">@(d.IpAddress ?? "–")@(d.LastAddress is not null && d.LastAddress != d.IpAddress ? $" (connects from {d.LastAddress})" : "")</dd>
+                    <dt class="col-5">Users on device</dt><dd class="col-7">@(d.UserCount?.ToString() ?? "–")</dd>
+                    <dt class="col-5">Fingerprints / faces</dt><dd class="col-7">@(d.FingerprintCount?.ToString() ?? "–") / @(d.FaceCount?.ToString() ?? "–")</dd>
+                    <dt class="col-5">Logs in device memory</dt><dd class="col-7">@(d.LogCount?.ToString() ?? "–")@(d.LogCapacity is { } cap ? $" of {cap}" : "")</dd>
+                    <dt class="col-5">Push version</dt><dd class="col-7">@(d.PushVersion ?? "–")</dd>
                     <dt class="col-5">First contact</dt><dd class="col-7">@Display.Local(d.CreatedUtc)</dd>
                     <dt class="col-5">Last handshake</dt><dd class="col-7">@Display.Local(d.LastHandshakeUtc)</dd>
+                    <dt class="col-5">Device info read</dt><dd class="col-7">@Display.Ago(d.InfoUpdatedUtc)</dd>
                     <dt class="col-5">Approved</dt><dd class="col-7">@(d.ApprovedUtc is null ? "–" : $"{Display.Local(d.ApprovedUtc, "yyyy-MM-dd HH:mm")} by {d.ApprovedBy}")</dd>
                     <dt class="col-5">Offline after</dt><dd class="col-7">@Model.OfflineAfterSeconds seconds without contact</dd>
                 </dl>
@@ -102,19 +128,24 @@ else if (d.Status == DeviceStatus.Blocked)
         </div>
 
         <div class="card">
-            <div class="card-header d-flex align-items-center"><h5 class="mb-0 flex-grow-1">Commands</h5></div>
+            <div class="card-header"><h5 class="mb-0">Sync and operations</h5></div>
             <div class="card-body">
                 @if (isAdmin)
                 {
-                    <form method="post" asp-antiforgery="true" action="/devices/@d.Id/commands" class="d-flex gap-2 mb-3">
-                        <select name="command" class="form-select form-select-sm">
-                            @foreach (var c in NextIT.Adapters.ZKTeco.ZkPushProtocol.AdminCommands)
-                            {
-                                <option value="@c.Key">@c.Key – @c.Value</option>
-                            }
-                        </select>
-                        <button class="btn btn-sm btn-light-primary text-nowrap"><i class="feather icon-send"></i> Send</button>
-                    </form>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        @foreach (var op in NextIT.Adapters.ZKTeco.ZkPushProtocol.Operations)
+                        {
+                            var allowed = d.Status == DeviceStatus.Approved || (d.Status == DeviceStatus.Pending && op.ReadOnly);
+                            <form method="post" asp-antiforgery="true" action="/devices/@d.Id/operations">
+                                <input type="hidden" name="operation" value="@op.Key" />
+                                <button class="btn btn-sm @(op.Key == "reboot" ? "btn-outline-danger" : "btn-light-primary")" title="@op.Help" disabled="@(!allowed)">@op.Label</button>
+                            </form>
+                        }
+                    </div>
+                    @if (d.Status != DeviceStatus.Approved)
+                    {
+                        <p class="small text-muted">Approve the device to upload logs, sync its clock or reboot it.</p>
+                    }
                 }
                 @if (Model.Commands.Count == 0)
                 {

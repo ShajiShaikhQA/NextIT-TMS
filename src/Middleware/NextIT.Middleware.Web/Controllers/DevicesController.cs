@@ -22,14 +22,16 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
     public async Task<IActionResult> Index(string? status, string? q, CancellationToken ct)
     {
         status = (status ?? "all").ToLowerInvariant();
+        var offlineAfter = await OfflineAfterSecondsAsync(ct);
+        var cutoff = DateTime.UtcNow.AddSeconds(-offlineAfter);
         var all = db.Devices.AsNoTracking();
         var query = status switch
         {
             "pending" => all.Where(d => d.Status == DeviceStatus.Pending),
             "approved" => all.Where(d => d.Status == DeviceStatus.Approved),
             "blocked" => all.Where(d => d.Status == DeviceStatus.Blocked),
-            "online" => all.Where(d => d.Connection == ConnectionState.Online),
-            "offline" => all.Where(d => d.Connection != ConnectionState.Online),
+            "online" => all.Where(d => d.Connection == ConnectionState.Online && d.LastSeenUtc >= cutoff),
+            "offline" => all.Where(d => !(d.Connection == ConnectionState.Online && d.LastSeenUtc >= cutoff)),
             _ => all
         };
         if (!string.IsNullOrWhiteSpace(q))
@@ -40,6 +42,7 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
         {
             Status = status,
             Q = q,
+            OfflineAfterSeconds = offlineAfter,
             Items = await query.OrderBy(d => d.Status).ThenBy(d => d.Name).ToListAsync(ct),
             PunchesToday = await db.DevicePunches.Where(p => p.PunchUtc >= today).GroupBy(p => p.DeviceId)
                 .Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct),
@@ -49,8 +52,8 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
                 ["pending"] = await all.CountAsync(d => d.Status == DeviceStatus.Pending, ct),
                 ["approved"] = await all.CountAsync(d => d.Status == DeviceStatus.Approved, ct),
                 ["blocked"] = await all.CountAsync(d => d.Status == DeviceStatus.Blocked, ct),
-                ["online"] = await all.CountAsync(d => d.Connection == ConnectionState.Online, ct),
-                ["offline"] = await all.CountAsync(d => d.Connection != ConnectionState.Online, ct)
+                ["online"] = await all.CountAsync(d => d.Connection == ConnectionState.Online && d.LastSeenUtc >= cutoff, ct),
+                ["offline"] = await all.CountAsync(d => !(d.Connection == ConnectionState.Online && d.LastSeenUtc >= cutoff), ct)
             }
         };
         return View(vm);
@@ -70,6 +73,7 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
         if (device is null) return NotFound();
         if (!DeviceTime.IsKnown(form.TimeZone)) ModelState.AddModelError("Form.TimeZone", "Unknown time zone. Use an IANA name such as Asia/Qatar.");
         if (form.DeviceType is not ("Attendance" or "Access")) ModelState.AddModelError("Form.DeviceType", "Choose Attendance or Access.");
+        if (form.Direction is not ("In" or "Out" or "InOut")) ModelState.AddModelError("Form.Direction", "Choose In, Out or In and out.");
         if (!ModelState.IsValid)
         {
             var vm = (await LoadDetailAsync(id, ct))!;
@@ -81,10 +85,12 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
         device.Location = string.IsNullOrWhiteSpace(form.Location) ? null : form.Location.Trim();
         device.TimeZone = form.TimeZone.Trim();
         device.DeviceType = form.DeviceType;
+        device.Direction = form.Direction;
         device.IsSimulated = form.IsSimulated;
         device.UpdatedUtc = DateTime.UtcNow;
+        device.EditedUtc = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
-        await audit.WriteAsync(User.Identity!.Name!, "Device updated", $"DEV_Devices #{id} {device.SerialNumber}", $"{device.Name}, {device.Location}, {device.TimeZone}, {device.DeviceType}", Ip(), ct);
+        await audit.WriteAsync(User.Identity!.Name!, "Device updated", $"DEV_Devices #{id} {device.SerialNumber}", $"{device.Name}, {device.Location}, {device.TimeZone}, {device.DeviceType}, {device.Direction}", Ip(), ct);
         TempData["Info"] = "Device details saved.";
         return RedirectToAction(nameof(Detail), new { id });
     }
@@ -137,22 +143,32 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
         return RedirectToAction(nameof(Detail), new { id });
     }
 
-    [HttpPost("{id:long}/commands"), Authorize(Policy = "Admin")]
-    public async Task<IActionResult> Command(long id, string command, CancellationToken ct)
+    /// <summary>Starts an operation (upload logs, sync clock, reboot …) by queuing its command for the next heartbeat.</summary>
+    [HttpPost("{id:long}/operations"), Authorize(Policy = "Admin")]
+    public async Task<IActionResult> Operation(long id, string operation, CancellationToken ct)
     {
         var device = await db.Devices.AsNoTracking().FirstOrDefaultAsync(d => d.Id == id, ct);
         if (device is null) return NotFound();
-        if (!ZkPushProtocol.AdminCommands.ContainsKey(command ?? ""))
+        var op = ZkPushProtocol.Operations.FirstOrDefault(o => o.Key == operation);
+        var deviceNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, DeviceTime.Zone(device.TimeZone));
+        var command = op is null ? null : ZkPushProtocol.CommandFor(op.Key, deviceNow);
+        if (op is null || command is null)
         {
-            TempData["Error"] = "Unknown command.";
+            TempData["Error"] = "Unknown operation.";
             return RedirectToAction(nameof(Detail), new { id });
         }
-        db.DeviceCommands.Add(new DeviceCommand { DeviceId = id, Command = command!, CreatedBy = User.Identity!.Name! });
+        if (device.Status == DeviceStatus.Blocked || (device.Status == DeviceStatus.Pending && !op.ReadOnly))
+        {
+            TempData["Error"] = device.Status == DeviceStatus.Blocked
+                ? "The device is blocked; unblock and approve it first."
+                : $"Approve the device first. Only \"{ZkPushProtocol.Operations.First(o => o.ReadOnly).Label}\" works while it waits for approval.";
+            return RedirectToAction(nameof(Detail), new { id });
+        }
+
+        db.DeviceCommands.Add(new DeviceCommand { DeviceId = id, Command = command, CreatedBy = User.Identity!.Name! });
         await db.SaveChangesAsync(ct);
-        await audit.WriteAsync(User.Identity!.Name!, "Device command queued", $"DEV_Devices #{id} {device.SerialNumber}", command, Ip(), ct);
-        TempData["Info"] = device.Status == DeviceStatus.Approved
-            ? $"{command} queued. The device receives it on its next heartbeat."
-            : $"{command} queued. It is sent once the device is approved.";
+        await audit.WriteAsync(User.Identity!.Name!, "Device operation", $"DEV_Devices #{id} {device.SerialNumber}", $"{op.Label}: {command}", Ip(), ct);
+        TempData["Info"] = $"\"{op.Label}\" sent. The device runs it on its next heartbeat (about 10 seconds).";
         return RedirectToAction(nameof(Detail), new { id });
     }
 
@@ -212,7 +228,6 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
     {
         var device = await db.Devices.AsNoTracking().FirstOrDefaultAsync(d => d.Id == id, ct);
         if (device is null) return null;
-        var setting = await db.AppSettings.AsNoTracking().Where(x => x.Key == DeviceWatchdog.OfflineSetting).Select(x => x.Value).FirstOrDefaultAsync(ct);
         return new DeviceDetailViewModel
         {
             Device = device,
@@ -224,8 +239,14 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
                 .Select(x => new RawUploadRow(x.Id, x.Kind, x.ReceivedUtc, x.Payload.Length)).ToListAsync(ct),
             TotalPunches = await db.DevicePunches.CountAsync(x => x.DeviceId == id, ct),
             TotalPhotos = await db.DevicePhotos.CountAsync(x => x.DeviceId == id, ct),
-            OfflineAfterSeconds = int.TryParse(setting, out var s) && s >= 30 ? s : DeviceWatchdog.DefaultOfflineSeconds
+            OfflineAfterSeconds = await OfflineAfterSecondsAsync(ct)
         };
+    }
+
+    private async Task<int> OfflineAfterSecondsAsync(CancellationToken ct)
+    {
+        var setting = await db.AppSettings.AsNoTracking().Where(x => x.Key == DeviceWatchdog.OfflineSetting).Select(x => x.Value).FirstOrDefaultAsync(ct);
+        return int.TryParse(setting, out var s) && s >= 30 ? s : DeviceWatchdog.DefaultOfflineSeconds;
     }
 
     private string? Ip() => HttpContext.Connection.RemoteIpAddress?.ToString();

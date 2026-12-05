@@ -7,6 +7,7 @@ import { ActivityLog } from './activity-log.service';
 import { AdmsTransport } from './adms-transport.service';
 import { AttendanceService } from './attendance.service';
 import { DeviceStore } from './device-store.service';
+import { FleetService } from './fleet.service';
 import { ProtocolSettingsStore } from './protocol-settings.service';
 import { UserStore } from './user-store.service';
 
@@ -26,6 +27,7 @@ export class PushService {
   private readonly settings = inject(ProtocolSettingsStore);
   private readonly activity = inject(ActivityLog);
   private readonly users = inject(UserStore);
+  private readonly fleet = inject(FleetService);
 
   private readonly _sessions = signal<Record<string, PushSession>>({});
   /** Push session per device id. */
@@ -122,7 +124,7 @@ export class PushService {
       serialNumber: d.serialNumber,
       deviceName: d.name,
       method: 'GET',
-      url: `/iclock/getrequest?SN=${encodeURIComponent(d.serialNumber)}`,
+      url: `/iclock/getrequest?SN=${encodeURIComponent(d.serialNumber)}&INFO=${encodeURIComponent(this.infoParam(d))}`,
       kind: 'Heartbeat'
     });
     if (!r.ok) {
@@ -133,24 +135,75 @@ export class PushService {
     this.devices.patch(d.id, { lastHeartbeatAt: nowIso });
     this.patch(d.id, { busy: false, lastHeartbeatOk: nowIso, lastError: undefined });
 
-    // Commands from the server look like "C:123:DATA UPDATE USERINFO ...". Acknowledge them.
+    // Commands from the server look like "C:123:DATA UPDATE USERINFO ...". Run them, then report the result.
     const commands = r.body
       .split('\n')
       .map((l) => l.trim())
       .filter((l) => l.startsWith('C:'));
     for (const c of commands) {
       const [, id, ...rest] = c.split(':');
-      const cmd = rest.join(':').trim().split(' ')[0] || 'UNKNOWN';
-      this.activity.add(`Command received: ${rest.join(':').trim()}`, 'info', d);
+      const text = rest.join(':').trim();
+      this.activity.add(`Command received: ${text}`, 'info', d);
+      const { ret, data, after } = this.runCommand(d, text);
       await this.transport.send({
         serialNumber: d.serialNumber,
         deviceName: d.name,
         method: 'POST',
         url: `/iclock/devicecmd?SN=${encodeURIComponent(d.serialNumber)}`,
         kind: 'Command reply',
-        body: `ID=${id}&Return=0&CMD=${cmd}`
+        body: `ID=${id}&Return=${ret}&CMD=${text.split(' ')[0] || 'UNKNOWN'}` + (data.length ? '\n' + data.join('\n') : '')
       });
+      after?.();
     }
+  }
+
+  /**
+   * What the simulated terminal does with a server command. Returns the result code (0 = done),
+   * data lines for the reply, and an action to run after the reply was sent (e.g. reboot).
+   */
+  private runCommand(d: VirtualDevice, text: string): { ret: number; data: string[]; after?: () => void } {
+    const upper = text.toUpperCase();
+    if (upper === 'REBOOT') {
+      return { ret: 0, data: [], after: () => this.fleet.reboot(this.devices.devices().find((x) => x.id === d.id) ?? d) };
+    }
+    if (upper === 'INFO') {
+      // Standard ZKTeco INFO fields, plus NextIT.* lines that only the simulator sends (its name, location and use).
+      return {
+        ret: 0,
+        data: [
+          `~DeviceName=${d.model}`,
+          `FWVersion=${d.firmware}`,
+          `IPAddress=${d.ipAddress}`,
+          `UserCount=${this.users.activeCount()}`,
+          `TransactionCount=${d.bufferUsed}`,
+          `~MaxAttLogCount=${d.bufferCapacity}`,
+          `NextIT.Name=${d.name}`,
+          `NextIT.Location=${d.location}`,
+          `NextIT.Type=${d.type}`,
+          `NextIT.Direction=${d.direction}`,
+          `NextIT.TimeZone=${d.timeZone}`
+        ]
+      };
+    }
+    if (upper === 'CHECK') {
+      // Upload anything not sent yet straight away.
+      return { ret: 0, data: [], after: () => this.patch(d.id, { nextUploadAt: 0, nextActionAt: 0 }) };
+    }
+    if (upper.startsWith('DATA QUERY ATTLOG')) {
+      const n = this.attendance.markAllUnsent(d.id);
+      this.activity.add(`Server asked for all logs again: ${n} record(s) will be re-sent`, 'info', d);
+      return { ret: 0, data: [], after: () => this.patch(d.id, { nextUploadAt: 0, nextActionAt: 0 }) };
+    }
+    if (upper.startsWith('SET OPTIONS DATETIME')) {
+      return { ret: 0, data: [], after: () => this.fleet.resetClock(this.devices.devices().find((x) => x.id === d.id) ?? d) };
+    }
+    // Other commands (user and fingerprint updates …) are accepted; they are handled in later versions.
+    return { ret: 0, data: [] };
+  }
+
+  /** ZKTeco heartbeat INFO: firmware, users, fingerprints, attendance records, IP, FP algorithm, face algorithm, face templates, faces. */
+  private infoParam(d: VirtualDevice): string {
+    return [d.firmware, this.users.activeCount(), 0, d.bufferUsed, d.ipAddress, 10, 7, 12, 0].join(',');
   }
 
   private async upload(d: VirtualDevice): Promise<void> {

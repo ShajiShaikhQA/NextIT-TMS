@@ -15,6 +15,12 @@ public sealed record PhotoUpload(IReadOnlyDictionary<string, string> Headers, by
     public string FileName => Headers.TryGetValue("PIN", out var v) ? v : "";
 }
 
+/// <summary>Device facts from the heartbeat "INFO=" parameter or the INFO command.</summary>
+public sealed record DeviceInfo(string? Firmware, int? Users, int? Fingerprints, int? Logs, string? IpAddress, int? Faces);
+
+/// <summary>An operation an Admin can start from the device page, and the command text it sends.</summary>
+public sealed record DeviceOperation(string Key, string Label, string Help, bool ReadOnly);
+
 /// <summary>Values Bridge sends back on the handshake.</summary>
 public sealed record PushOptions
 {
@@ -173,11 +179,52 @@ public static class ZkPushProtocol
         return (ok ? t : null, pin.Length > 0 ? pin : null);
     }
 
-    /// <summary>Commands an Admin may send from the Devices page in v0.3.0.</summary>
-    public static readonly IReadOnlyDictionary<string, string> AdminCommands = new Dictionary<string, string>
+    /// <summary>
+    /// Parses the heartbeat parameter INFO=firmware,users,fingerprints,records,ip,fpVersion,faceVersion,faceTemplates,faces[,...].
+    /// Missing or unreadable fields are null.
+    /// </summary>
+    public static DeviceInfo? ParseHeartbeatInfo(string? info)
     {
-        ["INFO"] = "Read device information",
-        ["CHECK"] = "Ask the device to upload anything not sent yet",
-        ["REBOOT"] = "Restart the device"
+        if (string.IsNullOrWhiteSpace(info)) return null;
+        var f = info.Split(',');
+        string? Text(int i) => f.Length > i && f[i].Trim().Length > 0 ? f[i].Trim() : null;
+        int? Num(int i) => int.TryParse(Text(i), out var n) ? n : null;
+        return new DeviceInfo(Text(0), Num(1), Num(2), Num(3), Text(4), Num(8));
+    }
+
+    /// <summary>Reads the same facts from an INFO command reply.</summary>
+    public static DeviceInfo FromInfoReply(IReadOnlyDictionary<string, string> data)
+    {
+        int? Num(string key) => data.TryGetValue(key, out var v) && int.TryParse(v, out var n) ? n : null;
+        return new DeviceInfo(data.GetValueOrDefault("FWVersion"), Num("UserCount"), Num("FPCount"), Num("TransactionCount"),
+            data.GetValueOrDefault("IPAddress"), Num("FaceCount"));
+    }
+
+    /// <summary>ZKTeco encoding of a date and time for "SET OPTIONS DateTime=".</summary>
+    public static long EncodeTime(DateTime t) =>
+        ((long)(t.Year - 2000) * 12 * 31 + (t.Month - 1) * 31 + (t.Day - 1)) * 86400L + (t.Hour * 60 + t.Minute) * 60 + t.Second;
+
+    /// <summary>Operations an Admin can start from the device page.</summary>
+    public static readonly IReadOnlyList<DeviceOperation> Operations =
+    [
+        new("upload-new", "Upload new logs now", "The device sends every punch it has not sent yet.", false),
+        new("upload-all", "Re-send all logs", "The device sends every punch still in its memory again. Bridge stores each punch once.", false),
+        new("sync-clock", "Sync device clock", "Sets the device clock to the current time in the device's time zone.", false),
+        new("info", "Read device info", "Model, firmware, IP address and counts.", true),
+        new("reboot", "Reboot", "Restarts the device. It reconnects by itself.", false)
+    ];
+
+    /// <summary>Command text for an operation; <paramref name="deviceNow"/> is the current time in the device's time zone.</summary>
+    public static string? CommandFor(string key, DateTime deviceNow) => key switch
+    {
+        "upload-new" => "CHECK",
+        "upload-all" => "DATA QUERY ATTLOG StartTime=2000-01-01 00:00:00\tEndTime=2099-12-31 23:59:59",
+        "sync-clock" => $"SET OPTIONS DateTime={EncodeTime(deviceNow)}",
+        "info" => "INFO",
+        "reboot" => "REBOOT",
+        _ => null
     };
+
+    /// <summary>Commands sent to devices that are still waiting for approval (they only read information).</summary>
+    public static bool IsReadOnlyCommand(string command) => command.Equals("INFO", StringComparison.OrdinalIgnoreCase);
 }

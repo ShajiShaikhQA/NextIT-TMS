@@ -44,7 +44,7 @@ public static class ZkPushEndpoints
         // Heartbeat: "OK", or commands waiting for the device.
         g.MapGet("/getrequest", (HttpContext ctx, CancellationToken ct) => Handle(ctx, async (svc, c) =>
         {
-            var answer = await svc.HeartbeatAsync(c, ct);
+            var answer = await svc.HeartbeatAsync(c, ctx.Request.Query["INFO"], ct);
             return answer is null ? Blocked() : Text(answer);
         }, ct));
 

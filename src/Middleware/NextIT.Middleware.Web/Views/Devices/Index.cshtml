@@ -5,44 +5,41 @@
     var tabs = new[] { ("all", "All"), ("pending", "Waiting for approval"), ("approved", "Approved"), ("blocked", "Blocked"), ("online", "Online"), ("offline", "Offline") };
 }
 <div class="card">
-    <div class="card-header pb-0 border-bottom-0">
-        <ul class="nav nav-tabs card-header-tabs">
+    <div class="card-body pb-2">
+        <div class="d-flex flex-wrap gap-2 mb-3">
             @foreach (var (key, label) in tabs)
             {
-                <li class="nav-item">
-                    <a class="nav-link @(Model.Status == key ? "active" : "")" href="?status=@key&q=@Uri.EscapeDataString(Model.Q ?? "")">
-                        @label <span class="badge @(key == "pending" && Model.Counts[key] > 0 ? "bg-warning" : "bg-light-secondary") ms-1">@Model.Counts[key]</span>
-                    </a>
-                </li>
+                var active = Model.Status == key;
+                <a href="?status=@key&q=@Uri.EscapeDataString(Model.Q ?? "")" class="btn btn-sm @(active ? "btn-primary" : "btn-light-secondary")">
+                    @label
+                    <span class="badge @(active ? "bg-light text-dark" : key == "pending" && Model.Counts[key] > 0 ? "bg-warning" : "bg-white text-dark") ms-1">@Model.Counts[key]</span>
+                </a>
             }
-        </ul>
-    </div>
-    <div class="card-body border-top">
-        <form method="get" class="row g-2 align-items-end">
+        </div>
+        <form method="get" class="row g-2 align-items-center">
             <input type="hidden" name="status" value="@Model.Status" />
-            <div class="col-md-5"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search name, serial number, location or IP address" /></div>
+            <div class="col-md-6"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search name, serial number, location or IP address" /></div>
             <div class="col-md-2 d-grid"><button class="btn btn-sm btn-primary"><i class="feather icon-search"></i> Search</button></div>
-            <div class="col-md-5 text-md-end small text-muted">
-                Devices appear here automatically on their first contact with the Gateway.
-            </div>
+            <div class="col-md-4 small text-muted">New devices appear automatically on their first contact with the Gateway.</div>
         </form>
     </div>
-    <div class="card-body p-0">
+    <div class="card-body p-0 border-top">
         @if (Model.Items.Count == 0)
         {
             <div class="p-4 text-center text-muted">
                 <i class="feather icon-tablet fs-3 d-block mb-2"></i>
-                No devices here yet. Point a device or the simulator (Protocol → HTTP mode) at the Gateway address shown on the dashboard.
+                No devices here. Point a device or the simulator (Integration → Protocol → HTTP server) at the Gateway address shown on the dashboard.
             </div>
         }
         else
         {
             <div class="table-responsive">
                 <table class="table table-hover mb-0 align-middle">
-                    <thead><tr><th class="ps-4">Device</th><th>Status</th><th>Connection</th><th>Location</th><th>IP address</th><th class="text-end">Punches today</th><th></th></tr></thead>
+                    <thead><tr><th class="ps-4">Device</th><th>Status</th><th>Connection</th><th>Location</th><th>Use</th><th>IP address</th><th class="text-end">Punches today</th><th></th></tr></thead>
                     <tbody>
                     @foreach (var d in Model.Items)
                     {
+                        var conn = Display.Effective(d, Model.OfflineAfterSeconds);
                         <tr>
                             <td class="ps-4">
                                 <a href="/devices/@d.Id" class="fw-semibold">@d.Name</a>
@@ -53,11 +50,12 @@
                                 <div class="small text-muted">@d.SerialNumber · @d.Vendor @(d.Model ?? "")</div>
                             </td>
                             <td><span class="badge @Display.StatusBadge(d.Status)">@(d.Status == DeviceStatus.Pending ? "Waiting for approval" : d.Status.ToString())</span></td>
-                            <td><span class="svc-dot @(d.Connection == ConnectionState.Online ? "on" : d.Connection == ConnectionState.NeverConnected ? "never" : "")"></span>@Display.ConnectionText(d.Connection)<div class="small text-muted">@Display.Ago(d.LastSeenUtc)</div></td>
+                            <td class="text-nowrap"><span class="svc-dot @Display.ConnectionDot(conn)"></span>@Display.ConnectionText(conn)<div class="small text-muted">@Display.Ago(d.LastSeenUtc)</div></td>
                             <td>@(d.Location ?? "–")</td>
+                            <td class="small">@d.DeviceType<div class="text-muted">@Display.DirectionText(d.Direction)</div></td>
                             <td class="small">@(d.IpAddress ?? "–")</td>
                             <td class="text-end">@Model.PunchesToday.GetValueOrDefault(d.Id)</td>
-                            <td class="text-end pe-4">
+                            <td class="text-end pe-4 text-nowrap">
                                 @if (d.Status == DeviceStatus.Pending && User.IsInRole("Admin"))
                                 {
                                     <form method="post" asp-antiforgery="true" action="/devices/@d.Id/approve" class="d-inline">

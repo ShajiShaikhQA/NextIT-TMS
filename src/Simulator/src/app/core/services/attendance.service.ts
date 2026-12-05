@@ -131,6 +131,22 @@ export class AttendanceService {
     );
   }
 
+  /**
+   * The server asked for the logs again (DATA QUERY ATTLOG): every record still stored on the device
+   * is marked as not sent, so the next uploads resend them. Returns how many were reset.
+   */
+  markAllUnsent(deviceId: string): number {
+    let reset = 0;
+    this.save(
+      this._attempts().map((a) => {
+        if (a.deviceId !== deviceId || !a.log || !a.log.sent) return a;
+        reset++;
+        return { ...a, log: { ...a.log, sent: false } };
+      })
+    );
+    return reset;
+  }
+
   /** Records on the device not yet acknowledged by the middleware. */
   queuedCount(deviceId: string): number {
     return this._attempts().filter((a) => a.deviceId === deviceId && a.log && !a.log.sent).length;

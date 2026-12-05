@@ -40,6 +40,9 @@ public sealed partial class DeviceIngestService(MiddlewareDbContext db, Notifica
             try
             {
                 await db.SaveChangesAsync(ct);
+                // Ask the new device who it is (model, firmware, IP …) so the Admin can decide.
+                db.DeviceCommands.Add(new DeviceCommand { DeviceId = device.Id, Command = "INFO", CreatedBy = "Bridge" });
+                await db.SaveChangesAsync(ct);
                 log.LogInformation("New device {Serial} connected from {Ip}; waiting for approval", c.Serial, c.IpAddress);
                 await notifications.RaiseAsync("DevicePending", NotificationSeverity.Warning,
                     $"New device {c.Serial} is waiting for approval",
@@ -55,7 +58,11 @@ public sealed partial class DeviceIngestService(MiddlewareDbContext db, Notifica
         }
 
         device.LastSeenUtc = now;
-        if (!string.IsNullOrEmpty(c.IpAddress)) device.IpAddress = c.IpAddress;
+        if (!string.IsNullOrEmpty(c.IpAddress))
+        {
+            device.LastAddress = c.IpAddress;
+            device.IpAddress ??= c.IpAddress;
+        }
         if (!string.IsNullOrEmpty(c.PushVersion)) device.PushVersion = Trim(c.PushVersion, 20);
         if (handshake) device.LastHandshakeUtc = now;
 
@@ -225,16 +232,27 @@ public sealed partial class DeviceIngestService(MiddlewareDbContext db, Notifica
 
     // ---------- heartbeat and commands ----------
 
-    /// <summary>Answer to a heartbeat: "OK", or the waiting commands for an approved device. Null when blocked.</summary>
-    public async Task<string?> HeartbeatAsync(DeviceContact c, CancellationToken ct)
+    /// <summary>
+    /// Answer to a heartbeat: "OK", or the waiting commands. Approved devices get all commands; devices waiting for
+    /// approval only get read-only ones (INFO). <paramref name="info"/> is the heartbeat INFO= parameter. Null when blocked.
+    /// </summary>
+    public async Task<string?> HeartbeatAsync(DeviceContact c, string? info, CancellationToken ct)
     {
         var device = await TouchAsync(c, handshake: false, ct);
         if (device.Status == DeviceStatus.Blocked) return null;
-        if (device.Status != DeviceStatus.Approved) return "OK";
 
-        var commands = await db.DeviceCommands
+        if (ZkPushProtocol.ParseHeartbeatInfo(info) is { } facts)
+        {
+            ApplyInfo(device, facts);
+            await db.SaveChangesAsync(ct);
+        }
+
+        var pending = await db.DeviceCommands
             .Where(x => x.DeviceId == device.Id && x.Status == CommandStatus.Pending)
-            .OrderBy(x => x.Id).Take(MaxCommandsPerHeartbeat).ToListAsync(ct);
+            .OrderBy(x => x.Id).Take(MaxCommandsPerHeartbeat * 2).ToListAsync(ct);
+        var commands = pending
+            .Where(x => device.Status == DeviceStatus.Approved || ZkPushProtocol.IsReadOnlyCommand(x.Command))
+            .Take(MaxCommandsPerHeartbeat).ToList();
         if (commands.Count == 0) return "OK";
 
         var now = DateTime.UtcNow;
@@ -261,14 +279,44 @@ public sealed partial class DeviceIngestService(MiddlewareDbContext db, Notifica
 
             if (r.Command.Equals("INFO", StringComparison.OrdinalIgnoreCase) && r.Return == 0)
             {
-                if (r.Data.TryGetValue("FWVersion", out var fw)) device.Firmware = Trim(fw, 60);
                 if (r.Data.TryGetValue("DeviceName", out var model)) device.Model = Trim(model, 60);
+                if (r.Data.TryGetValue("MaxAttLogCount", out var cap) && int.TryParse(cap, out var capacity)) device.LogCapacity = capacity;
+                ApplyInfo(device, ZkPushProtocol.FromInfoReply(r.Data));
+                ApplyReportedDetails(device, r.Data);
             }
             if (cmd.Status == CommandStatus.Failed)
                 log.LogWarning("Device {Serial}: command {Command} (#{Id}) failed with Return={Return}", device.SerialNumber, cmd.Command, cmd.Id, r.Return);
         }
         await db.SaveChangesAsync(ct);
         return replies.Count;
+    }
+
+    // ---------- device facts ----------
+
+    private static void ApplyInfo(Device device, DeviceInfo info)
+    {
+        if (info.Firmware is { Length: > 0 } fw) device.Firmware = Trim(fw, 60);
+        if (info.IpAddress is { Length: > 0 } ip) device.IpAddress = Trim(ip, 45);
+        if (info.Users is { } u) device.UserCount = u;
+        if (info.Fingerprints is { } f) device.FingerprintCount = f;
+        if (info.Faces is { } fc) device.FaceCount = fc;
+        if (info.Logs is { } l) device.LogCount = l;
+        device.InfoUpdatedUtc = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Name, location, use, direction and time zone that a device reports (the NextIT simulator sends them as NextIT.* lines).
+    /// They fill the details until an Admin saves the details form; after that the Admin's values stay.
+    /// </summary>
+    private static void ApplyReportedDetails(Device device, IReadOnlyDictionary<string, string> data)
+    {
+        if (data.ContainsKey("NextIT.Name")) device.IsSimulated = true;
+        if (device.EditedUtc is not null) return;
+        if (data.TryGetValue("NextIT.Name", out var name) && name.Length > 0) device.Name = Trim(name, 100)!;
+        if (data.TryGetValue("NextIT.Location", out var loc) && loc.Length > 0) device.Location = Trim(loc, 120);
+        if (data.TryGetValue("NextIT.Type", out var type) && type is "Attendance" or "Access") device.DeviceType = type;
+        if (data.TryGetValue("NextIT.Direction", out var dir) && dir is "In" or "Out" or "InOut") device.Direction = dir;
+        if (data.TryGetValue("NextIT.TimeZone", out var tz) && DeviceTime.IsKnown(tz)) device.TimeZone = tz;
     }
 
     // ---------- helpers ----------

@@ -14,6 +14,7 @@ public sealed class DeviceListViewModel
     public List<Device> Items { get; set; } = [];
     public Dictionary<long, int> PunchesToday { get; set; } = [];
     public Dictionary<string, int> Counts { get; set; } = [];
+    public int OfflineAfterSeconds { get; set; }
 }
 
 public sealed class DeviceEditForm
@@ -30,11 +31,14 @@ public sealed class DeviceEditForm
     [Required]
     public string DeviceType { get; set; } = "Attendance";
 
+    [Required]
+    public string Direction { get; set; } = "InOut";
+
     public bool IsSimulated { get; set; }
 
     public static DeviceEditForm From(Device d) => new()
     {
-        Name = d.Name, Location = d.Location, TimeZone = d.TimeZone, DeviceType = d.DeviceType, IsSimulated = d.IsSimulated
+        Name = d.Name, Location = d.Location, TimeZone = d.TimeZone, DeviceType = d.DeviceType, Direction = d.Direction, IsSimulated = d.IsSimulated
     };
 }
 
@@ -109,6 +113,29 @@ public static class Display
         DeviceStatus.Approved => "bg-light-success",
         DeviceStatus.Blocked => "bg-light-danger",
         _ => "bg-light-warning"
+    };
+
+    /// <summary>
+    /// Connection as people should see it: "Online" only while the last contact is recent, even if the
+    /// Gateway's watchdog has not marked the device offline yet (or is not running).
+    /// </summary>
+    public static ConnectionState Effective(Device d, int offlineAfterSeconds) =>
+        d.Connection == ConnectionState.Online && (d.LastSeenUtc is null || d.LastSeenUtc < DateTime.UtcNow.AddSeconds(-offlineAfterSeconds))
+            ? ConnectionState.Offline
+            : d.Connection;
+
+    public static string ConnectionDot(ConnectionState c) => c switch
+    {
+        ConnectionState.Online => "on",
+        ConnectionState.NeverConnected => "never",
+        _ => ""
+    };
+
+    public static string DirectionText(string direction) => direction switch
+    {
+        "In" => "In only",
+        "Out" => "Out only",
+        _ => "In and out"
     };
 
     public static string ConnectionText(ConnectionState c) => c switch

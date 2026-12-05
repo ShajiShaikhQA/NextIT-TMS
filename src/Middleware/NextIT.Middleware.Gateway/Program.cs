@@ -1,5 +1,6 @@
 using NextIT.Middleware.Gateway.Endpoints;
 using NextIT.Middleware.Infrastructure;
+using NextIT.Middleware.Infrastructure.Devices;
 using NextIT.Middleware.Infrastructure.Setup;
 
 const string ServiceName = "Gateway";
@@ -10,6 +11,9 @@ builder.Host.UseWindowsService(o => o.ServiceName = "NextIT Bridge Gateway");
 builder.Services.AddMiddlewareLogging(builder.Configuration, ServiceName);
 builder.Services.AddMiddlewareInfrastructure(ServiceName);
 builder.Services.AddSingleton<GatewayReadiness>();
+
+// The Gateway owns device connection state: it marks silent devices offline and times out unanswered commands.
+builder.Services.AddHostedService<DeviceWatchdog>();
 
 // The simulator runs in a browser on another origin, so device endpoints allow cross-origin calls.
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));

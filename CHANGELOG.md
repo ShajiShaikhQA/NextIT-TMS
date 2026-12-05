@@ -5,6 +5,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [middleware-v0.3.2] / [simulator-v0.8.0] - 2026-12-05
+
+### NextIT Bridge (middleware)
+- Added
+  - **Device details from the device**: model, firmware, device IP, users, fingerprints, faces and logs in memory (heartbeat INFO and the INFO command). Name, location, use (attendance / access), **direction (In / Out / In and out)** and time zone that the simulator reports fill the details until an Admin saves the form.
+  - **Sync and operations** on the device page: Upload new logs now, Re-send all logs, Sync device clock, Read device info, Reboot. Devices waiting for approval only accept Read device info; new devices are asked for it on their first contact.
+  - Direction and use shown in the device list; connection mode shown (Push; Pull comes in v0.4.0).
+- Fixed
+  - **Offline detection**: the watchdog now runs in the Gateway (it did not run when only Web and Gateway were started) and checks every 10 seconds; default limit 60 seconds. Pages also show a device as offline as soon as its last contact is older than the limit.
+  - Device list filter tabs were drawn on top of the search box; they are now buttons.
+
+### Simulator
+- Added
+  - Devices **run Bridge commands** instead of only acknowledging them: REBOOT reboots, INFO reports model, firmware, IP, counts, name, location, use, direction and time zone, CHECK uploads at once, DATA QUERY ATTLOG re-sends all stored logs, SET OPTIONS DateTime resets the clock drift.
+  - Heartbeats carry the ZKTeco INFO parameter (firmware, users, logs, IP).
+
 ## [middleware-v0.3.1] / [simulator-v0.7.3] - 2026-12-05
 
 ### NextIT Bridge (middleware)

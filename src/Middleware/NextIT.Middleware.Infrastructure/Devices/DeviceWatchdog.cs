@@ -9,15 +9,15 @@ using NextIT.Middleware.Infrastructure.Setup;
 namespace NextIT.Middleware.Infrastructure.Devices;
 
 /// <summary>
-/// Worker job, every 15 seconds: marks devices offline when they have been silent too long
-/// (setting "Devices.OfflineAfterSeconds", default 90) and notifies for approved ones;
+/// Gateway job, every 15 seconds: marks devices offline when they have been silent too long
+/// (setting "Devices.OfflineAfterSeconds", default 60, six missed heartbeats) and notifies for approved ones;
 /// marks commands failed when the device has not answered within 10 minutes.
 /// </summary>
 public sealed class DeviceWatchdog(IDatabaseSettingsStore store, DatabaseSetupService setup, ILogger<DeviceWatchdog> log) : BackgroundService
 {
     public const string OfflineSetting = "Devices.OfflineAfterSeconds";
-    public const int DefaultOfflineSeconds = 90;
-    private static readonly TimeSpan Interval = TimeSpan.FromSeconds(15);
+    public const int DefaultOfflineSeconds = 60;
+    private static readonly TimeSpan Interval = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan CommandTimeout = TimeSpan.FromMinutes(10);
 
     protected override async Task ExecuteAsync(CancellationToken ct)

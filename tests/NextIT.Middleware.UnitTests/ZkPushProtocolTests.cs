@@ -97,3 +97,39 @@ public sealed class ZkPushProtocolTests
         Assert.Equal(new DateTime(2026, 1, 1, 8, 0, 0), DeviceTime.ToUtc(new DateTime(2026, 1, 1, 8, 0, 0), "Mars/Olympus"));
     }
 }
+
+public sealed class ZkDeviceInfoTests
+{
+    [Fact]
+    public void Heartbeat_info_is_parsed()
+    {
+        var info = ZkPushProtocol.ParseHeartbeatInfo("Ver 8.0.4.4,25,40,1234,192.168.1.201,10,7,12,18,111")!;
+        Assert.Equal("Ver 8.0.4.4", info.Firmware);
+        Assert.Equal(25, info.Users);
+        Assert.Equal(40, info.Fingerprints);
+        Assert.Equal(1234, info.Logs);
+        Assert.Equal("192.168.1.201", info.IpAddress);
+        Assert.Equal(18, info.Faces);
+        Assert.Null(ZkPushProtocol.ParseHeartbeatInfo(""));
+    }
+
+    [Fact]
+    public void Clock_is_encoded_the_zkteco_way()
+    {
+        // ((26*12*31 + 11*31 + 4) * 86400) + (8*60 + 30) * 60 + 15
+        Assert.Equal(((26L * 12 * 31 + 11 * 31 + 4) * 86400) + (8 * 60 + 30) * 60 + 15, ZkPushProtocol.EncodeTime(new DateTime(2026, 12, 5, 8, 30, 15)));
+        Assert.StartsWith("SET OPTIONS DateTime=", ZkPushProtocol.CommandFor("sync-clock", new DateTime(2026, 12, 5, 8, 30, 15)));
+    }
+
+    [Fact]
+    public void Operations_map_to_commands()
+    {
+        var now = new DateTime(2026, 12, 5);
+        Assert.Equal("CHECK", ZkPushProtocol.CommandFor("upload-new", now));
+        Assert.StartsWith("DATA QUERY ATTLOG", ZkPushProtocol.CommandFor("upload-all", now));
+        Assert.Equal("REBOOT", ZkPushProtocol.CommandFor("reboot", now));
+        Assert.Null(ZkPushProtocol.CommandFor("format-disk", now));
+        Assert.True(ZkPushProtocol.IsReadOnlyCommand("INFO"));
+        Assert.False(ZkPushProtocol.IsReadOnlyCommand("REBOOT"));
+    }
+}
