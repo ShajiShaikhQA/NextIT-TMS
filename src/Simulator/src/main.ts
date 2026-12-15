@@ -1,6 +1,6 @@
 /// <reference types="@angular/localize" />
 
-import { enableProdMode, importProvidersFrom, inject, provideAppInitializer } from '@angular/core';
+import { Injector, enableProdMode, importProvidersFrom, inject, provideAppInitializer } from '@angular/core';
 
 import { environment } from './environments/environment';
 import { BrowserModule, bootstrapApplication } from '@angular/platform-browser';
@@ -10,6 +10,7 @@ import { AppComponent } from './app/app.component';
 import { FleetService } from './app/core/services/fleet.service';
 import { PushService } from './app/core/services/push.service';
 import { AccessService } from './app/core/services/access.service';
+import { SimApi } from './app/core/services/sim-api.service';
 
 if (environment.production) {
   enableProdMode();
@@ -19,11 +20,14 @@ bootstrapApplication(AppComponent, {
   providers: [
     importProvidersFrom(BrowserModule, AppRoutingModule),
     provideAnimations(),
-    // Start the engines as soon as the app loads: fleet (reboots) and ADMS push (handshake, uploads, heartbeats).
-    provideAppInitializer(() => {
-      inject(FleetService).start();
-      inject(PushService).start();
-      inject(AccessService).start();
+    // Load the simulator's data from NextIT Bridge first, then start the engines:
+    // fleet (reboots), ADMS push (handshake, uploads, heartbeats) and access control.
+    provideAppInitializer(async () => {
+      const injector = inject(Injector);
+      await inject(SimApi).load();
+      injector.get(FleetService).start();
+      injector.get(PushService).start();
+      injector.get(AccessService).start();
     })
   ]
 }).catch((err) => console.error(err));

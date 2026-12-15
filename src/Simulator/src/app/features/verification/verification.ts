@@ -22,7 +22,6 @@ import { AttendanceService } from 'src/app/core/services/attendance.service';
 import { DeviceStore } from 'src/app/core/services/device-store.service';
 import { UserStore } from 'src/app/core/services/user-store.service';
 import { AccessService } from 'src/app/core/services/access.service';
-import { StorageHealth } from 'src/app/core/services/storage-health.service';
 import { UserForm } from './user-form/user-form';
 import { DeviceTerminal } from '../device-terminal/device-terminal';
 
@@ -56,7 +55,6 @@ export class Verification {
   protected readonly users = inject(UserStore);
   protected readonly attendance = inject(AttendanceService);
   private readonly access = inject(AccessService);
-  protected readonly storage = inject(StorageHealth);
   private readonly modals = inject(NgbModal);
 
   protected readonly modes = VERIFY_MODES;

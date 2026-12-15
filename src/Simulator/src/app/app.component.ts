@@ -1,18 +1,21 @@
 // Angular Import
 import { Component, OnInit, inject } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 
 // project import
 import { SpinnerComponent } from './theme/shared/components/spinner/spinner.component';
+import { SimApi } from './core/services/sim-api.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterModule, SpinnerComponent],
+  imports: [RouterModule, SpinnerComponent, DatePipe],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss']
 })
 export class AppComponent implements OnInit {
   private router = inject(Router);
+  protected readonly api = inject(SimApi);
 
   // life cycle event
   ngOnInit() {

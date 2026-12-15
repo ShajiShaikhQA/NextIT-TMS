@@ -55,6 +55,7 @@ public static class DependencyInjection
         services.AddScoped<AuditService>();
         services.AddScoped<NotificationService>();
         services.AddScoped<DeviceIngestService>();
+        services.AddScoped<NextIT.Middleware.Infrastructure.Simulator.SimulatorStore>();
 
         services.AddHostedService(sp => new HeartbeatPublisher(
             serviceName,

@@ -1,12 +1,4 @@
 <div class="row">
-  @if (storage.failedKey()) {
-    <div class="col-sm-12">
-      <div class="alert alert-danger py-2 small">
-        <strong>Browser storage is full</strong> (about {{ storage.usedKb() | number }} KB used). New punches still work but will not be kept after a reload.
-        Clear the Punch log, delete devices' logs in Fleet Control, or remove imported photos / unused employees.
-      </div>
-    </div>
-  }
   <!-- Device -->
   <div class="col-sm-12">
     <app-card [hidHeader]="true" blockClass="p-3">

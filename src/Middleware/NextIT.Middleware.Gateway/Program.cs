@@ -20,6 +20,9 @@ builder.Services.AddSingleton<GatewayReadiness>();
 // The Gateway owns device connection state: it marks silent devices offline and times out unanswered commands.
 builder.Services.AddHostedService<DeviceWatchdog>();
 
+// The simulator saves people with photos in one request.
+builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 100 * 1024 * 1024);
+
 // The simulator runs in a browser on another origin, so device endpoints allow cross-origin calls.
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
 
@@ -36,5 +39,6 @@ app.MapGet("/health", async (SetupState state, DatabaseSetupService setup, Cance
 });
 
 app.MapZkPush();
+app.MapSimulatorApi();
 
 app.Run();

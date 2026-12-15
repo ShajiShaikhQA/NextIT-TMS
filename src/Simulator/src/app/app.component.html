@@ -1,3 +1,45 @@
-<router-outlet>
-  <app-spinner />
-</router-outlet>
+@if (api.loaded()) {
+  <router-outlet>
+    <app-spinner />
+  </router-outlet>
+  <div class="bridge-pill" [class.bad]="api.status() !== 'connected'" [title]="api.message() ?? 'Data is saved in the NextIT Bridge database'">
+    <span class="dot"></span>
+    @if (api.status() === 'connected') {
+      NextIT Bridge · {{ api.saving() ? 'saving…' : api.lastSavedAt() ? 'saved ' + (api.lastSavedAt() | date: 'HH:mm:ss') : 'connected' }}
+    } @else {
+      NextIT Bridge not reachable · changes wait and retry
+    }
+  </div>
+  @if (api.imported() > 0) {
+    <div class="bridge-toast">
+      Moved {{ api.imported() }} record(s) from this browser into NextIT Bridge. From now on the simulator's data lives in the Bridge database.
+      <button type="button" class="btn btn-sm btn-link" (click)="api.imported.set(0)">OK</button>
+    </div>
+  }
+} @else {
+  <div class="bridge-gate">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <div class="d-flex align-items-center mb-3">
+          <img src="assets/images/nextit-icon.png" alt="" width="40" height="40" class="me-2" onerror="this.style.display='none'" />
+          <h4 class="mb-0">Connect to NextIT Bridge</h4>
+        </div>
+        @if (api.status() === 'connecting') {
+          <p class="text-muted mb-0">Loading the simulator's data from {{ api.bridgeUrl() }} …</p>
+        } @else {
+          <p>The simulator keeps its devices, people and punches in the NextIT Bridge database, so it needs Bridge to be running.</p>
+          <div class="alert alert-warning small">{{ api.message() }}</div>
+          <label class="form-label small" for="bridge-url">Bridge Gateway address</label>
+          <div class="input-group mb-3">
+            <input id="bridge-url" #url class="form-control" [value]="api.bridgeUrl()" (keyup.enter)="api.useBridge(url.value)" />
+            <button type="button" class="btn btn-primary" (click)="api.useBridge(url.value)">Connect</button>
+          </div>
+          <ul class="small text-muted mb-0">
+            <li>Start NextIT Bridge in Visual Studio (Web, Gateway and Worker). NextIT Bridge Manager shows whether the Gateway is running and its address.</li>
+            <li>The Setup wizard must be finished, and Settings → Simulator must be switched on.</li>
+          </ul>
+        }
+      </div>
+    </div>
+  </div>
+}

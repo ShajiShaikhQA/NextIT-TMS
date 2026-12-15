@@ -1,0 +1,46 @@
+@model NextIT.Middleware.Web.Controllers.SimulatorSettingsViewModel
+@{
+    ViewData["Title"] = "Simulator";
+}
+<div class="row">
+    <div class="col-xl-6">
+        <div class="card">
+            <div class="card-header d-flex align-items-center">
+                <h5 class="mb-0 flex-grow-1">Simulator API</h5>
+                <span class="badge @(Model.Enabled ? "bg-success" : "bg-secondary") fs-6">@(Model.Enabled ? "On" : "Off")</span>
+            </div>
+            <div class="card-body">
+                <p>The NextIT simulator keeps its devices, people, punch memory and settings in this database (tables SIM_Devices, SIM_People, SIM_LogBuffer, SIM_Settings) through the Gateway at <code>@Model.GatewayUrl/sim/api</code>.</p>
+                <p class="small text-muted">
+                    @(Model.IsDefault
+                        ? "Not set yet: on for development PCs (run from Visual Studio), off on installed servers."
+                        : "Set by an Admin.")
+                    Switch it off on customer systems that use only real devices.
+                </p>
+                <form method="post" asp-antiforgery="true" action="/configuration/simulator/enabled">
+                    <input type="hidden" name="enabled" value="@(Model.Enabled ? "false" : "true")" />
+                    <button class="btn btn-sm @(Model.Enabled ? "btn-outline-secondary" : "btn-primary")">
+                        <i class="feather @(Model.Enabled ? "icon-toggle-left" : "icon-toggle-right")"></i> @(Model.Enabled ? "Switch off" : "Switch on")
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-6">
+        <div class="card">
+            <div class="card-header"><h5 class="mb-0">Simulator data</h5></div>
+            <div class="card-body">
+                <dl class="row mb-3">
+                    <dt class="col-6">Simulated devices</dt><dd class="col-6">@Model.Devices</dd>
+                    <dt class="col-6">People</dt><dd class="col-6">@Model.People</dd>
+                    <dt class="col-6">Punch attempts in device memory</dt><dd class="col-6">@Model.Attempts</dd>
+                    <dt class="col-6">Last change</dt><dd class="col-6">@Display.Local(Model.LastChangeUtc)</dd>
+                </dl>
+                <form method="post" asp-antiforgery="true" action="/configuration/simulator/clear"
+                      onsubmit="return confirm('Delete all simulator devices, people, punches and settings? Devices and punches already received by Bridge are kept.');">
+                    <button class="btn btn-sm btn-outline-danger"><i class="feather icon-trash-2"></i> Delete all simulator data</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

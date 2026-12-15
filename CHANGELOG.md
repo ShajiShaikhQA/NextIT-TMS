@@ -5,6 +5,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [middleware-v0.4.0] / [simulator-v0.9.0] - 2026-12-15
+
+### NextIT Bridge (middleware)
+- Added
+  - **Simulator data in the database**: tables `SIM_Devices`, `SIM_People`, `SIM_LogBuffer` (punch attempts and the device log memory) and `SIM_Settings` (protocol, access control, activity log).
+  - **Simulator API** in the Gateway (`/sim/api/state`, `/sim/api/{devices|people|attempts}/sync`, `/sim/api/settings/{key}`). The simulator sends only what changed.
+  - **Settings → Simulator** (Admin): switch the Simulator API on or off (default: on for development PCs, off on installed servers), see how many simulator records exist, delete all simulator data.
+- Not in this release (next): network scan, manual add and Pull mode.
+
+### Simulator
+- Changed
+  - **No more browser storage**: devices, people, punches, access control, protocol settings and the activity log are loaded from and saved to NextIT Bridge. Every browser and every colleague using the same Bridge sees the same simulator. Only the Bridge address is remembered in the browser.
+  - On the first connection, data an older version kept in this browser is moved into Bridge once (when Bridge has no simulator data yet).
+  - **Connect screen** when Bridge is not reachable, with the Gateway address to use; a status pill (bottom right) shows when data was last saved. Changes made while Bridge is briefly unreachable are kept and retried.
+- Removed
+  - The "browser storage is full" warning (no longer possible).
+
 ## [middleware-v0.3.3] - 2026-12-05
 
 ### NextIT Bridge (middleware)

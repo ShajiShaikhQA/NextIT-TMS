@@ -22,6 +22,10 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
     public DbSet<DevicePhoto> DevicePhotos => Set<DevicePhoto>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<NotificationRead> NotificationReads => Set<NotificationRead>();
+    public DbSet<SimDevice> SimDevices => Set<SimDevice>();
+    public DbSet<SimPerson> SimPeople => Set<SimPerson>();
+    public DbSet<SimLogRecord> SimLogs => Set<SimLogRecord>();
+    public DbSet<SimSetting> SimSettings => Set<SimSetting>();
     public DbSet<AppUser> AppUsers => Set<AppUser>();
     public DbSet<AuditEntry> AuditLog => Set<AuditEntry>();
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
@@ -152,6 +156,45 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
             e.HasKey(x => new { x.NotificationId, x.UserName });
             e.Property(x => x.UserName).HasMaxLength(64);
             e.HasOne<Notification>().WithMany().HasForeignKey(x => x.NotificationId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // ---------- SIM_ simulator ----------
+        b.Entity<SimDevice>(e =>
+        {
+            e.ToTable("SIM_Devices");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasMaxLength(64);
+            e.Property(x => x.SerialNumber).HasMaxLength(64);
+            e.Property(x => x.Name).HasMaxLength(100);
+            e.HasIndex(x => x.SerialNumber);
+        });
+
+        b.Entity<SimPerson>(e =>
+        {
+            e.ToTable("SIM_People");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasMaxLength(64);
+            e.Property(x => x.UserId).HasMaxLength(32);
+            e.Property(x => x.Name).HasMaxLength(100);
+            e.HasIndex(x => x.UserId);
+        });
+
+        b.Entity<SimLogRecord>(e =>
+        {
+            e.ToTable("SIM_LogBuffer");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasMaxLength(64);
+            e.Property(x => x.DeviceId).HasMaxLength(64);
+            e.Property(x => x.UserId).HasMaxLength(32);
+            e.HasIndex(x => new { x.DeviceId, x.OccurredUtc });
+            e.HasIndex(x => x.OccurredUtc);
+        });
+
+        b.Entity<SimSetting>(e =>
+        {
+            e.ToTable("SIM_Settings");
+            e.HasKey(x => x.Key);
+            e.Property(x => x.Key).HasMaxLength(64);
         });
 
         // ---------- SYS_ system ----------

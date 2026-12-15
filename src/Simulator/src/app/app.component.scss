@@ -1,1 +1,61 @@
 // This file is intentionally left empty to allow customers to add custom CSS if needed.
+
+// Connection to NextIT Bridge (where the simulator's data is stored).
+.bridge-pill {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  font-size: 12px;
+  color: #5b6b79;
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #2ca87f;
+  }
+
+  &.bad {
+    color: #dc2626;
+
+    .dot {
+      background: #dc2626;
+    }
+  }
+}
+
+.bridge-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 1050;
+  max-width: 560px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #e8f5ee;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  font-size: 13px;
+}
+
+.bridge-gate {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #f4f7fa;
+
+  .card {
+    max-width: 560px;
+    width: 100%;
+  }
+}

@@ -1,10 +1,11 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { SimApi } from './sim-api.service';
 import { DEFAULT_PROTOCOL_SETTINGS, ProtocolSettings } from '../models/protocol';
 
-const STORAGE_KEY = 'nextit.simulator.protocol.v1';
 
 @Injectable({ providedIn: 'root' })
 export class ProtocolSettingsStore {
+  private readonly api = inject(SimApi);
   private readonly _settings = signal<ProtocolSettings>(this.load());
   readonly settings = this._settings.asReadonly();
 
@@ -14,19 +15,10 @@ export class ProtocolSettingsStore {
     next.batchSize = Math.max(1, Math.min(500, Number(next.batchSize) || 50));
     next.mockFailRate = Math.max(0, Math.min(100, Number(next.mockFailRate) || 0));
     this._settings.set(next);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // memory only
-    }
+    this.api.saveSetting('protocol', next);
   }
 
   private load(): ProtocolSettings {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? { ...DEFAULT_PROTOCOL_SETTINGS, ...JSON.parse(raw) } : DEFAULT_PROTOCOL_SETTINGS;
-    } catch {
-      return DEFAULT_PROTOCOL_SETTINGS;
-    }
+    return { ...DEFAULT_PROTOCOL_SETTINGS, ...(this.api.setting<Partial<ProtocolSettings>>('protocol') ?? {}) };
   }
 }

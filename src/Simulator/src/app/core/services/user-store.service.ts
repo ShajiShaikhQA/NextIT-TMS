@@ -2,14 +2,13 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { generateAvatar } from '../models/avatar';
 import { randomUsers } from '../models/random-users';
 import { SimUser, SimUserInput } from '../models/user';
-import { StorageHealth } from './storage-health.service';
+import { SimApi } from './sim-api.service';
 
-const STORAGE_KEY = 'nextit.simulator.users.v1';
 
 /** Employees enrolled on the simulated devices (shared by all devices in Phase 1). */
 @Injectable({ providedIn: 'root' })
 export class UserStore {
-  private readonly storage = inject(StorageHealth);
+  private readonly api = inject(SimApi);
   private readonly _users = signal<SimUser[]>(this.load());
   readonly users = this._users.asReadonly();
   readonly count = computed(() => this._users().length);
@@ -94,21 +93,15 @@ export class UserStore {
 
   private save(users: SimUser[]): void {
     this._users.set(users);
-    this.storage.write(STORAGE_KEY, users);
+    this.api.save('people', users);
   }
 
   private load(): SimUser[] {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      const list = raw ? (JSON.parse(raw) as Partial<SimUser>[]) : [];
-      // Users saved by v0.4.0 have no photo or active flag: give them an avatar and keep them active.
-      return list.map((u) => ({
-        ...(u as SimUser),
-        photo: u.photo || generateAvatar(`${u.userId}-${u.name}`),
-        active: u.active ?? true
-      }));
-    } catch {
-      return [];
-    }
+    // Users saved by v0.4.0 have no photo or active flag: give them an avatar and keep them active.
+    return this.api.initial<Partial<SimUser>>('people').map((u) => ({
+      ...(u as SimUser),
+      photo: u.photo || generateAvatar(`${u.userId}-${u.name}`),
+      active: u.active ?? true
+    }));
   }
 }

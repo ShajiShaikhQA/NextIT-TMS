@@ -7,10 +7,9 @@ import { enrolledFactors } from '../models/user';
 import { AccessService } from './access.service';
 import { ActivityLog } from './activity-log.service';
 import { DeviceStore } from './device-store.service';
-import { StorageHealth } from './storage-health.service';
+import { SimApi } from './sim-api.service';
 import { UserStore } from './user-store.service';
 
-const STORAGE_KEY = 'nextit.simulator.attempts.v1';
 /** Attempts kept in the browser. The device buffer counter itself is not capped. */
 const MAX_ATTEMPTS = 5000;
 
@@ -42,7 +41,7 @@ export class AttendanceService {
   private readonly users = inject(UserStore);
   private readonly activity = inject(ActivityLog);
   private readonly access = inject(AccessService);
-  private readonly storage = inject(StorageHealth);
+  private readonly api = inject(SimApi);
 
   private readonly _attempts = signal<VerifyAttempt[]>(this.load());
   /** Newest first. */
@@ -199,22 +198,13 @@ export class AttendanceService {
     return (last?.log?.logId ?? 0) + 1;
   }
 
-  private persistTimer?: ReturnType<typeof setTimeout>;
-
   private save(attempts: VerifyAttempt[]): void {
     this._attempts.set(attempts);
-    // Writing thousands of records on every punch is slow during load tests: write at most twice a second.
-    clearTimeout(this.persistTimer);
-    this.persistTimer = setTimeout(() => this.storage.write(STORAGE_KEY, this._attempts()), 500);
+    // Saved to NextIT Bridge (SIM_LogBuffer) a moment later; only new or changed records are sent.
+    this.api.save('attempts', attempts);
   }
 
   private load(): VerifyAttempt[] {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      // Older versions copied the photo into every attempt; drop those copies to free storage.
-      return raw ? (JSON.parse(raw) as VerifyAttempt[]).map(({ photo: _photo, ...a }) => a as VerifyAttempt) : [];
-    } catch {
-      return [];
-    }
+    return this.api.initial<VerifyAttempt>('attempts');
   }
 }

@@ -1,4 +1,5 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { SimApi } from './sim-api.service';
 
 export type ActivityLevel = 'info' | 'success' | 'warning' | 'danger';
 
@@ -12,12 +13,12 @@ export interface ActivityEntry {
   level: ActivityLevel;
 }
 
-const STORAGE_KEY = 'nextit.simulator.activity.v1';
 const MAX_ENTRIES = 500;
 
 /** Running log of what happened to the fleet (start, stop, network loss, buffer full …). Newest first. */
 @Injectable({ providedIn: 'root' })
 export class ActivityLog {
+  private readonly api = inject(SimApi);
   private readonly _entries = signal<ActivityEntry[]>(this.load());
   readonly entries = this._entries.asReadonly();
 
@@ -40,19 +41,10 @@ export class ActivityLog {
 
   private save(entries: ActivityEntry[]): void {
     this._entries.set(entries);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-    } catch {
-      // keep in memory only
-    }
+    this.api.saveSetting('activity', entries);
   }
 
   private load(): ActivityEntry[] {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? (JSON.parse(raw) as ActivityEntry[]) : [];
-    } catch {
-      return [];
-    }
+    return this.api.setting<ActivityEntry[]>('activity') ?? [];
   }
 }

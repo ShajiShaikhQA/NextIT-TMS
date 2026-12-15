@@ -1,16 +1,17 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { DEVICE_MODELS, DeviceInput, VirtualDevice, deviceState, isBufferFull } from '../models/device';
 import { ActivityLog } from './activity-log.service';
+import { SimApi } from './sim-api.service';
 
-const STORAGE_KEY = 'nextit.simulator.devices.v1';
 
 /**
- * Holds all virtual devices and keeps them in the browser's localStorage,
+ * Holds all virtual devices and keeps them in the NextIT Bridge database (SIM_Devices),
  * so they survive a page refresh. One store per browser.
  */
 @Injectable({ providedIn: 'root' })
 export class DeviceStore {
   private readonly log = inject(ActivityLog);
+  private readonly api = inject(SimApi);
   private readonly _devices = signal<VirtualDevice[]>(this.load());
 
   readonly devices = this._devices.asReadonly();
@@ -137,20 +138,10 @@ export class DeviceStore {
 
   private save(devices: VirtualDevice[]): void {
     this._devices.set(devices);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(devices));
-    } catch {
-      // Storage full or blocked: keep working in memory.
-    }
+    this.api.save('devices', devices);
   }
 
   private load(): VirtualDevice[] {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      const list = raw ? (JSON.parse(raw) as Partial<VirtualDevice>[]) : [];
-      return list.map((d) => this.normalize(d));
-    } catch {
-      return [];
-    }
+    return this.api.initial<Partial<VirtualDevice>>('devices').map((d) => this.normalize(d));
   }
 }

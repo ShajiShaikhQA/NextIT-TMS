@@ -18,9 +18,9 @@ import { VirtualDevice } from '../models/device';
 import { SimUser } from '../models/user';
 import { deviceTimestamp } from '../models/device-clock';
 import { ActivityLog } from './activity-log.service';
+import { SimApi } from './sim-api.service';
 import { DeviceStore } from './device-store.service';
 
-const STORAGE_KEY = 'nextit.simulator.access.v1';
 const MAX_EVENTS = 1000;
 
 export type AccessDenial = 'No Access' | 'Outside Time Zone' | 'Holiday' | 'Anti-passback' | 'Door Locked';
@@ -41,6 +41,7 @@ export class AccessService {
   private readonly devices = inject(DeviceStore);
   private readonly activity = inject(ActivityLog);
 
+  private readonly api = inject(SimApi);
   private readonly _state = signal<AccessState>(this.load());
   readonly state = this._state.asReadonly();
   readonly doors = computed(() => this._state().doors);
@@ -310,11 +311,7 @@ export class AccessService {
 
   private mutate(fn: (s: AccessState) => AccessState): void {
     this._state.set(fn(this._state()));
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this._state()));
-    } catch {
-      // memory only
-    }
+    this.api.saveSetting('access', this._state());
   }
 
   private load(): AccessState {
@@ -329,9 +326,9 @@ export class AccessService {
       events: []
     };
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return defaults;
-      const saved = { ...defaults, ...JSON.parse(raw) } as AccessState;
+      const stored = this.api.setting<Partial<AccessState>>('access');
+      if (!stored) return defaults;
+      const saved = { ...defaults, ...stored } as AccessState;
       // Lock releases and open-door timers do not survive a page reload: start with doors closed and locked.
       saved.doors = saved.doors.map((d) => ({ ...d, sensor: 'Closed', openedAt: undefined, unlockedUntil: undefined }));
       return saved;
