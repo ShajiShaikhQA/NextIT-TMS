@@ -86,6 +86,8 @@
                                 </td>
                                 <td><a href="/devices/@r.Device.Id">@r.Device.Name</a>
                                     @if (!approved) { <span class="badge bg-light-warning ms-1">not approved</span> }
+                                    @if (r.Device.Connection == ConnectionState.NeverConnected) { <span class="badge bg-light-secondary ms-1" title="This device has never contacted the Gateway. Users are sent when it connects.">never connected</span> }
+                                    else if (r.Device.Connection == ConnectionState.Offline) { <span class="badge bg-light-danger ms-1" title="Users are sent when the device is back online.">offline</span> }
                                 </td>
                                 <td class="small">@(r.Device.Location ?? "–")</td>
                                 <td>
@@ -101,6 +103,13 @@
                         }
                         </tbody>
                     </table>
+                    @if (Model.Devices.Any(r => r.Device.Connection != ConnectionState.Online && r.Sync?.State is UserSyncState.Waiting or UserSyncState.Removing))
+                    {
+                        <div class="alert alert-warning small m-3 mb-0">
+                            Some devices are not connected, so the change waits for them. A device is connected when it calls the Gateway (address in NextIT Bridge Manager).
+                            For simulator devices: in the simulator open <strong>Integration → Protocol</strong> and choose <strong>HTTP server</strong> with the address <code>http://localhost:7081</code> (or click <strong>Send to NextIT Bridge</strong> in the yellow message).
+                        </div>
+                    }
                     @if (isAdmin && Model.Devices.Count > 0)
                     {
                         <div class="p-3 d-flex gap-2 border-top">

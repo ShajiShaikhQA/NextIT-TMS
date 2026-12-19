@@ -16,6 +16,8 @@ export interface ProtocolSettings {
   uploadPhotos: boolean;
   /** Built-in mock only: % of requests that fail, to test resends. */
   mockFailRate: number;
+  /** Settings format; 2 = devices talk to NextIT Bridge by default (older saved settings are moved over once). */
+  revision?: number;
 }
 
 export const DEFAULT_PROTOCOL_SETTINGS: ProtocolSettings = {
@@ -25,7 +27,8 @@ export const DEFAULT_PROTOCOL_SETTINGS: ProtocolSettings = {
   realtime: true,
   batchSize: 50,
   uploadPhotos: true,
-  mockFailRate: 0
+  mockFailRate: 0,
+  revision: 2
 };
 
 /** One HTTP exchange between a device and the server. */

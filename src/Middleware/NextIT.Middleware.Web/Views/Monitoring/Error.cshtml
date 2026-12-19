@@ -2,7 +2,26 @@
 @{
     ViewData["Title"] = $"Error #{Model.Id}";
 }
-<div class="mb-3"><a href="/monitoring/errors" class="btn btn-sm btn-light"><i class="feather icon-arrow-left"></i> Back to error logs</a></div>
+@{
+    var full = string.Join("\n", new[]
+    {
+        $"{Model.Level} #{Model.Id} at {Model.TimestampUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss} ({Model.Service} on {Model.MachineName})",
+        $"Message: {Model.Message}",
+        Model.Source is null ? null : $"Source: {Model.Source}",
+        Model.RequestPath is null ? null : $"Request: {Model.RequestPath}",
+        Model.UserName is null ? null : $"User: {Model.UserName}",
+        Model.ExceptionType is null ? null : $"{Model.ExceptionType}: {Model.ExceptionMessage}",
+        Model.Exception is null ? null : "\n" + Model.Exception,
+        Model.Properties is null ? null : "\nProperties: " + Model.Properties
+    }.Where(x => x is not null));
+    var search = Model.ExceptionType is null ? Model.Message : $"{Model.ExceptionType}: {Model.ExceptionMessage}";
+}
+<div class="mb-3 d-flex flex-wrap gap-2 align-items-center">
+    <a href="/monitoring/errors" class="btn btn-sm btn-light"><i class="feather icon-arrow-left"></i> Back to error logs</a>
+    <span class="flex-grow-1"></span>
+    <button type="button" class="btn btn-sm btn-light-primary" data-copy="@search" title="Exception type and message: paste it into a search engine"><i class="feather icon-search"></i> Copy for search</button>
+    <button type="button" class="btn btn-sm btn-primary" data-copy="@full" title="Everything on this page: message, details, stack trace and properties"><i class="feather icon-copy"></i> Copy full error</button>
+</div>
 <div class="row">
     <div class="col-xl-8">
         <div class="card">
@@ -75,3 +94,18 @@
         </div>
     </div>
 </div>
+
+<script>
+    document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+        const text = b.getAttribute('data-copy');
+        try {
+            await navigator.clipboard.writeText(text);
+        } catch {
+            const t = document.createElement('textarea');
+            t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove();
+        }
+        const html = b.innerHTML;
+        b.innerHTML = '<i class="feather icon-check"></i> Copied';
+        setTimeout(() => b.innerHTML = html, 1500);
+    }));
+</script>

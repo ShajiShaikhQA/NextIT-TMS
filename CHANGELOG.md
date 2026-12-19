@@ -5,6 +5,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [middleware-v0.5.2] / [simulator-v0.10.2] - 2026-12-19
+
+### NextIT Bridge (middleware)
+- Added
+  - **Copy for search** and **Copy full error** buttons on each error log entry.
+  - The user page shows when a device is *never connected* or *offline*, and explains why a push is still waiting.
+- Fixed
+  - A browser tab closing or reloading (for example Visual Studio's browser refresh) is no longer logged as an error ("The remote party closed the WebSocket connection…").
+
+### Simulator
+- Fixed
+  - **Users didn't sync between the simulator and Bridge**: settings saved by older versions kept devices on the built-in test server (mock), so they never really connected to Bridge. They are now moved to NextIT Bridge once, automatically.
+  - A yellow message shows whenever devices use the built-in test server or Push is off, with a **Send to NextIT Bridge** button.
+
 ## [middleware-v0.5.1] / [simulator-v0.10.1] - 2026-12-19
 
 ### NextIT Bridge (middleware)

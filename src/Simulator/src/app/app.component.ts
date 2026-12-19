@@ -6,6 +6,7 @@ import { NavigationEnd, Router, RouterModule } from '@angular/router';
 // project import
 import { SpinnerComponent } from './theme/shared/components/spinner/spinner.component';
 import { SimApi } from './core/services/sim-api.service';
+import { ProtocolSettingsStore } from './core/services/protocol-settings.service';
 
 @Component({
   selector: 'app-root',
@@ -16,6 +17,7 @@ import { SimApi } from './core/services/sim-api.service';
 export class AppComponent implements OnInit {
   private router = inject(Router);
   protected readonly api = inject(SimApi);
+  protected readonly protocol = inject(ProtocolSettingsStore);
 
   // life cycle event
   ngOnInit() {

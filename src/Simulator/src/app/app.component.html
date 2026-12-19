@@ -10,6 +10,16 @@
       NextIT Bridge not reachable · changes wait and retry
     }
   </div>
+  @if (api.status() === 'connected' && (protocol.settings().mode === 'mock' || !protocol.settings().enabled)) {
+    <div class="bridge-toast warn">
+      @if (!protocol.settings().enabled) {
+        Push devices are switched off, so they don't send anything to NextIT Bridge.
+      } @else {
+        Devices talk to the <strong>built-in test server</strong>, not NextIT Bridge, so Bridge sees them as "Never connected" and users, punches and commands don't reach it.
+      }
+      <button type="button" class="btn btn-sm btn-warning ms-2" (click)="protocol.useBridge()">Send to NextIT Bridge</button>
+    </div>
+  }
   @if (api.imported() > 0) {
     <div class="bridge-toast">
       Moved {{ api.imported() }} record(s) from this browser into NextIT Bridge. From now on the simulator's data lives in the Bridge database.

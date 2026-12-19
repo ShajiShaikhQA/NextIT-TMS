@@ -91,6 +91,7 @@ public static class DependencyInjection
             .ReadFrom.Configuration(configuration)
             .Enrich.FromLogContext()
             .Enrich.WithProperty("Service", serviceName)
+            .Filter.ByExcluding(ClientDisconnects.IsNoise)
             .WriteTo.Console()
             .WriteTo.Logger(l => l
                 .Filter.ByExcluding(e => e.Level >= LogEventLevel.Error)

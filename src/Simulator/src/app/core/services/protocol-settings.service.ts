@@ -18,7 +18,22 @@ export class ProtocolSettingsStore {
     this.api.saveSetting('protocol', next);
   }
 
+  /** Devices send to NextIT Bridge (the same Gateway the simulator keeps its data in). */
+  useBridge(): void {
+    this.update({ mode: 'http', serverUrl: this.api.bridgeUrl(), enabled: true });
+  }
+
   private load(): ProtocolSettings {
-    return { ...DEFAULT_PROTOCOL_SETTINGS, ...(this.api.setting<Partial<ProtocolSettings>>('protocol') ?? {}) };
+    const saved = this.api.setting<Partial<ProtocolSettings>>('protocol');
+    const s: ProtocolSettings = { ...DEFAULT_PROTOCOL_SETTINGS, ...(saved ?? {}) };
+    if (saved && (saved.revision ?? 1) < 2) {
+      // Older versions defaulted to the built-in test server (mock) and port 8081. The simulator now runs on NextIT Bridge,
+      // so its devices talk to Bridge too. Done once; "Built-in mock" can still be chosen again on the Protocol page.
+      s.mode = 'http';
+      s.serverUrl = this.api.bridgeUrl();
+      s.revision = 2;
+      queueMicrotask(() => this.api.saveSetting('protocol', s));
+    }
+    return s;
   }
 }
