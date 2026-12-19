@@ -34,6 +34,19 @@ public static class SimulatorEndpoints
             return r is { } x ? Results.Json(new { upserted = x.Upserted, deleted = x.Deleted }) : Results.NotFound(new { error = $"Unknown collection '{collection}'" });
         }));
 
+        // Photos for new simulator users, from the folder set in Settings → Simulator. Only names are listed; files are served one by one.
+        g.MapGet("/photos", (HttpContext ctx, CancellationToken ct) => Guard(ctx, ct, async _ =>
+        {
+            var folder = await PhotoFolderAsync(ctx, ct);
+            return Results.Json(new { configured = folder is not null, files = SimulatorPhotos.List(folder) });
+        }));
+
+        g.MapGet("/photos/{name}", (string name, HttpContext ctx, CancellationToken ct) => Guard(ctx, ct, async _ =>
+        {
+            var photo = SimulatorPhotos.Find(await PhotoFolderAsync(ctx, ct), name);
+            return photo is { } p ? Results.File(p.Path, p.ContentType) : Results.NotFound(new { error = "Photo not found" });
+        }));
+
         g.MapPut("/settings/{key}", (string key, JsonElement value, HttpContext ctx, CancellationToken ct) => Guard(ctx, ct, async store =>
         {
             if (!SimulatorStore.SettingKeys.Contains(key)) return Results.NotFound(new { error = $"Unknown setting '{key}'" });
@@ -41,6 +54,10 @@ public static class SimulatorEndpoints
             return Results.Json(new { saved = key });
         }));
     }
+
+    private static Task<string?> PhotoFolderAsync(HttpContext ctx, CancellationToken ct) =>
+        ctx.RequestServices.GetRequiredService<MiddlewareDbContext>().AppSettings.AsNoTracking()
+            .Where(x => x.Key == SimulatorPhotos.FolderSetting).Select(x => x.Value).FirstOrDefaultAsync(ct);
 
     /// <summary>Checks that Bridge is set up and the Simulator API is switched on, then runs the action.</summary>
     private static async Task<IResult> Guard(HttpContext ctx, CancellationToken ct, Func<SimulatorStore, Task<IResult>> action)

@@ -3,12 +3,14 @@ import { generateAvatar } from '../models/avatar';
 import { randomUsers } from '../models/random-users';
 import { SimUser, SimUserInput } from '../models/user';
 import { SimApi } from './sim-api.service';
+import { PhotoLibrary } from './photo-library.service';
 
 
 /** Employees enrolled on the simulated devices (shared by all devices in Phase 1). */
 @Injectable({ providedIn: 'root' })
 export class UserStore {
   private readonly api = inject(SimApi);
+  private readonly library = inject(PhotoLibrary);
   private readonly _users = signal<SimUser[]>(this.load());
   readonly users = this._users.asReadonly();
   readonly count = computed(() => this._users().length);
@@ -32,11 +34,13 @@ export class UserStore {
   create(input: SimUserInput): SimUser {
     const user: SimUser = { ...this.clean(input), id: crypto.randomUUID() };
     this.save([...this._users(), user]);
+    void this.givePhotos([user.id]);
     return user;
   }
 
   update(id: string, input: SimUserInput): void {
-    this.save(this._users().map((u) => (u.id === id ? { ...u, ...this.clean(input) } : u)));
+    // A new uploaded or webcam photo no longer comes from the photo folder.
+    this.save(this._users().map((u) => (u.id === id ? { ...u, ...this.clean(input), photoFile: input.photo === u.photo ? u.photoFile : undefined } : u)));
   }
 
   /** Replace photos: map of user id → photo data URL. */
@@ -58,6 +62,7 @@ export class UserStore {
     const names = new Set(this._users().map((u) => u.name));
     const fresh = randomUsers(count, maxId + 1, names).map((u) => ({ ...u, id: crypto.randomUUID() }));
     this.save([...this._users(), ...fresh]);
+    void this.givePhotos(fresh.map((u) => u.id));
     return fresh.length;
   }
 
@@ -79,6 +84,32 @@ export class UserStore {
     const existing = new Set(this._users().map((u) => u.userId));
     const fresh = samples.filter((s) => !existing.has(s.userId)).map((s) => ({ ...s, id: crypto.randomUUID() }));
     this.save([...this._users(), ...fresh]);
+    void this.givePhotos(fresh.map((u) => u.id));
+  }
+
+  /** Users that still have a drawn avatar get photos from the photo folder. Returns how many got one. */
+  async usePhotoFolder(): Promise<number> {
+    await this.library.refresh();
+    return this.givePhotos(this._users().filter((u) => isDrawn(u.photo)).map((u) => u.id));
+  }
+
+  /**
+   * New users (with a drawn avatar, not an uploaded or webcam photo) get the next unused photo from
+   * Bridge's photo folder. Without a folder they keep the drawn avatar.
+   */
+  private async givePhotos(ids: string[]): Promise<number> {
+    let n = 0;
+    for (const id of ids) {
+      const u = this._users().find((x) => x.id === id);
+      if (!u || !isDrawn(u.photo)) continue;
+      const used = this._users().map((x) => x.photoFile).filter((f): f is string => !!f);
+      const pick = await this.library.next(used);
+      if (!pick) break;
+      // The user may have changed meanwhile: only replace a photo that is still drawn.
+      this.save(this._users().map((x) => (x.id === id && isDrawn(x.photo) ? { ...x, photo: pick.photo, photoFile: pick.file } : x)));
+      n++;
+    }
+    return n;
   }
 
   private clean(input: SimUserInput): SimUserInput {
@@ -104,4 +135,9 @@ export class UserStore {
       active: u.active ?? true
     }));
   }
+}
+
+/** Drawn (generated SVG) avatar, as opposed to a real photo. */
+function isDrawn(photo: string): boolean {
+  return !photo || photo.startsWith('data:image/svg');
 }

@@ -5,6 +5,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [middleware-v0.5.5] / [simulator-v0.10.5] - 2026-12-20
+
+### NextIT Bridge (middleware)
+- Added
+  - **Settings → Simulator → Photo folder**: a folder on the Bridge PC with people's photos (JPG, PNG, WEBP, GIF, BMP). The Gateway lists it (`GET /sim/api/photos`) and serves single files (`GET /sim/api/photos/{name}`); only plain image file names inside the folder are served. Stored in SYS_Settings `Simulator.PhotoFolder`; the photos are never copied into the repository.
+
+### Simulator
+- Added
+  - **New users get the next unused photo from the photo folder** instead of a drawn avatar: users enrolled on a device, users sent by NextIT Bridge, users added in the Users list, random and sample users. Uploaded or webcam photos are kept. When all photos are used, they are used again.
+  - The photo shows on the device screen at check-in / check-out and is the attendance photo sent to Bridge.
+  - **Use folder photos** button in the Users list gives existing users with drawn avatars a folder photo.
+
 ## [middleware-v0.5.4] / [simulator-v0.10.4] - 2026-12-20
 
 ### NextIT Bridge (middleware)

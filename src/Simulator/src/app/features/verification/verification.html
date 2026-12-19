@@ -70,6 +70,10 @@
             <i class="feather icon-image"></i> Import photos
             <input type="file" accept="image/*" multiple hidden (change)="importPhotos($event)" />
           </label>
+          <button type="button" class="btn btn-sm btn-light-primary m-0" (click)="usePhotoFolder()" [disabled]="photoBusy()"
+            title="Users with a drawn avatar get photos from the photo folder set in NextIT Bridge (Settings → Simulator)">
+            <i class="feather icon-users"></i> {{ photoBusy() ? 'Loading photos…' : 'Use folder photos' }}
+          </button>
           <button type="button" class="btn btn-sm btn-light-primary m-0" (click)="users.addSamples()" title="Add 5 sample users"><i class="feather icon-zap"></i></button>
           <button type="button" class="btn btn-sm btn-primary m-0" (click)="addUser()"><i class="feather icon-user-plus"></i> Enroll</button>
         </div>

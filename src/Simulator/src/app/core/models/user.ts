@@ -26,6 +26,8 @@ export interface SimUser {
   validUntil: string;
   /** Employee photo as a data URL (generated avatar, upload or webcam capture). */
   photo: string;
+  /** Name of the file in Bridge's photo folder that the photo came from (so each new user gets a different one). */
+  photoFile?: string;
   /** Only active users can punch. */
   active: boolean;
 }

@@ -82,7 +82,8 @@ export function toJpeg(src: string, size = 240, quality = 0.8): Promise<string> 
       // cover-crop to a square
       const s = Math.min(img.naturalWidth || size, img.naturalHeight || size);
       const sx = ((img.naturalWidth || size) - s) / 2;
-      const sy = ((img.naturalHeight || size) - s) / 2;
+      // Portraits: keep more of the top, where the face usually is.
+      const sy = ((img.naturalHeight || size) - s) * 0.3;
       ctx.drawImage(img, sx, sy, s, s, 0, 0, size, size);
       resolve(canvas.toDataURL('image/jpeg', quality));
     };

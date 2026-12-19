@@ -21,6 +21,7 @@ import { FACTOR_ICONS, SimUser, enrolledFactors } from 'src/app/core/models/user
 import { AttendanceService } from 'src/app/core/services/attendance.service';
 import { DeviceStore } from 'src/app/core/services/device-store.service';
 import { UserStore } from 'src/app/core/services/user-store.service';
+import { PhotoLibrary } from 'src/app/core/services/photo-library.service';
 import { AccessService } from 'src/app/core/services/access.service';
 import { UserForm } from './user-form/user-form';
 import { DeviceTerminal } from '../device-terminal/device-terminal';
@@ -56,6 +57,7 @@ export class Verification {
   protected readonly attendance = inject(AttendanceService);
   private readonly access = inject(AccessService);
   private readonly modals = inject(NgbModal);
+  private readonly library = inject(PhotoLibrary);
 
   protected readonly modes = VERIFY_MODES;
   protected readonly outcomes = OUTCOMES;
@@ -90,6 +92,7 @@ export class Verification {
   protected readonly userLimit = signal(25);
   protected readonly tab = signal<'employees' | 'logs'>('logs');
   protected readonly importMessage = signal('');
+  protected readonly photoBusy = signal(false);
   protected readonly limit = signal(20);
 
   protected readonly now = signal(Date.now());
@@ -232,6 +235,26 @@ export class Verification {
     this.importMessage.set(
       `${photos.size} photo(s) assigned.` + (left > 0 ? ` ${left} not used (no more users with an illustrated avatar).` : '')
     );
+  }
+
+  /** Drawn avatars → photos from Bridge's photo folder. */
+  protected async usePhotoFolder(): Promise<void> {
+    this.photoBusy.set(true);
+    try {
+      const n = await this.users.usePhotoFolder();
+      const lib = this.library;
+      this.importMessage.set(
+        !lib.configured()
+          ? 'No photo folder is set. In NextIT Bridge open Settings → Simulator → Photo folder, enter the folder and save.'
+          : lib.files().length === 0
+            ? 'The photo folder has no images Bridge can read (JPG, PNG, WEBP, GIF or BMP), or the folder was not found.'
+            : n === 0
+              ? 'Every user already has a photo. New users get the next photo from the folder automatically.'
+              : `${n} user(s) got a photo from the folder (${lib.files().length} image(s) in it). New users get the next photo automatically.`
+      );
+    } finally {
+      this.photoBusy.set(false);
+    }
   }
 
   protected removeUser(u: SimUser): void {

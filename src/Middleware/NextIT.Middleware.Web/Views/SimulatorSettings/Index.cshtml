@@ -28,6 +28,28 @@
     </div>
     <div class="col-xl-6">
         <div class="card">
+            <div class="card-header d-flex align-items-center">
+                <h5 class="mb-0 flex-grow-1">Photo folder</h5>
+                @if (Model.PhotoFolder is not null)
+                {
+                    <span class="badge @(Model.PhotoFolderExists && Model.PhotoCount > 0 ? "bg-success" : "bg-warning")">@(Model.PhotoFolderExists ? $"{Model.PhotoCount} image(s)" : "folder not found")</span>
+                }
+            </div>
+            <div class="card-body">
+                <p>New users in the simulator get the next unused photo from this folder (instead of a drawn avatar). The same photo shows when they check in or out and is sent to Bridge with the punch.</p>
+                <form method="post" asp-antiforgery="true" action="/configuration/simulator/photos">
+                    <label class="form-label small" for="folder">Folder on this PC (JPG, PNG, WEBP, GIF or BMP; up to 10 MB each)</label>
+                    <div class="input-group input-group-sm">
+                        <input id="folder" name="folder" class="form-control" value="@Model.PhotoFolder" placeholder="C:\Photos\People" maxlength="400" />
+                        <button class="btn btn-primary"><i class="feather icon-save"></i> Save</button>
+                    </div>
+                    <div class="form-text">The photos stay in the folder; the Gateway reads them. Leave empty and save to use drawn avatars. Use photos you are allowed to use (staff who agreed, licensed or generated faces).</div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-6">
+        <div class="card">
             <div class="card-header"><h5 class="mb-0">Simulator data</h5></div>
             <div class="card-body">
                 <dl class="row mb-3">
