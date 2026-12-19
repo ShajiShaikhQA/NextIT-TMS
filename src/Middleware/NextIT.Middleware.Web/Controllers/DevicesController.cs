@@ -172,6 +172,42 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
         return RedirectToAction(nameof(Detail), new { id });
     }
 
+    /// <summary>
+    /// Deletes the device and everything Bridge stored for it: punches, photos (also the files), uploads, commands, history.
+    /// A device that is still running and connects again comes back as a new device waiting for approval.
+    /// </summary>
+    [HttpPost("{id:long}/delete"), Authorize(Policy = "Admin")]
+    public async Task<IActionResult> Delete(long id, CancellationToken ct)
+    {
+        var device = await db.Devices.AsNoTracking().FirstOrDefaultAsync(d => d.Id == id, ct);
+        if (device is null) return NotFound();
+
+        var photoPaths = await db.DevicePhotos.Where(x => x.DeviceId == id).Select(x => x.RelativePath).ToListAsync(ct);
+        var punches = await db.DevicePunches.Where(x => x.DeviceId == id).ExecuteDeleteAsync(ct);
+        var photos = await db.DevicePhotos.Where(x => x.DeviceId == id).ExecuteDeleteAsync(ct);
+        await db.NormalizedEvents.Where(x => x.DeviceId == id).ExecuteDeleteAsync(ct);
+        await db.RawDeviceLogs.Where(x => x.DeviceId == id).ExecuteDeleteAsync(ct);
+        await db.Notifications.Where(x => x.DeviceId == id).ExecuteDeleteAsync(ct);
+        await db.Devices.Where(x => x.Id == id).ExecuteDeleteAsync(ct); // commands, checkpoints and history go with it
+
+        var root = Path.GetFullPath(MiddlewarePaths.PhotosFolder);
+        foreach (var rel in photoPaths)
+        {
+            try
+            {
+                var full = Path.GetFullPath(Path.Combine(root, rel));
+                if (full.StartsWith(root, StringComparison.OrdinalIgnoreCase) && System.IO.File.Exists(full)) System.IO.File.Delete(full);
+            }
+            catch (IOException) { /* a locked photo stays on disk */ }
+        }
+
+        await audit.WriteAsync(User.Identity!.Name!, "Device deleted", $"DEV_Devices #{id} {device.SerialNumber}",
+            $"{device.Name}; {punches} punches, {photos} photos removed", Ip(), ct);
+        log.LogInformation("Device {Serial} ({Name}) deleted by {User} with {Punches} punches and {Photos} photos", device.SerialNumber, device.Name, User.Identity!.Name, punches, photos);
+        TempData["Info"] = $"{device.Name} deleted with {punches} punch(es) and {photos} photo(s).";
+        return RedirectToAction(nameof(Index));
+    }
+
     [HttpGet("logs")]
     public async Task<IActionResult> Logs([FromQuery] PunchFilter f, CancellationToken ct)
     {

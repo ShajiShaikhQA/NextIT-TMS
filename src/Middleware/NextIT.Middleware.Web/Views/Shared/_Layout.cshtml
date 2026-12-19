@@ -27,7 +27,11 @@
                     <li class="pc-item @Active("/")"><a href="/" class="pc-link"><span class="pc-micon"><i class="feather icon-home"></i></span><span class="pc-mtext">Dashboard</span></a></li>
 
                     <li class="pc-item pc-caption"><label>Devices</label></li>
-                    <li class="pc-item @(path.StartsWith("/devices", StringComparison.OrdinalIgnoreCase) && !path.StartsWith("/devices/logs", StringComparison.OrdinalIgnoreCase) ? "active" : "")"><a href="/devices" class="pc-link"><span class="pc-micon"><i class="feather icon-tablet"></i></span><span class="pc-mtext">Devices</span><span class="badge bg-warning ms-auto d-none" id="nav-pending-devices" title="Waiting for approval"></span></a></li>
+                    <li class="pc-item @(path.StartsWith("/devices", StringComparison.OrdinalIgnoreCase) && !path.StartsWith("/devices/logs", StringComparison.OrdinalIgnoreCase) && !path.StartsWith("/devices/discover", StringComparison.OrdinalIgnoreCase) ? "active" : "")"><a href="/devices" class="pc-link"><span class="pc-micon"><i class="feather icon-tablet"></i></span><span class="pc-mtext">Devices</span><span class="badge bg-warning ms-auto d-none" id="nav-pending-devices" title="Waiting for approval"></span></a></li>
+                    @if (isAdmin)
+                    {
+                        <li class="pc-item @Active("/devices/discover")"><a href="/devices/discover" class="pc-link"><span class="pc-micon"><i class="feather icon-radio"></i></span><span class="pc-mtext">Discover devices</span></a></li>
+                    }
                     <li class="pc-item @Active("/devices/logs")"><a href="/devices/logs" class="pc-link"><span class="pc-micon"><i class="feather icon-list"></i></span><span class="pc-mtext">Device logs</span></a></li>
                     <li class="pc-item @Active("/notifications")"><a href="/notifications" class="pc-link"><span class="pc-micon"><i class="feather icon-bell"></i></span><span class="pc-mtext">Notifications</span></a></li>
 

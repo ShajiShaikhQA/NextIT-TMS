@@ -20,7 +20,7 @@ export interface ProtocolSettings {
 
 export const DEFAULT_PROTOCOL_SETTINGS: ProtocolSettings = {
   enabled: true,
-  mode: 'mock',
+  mode: 'http',
   serverUrl: 'http://localhost:7081',
   realtime: true,
   batchSize: 50,

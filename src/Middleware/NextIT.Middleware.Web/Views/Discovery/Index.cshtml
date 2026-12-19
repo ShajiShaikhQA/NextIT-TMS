@@ -1,0 +1,183 @@
+@model DiscoveryViewModel
+@using NextIT.Middleware.Infrastructure.Devices
+@{
+    ViewData["Title"] = "Discover devices";
+    var notAdded = Model.Simulated.Count(s => s.BridgeDeviceId is null);
+}
+<p class="text-muted">Devices that push to Bridge appear under <a href="/devices">Devices</a> by themselves. Use this page for simulated devices, devices on the network, and devices you add by hand.</p>
+
+<div class="card">
+    <div class="card-header d-flex align-items-center flex-wrap gap-2">
+        <div class="flex-grow-1">
+            <h5 class="mb-0">Simulated devices</h5>
+            <small class="text-muted">From the NextIT simulator (SIM_Devices).</small>
+        </div>
+        @if (notAdded > 0)
+        {
+            <form method="post" asp-antiforgery="true" action="/devices/discover/simulated">
+                <button class="btn btn-sm btn-primary"><i class="feather icon-plus"></i> Add all @notAdded</button>
+            </form>
+        }
+    </div>
+    <div class="card-body p-0">
+        @if (!Model.SimulatorEnabled)
+        {
+            <p class="p-3 mb-0 text-muted">The Simulator API is switched off (<a href="/configuration/simulator">Settings → Simulator</a>).</p>
+        }
+        else if (Model.Simulated.Count == 0)
+        {
+            <p class="p-3 mb-0 text-muted">No simulated devices yet. Add devices in the simulator (Devices → Add device); they appear here.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead><tr><th class="ps-4">Device</th><th>IP address</th><th>Protocol</th><th>Use</th><th>In Bridge</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var s in Model.Simulated)
+                    {
+                        <tr>
+                            <td class="ps-4"><span class="fw-semibold">@s.Name</span><div class="small text-muted">@s.SerialNumber · @(s.Model ?? "") · @(s.Location ?? "")</div></td>
+                            <td class="small">@(s.IpAddress ?? "–")</td>
+                            <td>@s.Protocol</td>
+                            <td class="small">@s.Type<div class="text-muted">@Display.DirectionText(s.Direction)</div></td>
+                            <td>
+                                @if (s.BridgeDeviceId is { } id)
+                                {
+                                    <a href="/devices/@id" class="badge bg-light-success">Added</a>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-light-secondary">Not yet</span>
+                                }
+                            </td>
+                            <td class="text-end pe-4">
+                                @if (s.BridgeDeviceId is null)
+                                {
+                                    <form method="post" asp-antiforgery="true" action="/devices/discover/simulated/@s.SimId">
+                                        <button class="btn btn-sm btn-light-primary"><i class="feather icon-plus"></i> Add</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <p class="small text-muted px-4 py-2 mb-0">Push devices also need the simulator's Integration → Protocol set to <strong>HTTP server</strong> with this Bridge's Gateway address, so their punches reach Bridge. Bridge polling Pull devices comes in a later version.</p>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Scan the network</h5>
+        <small class="text-muted">Tries a connection to device ports on each address in the range (up to @NetworkScanner.MaxAddresses addresses). Some networks do not allow scans: ask IT first on customer sites.</small>
+    </div>
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3"><label class="form-label small">From</label><input name="from" value="@Model.From" class="form-control form-control-sm" placeholder="192.168.1.1" /></div>
+            <div class="col-md-3"><label class="form-label small">To</label><input name="to" value="@Model.To" class="form-control form-control-sm" placeholder="192.168.1.254" /></div>
+            <div class="col-md-3"><label class="form-label small">Ports</label><input name="ports" value="@Model.Ports" class="form-control form-control-sm" /></div>
+            <div class="col-md-3 d-grid"><button class="btn btn-sm btn-primary" onclick="this.innerText='Scanning…'"><i class="feather icon-radio"></i> Scan</button></div>
+        </form>
+        @if (Model.LocalAddresses.Count > 0)
+        {
+            <p class="small text-muted mt-2 mb-0">This PC: @string.Join(", ", Model.LocalAddresses)</p>
+        }
+        @if (Model.ScanError is not null)
+        {
+            <div class="alert alert-warning mt-3 mb-0">@Model.ScanError</div>
+        }
+        else if (Model.Scanned)
+        {
+            <p class="small mt-3">@Model.Results.Count found in @Model.ScanSeconds.ToString("0.0") seconds.</p>
+            @if (Model.Results.Count > 0)
+            {
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Address</th><th>Port</th><th>Looks like</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var r in Model.Results)
+                    {
+                        <tr>
+                            <td>@r.IpAddress</td>
+                            <td>@r.Port</td>
+                            <td>@r.What</td>
+                            <td class="text-end">
+                                @if (r.BridgeDeviceId is { } id)
+                                {
+                                    <a href="/devices/@id" class="badge bg-light-success">In Bridge</a>
+                                }
+                                else if (r.SimSerial is null)
+                                {
+                                    <a href="?ip=@r.IpAddress&port=@r.Port#manual" class="btn btn-sm btn-light-primary">Add…</a>
+                                }
+                                else
+                                {
+                                    <span class="small text-muted">add it under Simulated devices</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            }
+        }
+    </div>
+</div>
+
+<div class="card" id="manual">
+    <div class="card-header"><h5 class="mb-0">Add a device by hand</h5></div>
+    <div class="card-body">
+        <form method="post" asp-antiforgery="true" action="/devices/discover/manual">
+            <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+            <div class="row g-2">
+                <div class="col-md-4">
+                    <label class="form-label small" for="Manual_SerialNumber">Serial number</label>
+                    <input asp-for="Manual.SerialNumber" class="form-control form-control-sm" />
+                    <span asp-validation-for="Manual.SerialNumber" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4"><label class="form-label small" for="Manual_Name">Name</label><input asp-for="Manual.Name" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small" for="Manual_Location">Location</label><input asp-for="Manual.Location" class="form-control form-control-sm" /></div>
+                <div class="col-md-4">
+                    <label class="form-label small" for="Manual_IpAddress">IP address</label>
+                    <input asp-for="Manual.IpAddress" class="form-control form-control-sm" placeholder="192.168.1.201" />
+                    <span asp-validation-for="Manual.IpAddress" class="text-danger small"></span>
+                </div>
+                <div class="col-md-2"><label class="form-label small" for="Manual_Port">Port</label><input asp-for="Manual.Port" class="form-control form-control-sm" /></div>
+                <div class="col-md-3">
+                    <label class="form-label small" for="Manual_Vendor">Brand</label>
+                    <select asp-for="Manual.Vendor" class="form-select form-select-sm">
+                        <option>ZKTeco</option><option>Hikvision</option><option>ACTAtek</option><option>Iris ID</option><option>Bluebird</option><option>Other</option>
+                    </select>
+                </div>
+                <div class="col-md-3"><label class="form-label small" for="Manual_Model">Model</label><input asp-for="Manual.Model" class="form-control form-control-sm" /></div>
+                <div class="col-md-3">
+                    <label class="form-label small" for="Manual_Protocol">Connection mode</label>
+                    <select asp-for="Manual.Protocol" class="form-select form-select-sm">
+                        <option value="Pull">Pull (Bridge calls the device)</option>
+                        <option value="Push">Push (device calls Bridge)</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small" for="Manual_DeviceType">Used for</label>
+                    <select asp-for="Manual.DeviceType" class="form-select form-select-sm"><option value="Attendance">Attendance</option><option value="Access">Access control</option></select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small" for="Manual_Direction">Direction</label>
+                    <select asp-for="Manual.Direction" class="form-select form-select-sm"><option value="InOut">In and out</option><option value="In">In only</option><option value="Out">Out only</option></select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small" for="Manual_TimeZone">Time zone</label>
+                    <select asp-for="Manual.TimeZone" class="form-select form-select-sm">
+                        @foreach (var z in DeviceTime.Common)
+                        {
+                            <option value="@z">@z</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <button class="btn btn-sm btn-primary mt-3"><i class="feather icon-plus"></i> Add device</button>
+        </form>
+    </div>
+</div>

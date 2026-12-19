@@ -5,6 +5,24 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [middleware-v0.4.1] / [simulator-v0.9.1] - 2026-12-19
+
+### NextIT Bridge (middleware)
+- Added
+  - **Devices → Discover devices** (Admin):
+    - **Simulated devices**: every device in the simulator (SIM_Devices), whether it is already in Bridge, **Add** or **Add all** (added approved, with name, location, use, direction, time zone, IP and protocol).
+    - **Network scan**: an IP range and ports (default 4370 ZKTeco, 80 web, 8000 Hikvision); lists addresses that answer, and simulated devices whose virtual IP is in the range.
+    - **Add a device by hand**: serial number, IP, port, brand, model, Push or Pull, location, use, direction, time zone.
+  - **Delete device** (device page and device list, Admin): removes the device with its punches, photos (also the files), uploads, commands and history. A device that is still running comes back as a new device waiting for approval.
+  - Devices have a **port** (for Pull mode); the device page shows the real connection mode.
+- Changed
+  - Visual Studio's browser-refresh connection errors are no longer written to the error log.
+  - The .NET SDK in `global.json` may roll forward to a newer major version (projects still target .NET 10).
+
+### Simulator
+- Changed
+  - New installs send to NextIT Bridge (HTTP server) by default instead of the built-in mock server.
+
 ## [middleware-v0.4.0] / [simulator-v0.9.0] - 2026-12-15
 
 ### NextIT Bridge (middleware)

@@ -36,6 +36,9 @@ public class Device
     /// <summary>The device's own IP address (reported by the device, or the address of its first contact).</summary>
     public string? IpAddress { get; set; }
 
+    /// <summary>TCP port Bridge uses to reach the device in Pull mode (ZKTeco 4370, Hikvision 80 …). Not used in Push mode.</summary>
+    public int? Port { get; set; }
+
     /// <summary>Address the last request came from (can differ from <see cref="IpAddress"/> behind NAT or for the simulator).</summary>
     public string? LastAddress { get; set; }
 

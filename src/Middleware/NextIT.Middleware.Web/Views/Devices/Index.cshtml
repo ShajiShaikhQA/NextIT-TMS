@@ -20,7 +20,12 @@
             <input type="hidden" name="status" value="@Model.Status" />
             <div class="col-md-6"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search name, serial number, location or IP address" /></div>
             <div class="col-md-2 d-grid"><button class="btn btn-sm btn-primary"><i class="feather icon-search"></i> Search</button></div>
-            <div class="col-md-4 small text-muted">New devices appear automatically on their first contact with the Gateway.</div>
+            <div class="col-md-4 text-md-end">
+                @if (User.IsInRole("Admin"))
+                {
+                    <a href="/devices/discover" class="btn btn-sm btn-light-primary"><i class="feather icon-radio"></i> Discover / add devices</a>
+                }
+            </div>
         </form>
     </div>
     <div class="card-body p-0 border-top">
@@ -63,6 +68,13 @@
                                     </form>
                                 }
                                 <a href="/devices/@d.Id" class="btn btn-sm btn-light-primary">Open</a>
+                                @if (User.IsInRole("Admin"))
+                                {
+                                    <form method="post" asp-antiforgery="true" action="/devices/@d.Id/delete" class="d-inline"
+                                          onsubmit="return confirm('Delete this device and all its punches, photos and history from Bridge?');">
+                                        <button class="btn btn-sm btn-light-danger" title="Delete"><i class="feather icon-trash-2"></i></button>
+                                    </form>
+                                }
                             </td>
                         </tr>
                     }

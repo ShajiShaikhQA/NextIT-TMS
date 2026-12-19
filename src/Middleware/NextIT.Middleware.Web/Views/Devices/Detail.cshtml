@@ -20,6 +20,10 @@
             {
                 <form method="post" asp-antiforgery="true" action="/devices/@d.Id/approve"><button class="btn btn-sm btn-success"><i class="feather icon-check"></i> Approve</button></form>
             }
+            <form method="post" asp-antiforgery="true" action="/devices/@d.Id/delete"
+                  onsubmit="return confirm('Delete this device and all its punches, photos and history from Bridge? This cannot be undone. If the device is still running and connects again, it comes back as a new device waiting for approval.');">
+                <button class="btn btn-sm btn-outline-danger"><i class="feather icon-trash-2"></i> Delete</button>
+            </form>
             @if (d.Status != DeviceStatus.Blocked)
             {
                 <form method="post" asp-antiforgery="true" action="/devices/@d.Id/block" onsubmit="return confirm('Block this device? Bridge will refuse its requests.');"><button class="btn btn-sm btn-outline-danger"><i class="feather icon-slash"></i> Block</button></form>
@@ -88,10 +92,8 @@ else if (d.Status == DeviceStatus.Blocked)
                         </div>
                         <div class="col-5">
                             <label class="form-label small" for="conn-mode">Connection mode</label>
-                            <select id="conn-mode" class="form-select form-select-sm" disabled>
-                                <option selected>Push (device calls Bridge)</option>
-                                <option>Pull (Bridge calls device) – v0.4.0</option>
-                            </select>
+                            <input id="conn-mode" class="form-control form-control-sm" disabled
+                                   value="@(d.Protocol == "Pull" ? $"Pull (Bridge calls the device{(d.Port is { } p ? $", port {p}" : "")})" : "Push (device calls Bridge)")" />
                         </div>
                     </div>
                     @if (d.EditedUtc is null)
