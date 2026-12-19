@@ -45,6 +45,9 @@
                 <small class="text-muted">{{ dev.model }} · {{ dev.direction === 'InOut' ? 'In/Out readers' : dev.direction + ' reader' }}</small>
                 <span class="badge {{ stateBadge[devState(dev)] }}">{{ devState(dev) }}</span>
                 <code class="small">{{ dev.serialNumber }}</code>
+                @if (access.isBridgeManaged(dev.id)) {
+                  <span class="badge bg-info-subtle text-info" title="Time zones, holidays, who may open the doors and anti-passback come from NextIT Bridge (Access control). Groups made here don't apply to these doors.">Rules from NextIT Bridge</span>
+                }
                 <button type="button" class="btn btn-sm btn-light-primary py-0" title="Edit the device" (click)="editDevice(dev)"><i class="feather icon-edit-2"></i></button>
                 <button type="button" class="btn btn-sm btn-light-danger py-0" title="Delete the device and its doors" (click)="deleteDevice(dev)"><i class="feather icon-trash-2"></i></button>
                 <div class="form-check form-switch ms-auto mb-0">
@@ -112,13 +115,17 @@
             <tbody>
               @for (g of access.state().groups; track g.id) {
                 <tr>
-                  <td class="ps-3 fw-semibold">{{ g.name }}</td>
+                  <td class="ps-3 fw-semibold">{{ g.name }} @if (g.source === 'bridge') { <span class="badge bg-info-subtle text-info ms-1">From NextIT Bridge</span> }</td>
                   <td class="small">{{ tzName(g.timeZoneId) }}</td>
                   <td class="small">{{ doorNames(g) }}</td>
                   <td class="small">{{ g.allUsers ? 'All users' : g.userIds.length + ' user(s)' }}</td>
                   <td class="text-end pe-3 text-nowrap">
-                    <button type="button" class="btn btn-sm btn-light-primary py-0 me-1" (click)="editGroup(g)" title="Edit"><i class="feather icon-edit-2"></i></button>
-                    <button type="button" class="btn btn-sm btn-light-danger py-0" (click)="access.removeGroup(g.id)" title="Delete"><i class="feather icon-trash-2"></i></button>
+                    @if (g.source !== 'bridge') {
+                      <button type="button" class="btn btn-sm btn-light-primary py-0 me-1" (click)="editGroup(g)" title="Edit"><i class="feather icon-edit-2"></i></button>
+                      <button type="button" class="btn btn-sm btn-light-danger py-0" (click)="access.removeGroup(g.id)" title="Delete"><i class="feather icon-trash-2"></i></button>
+                    } @else {
+                      <small class="text-muted" title="Change it in NextIT Bridge → Access groups">read-only</small>
+                    }
                   </td>
                 </tr>
               } @empty {
@@ -170,8 +177,12 @@
                     <td class="ps-3 fw-semibold text-nowrap">{{ tz.name }}</td>
                     <td class="small text-muted">{{ daySummary(tz) }}@if (tz.holidaysApply) { · closed on holidays }</td>
                     <td class="text-end pe-3 text-nowrap">
-                      <button type="button" class="btn btn-sm btn-light-primary py-0 me-1" (click)="editTz(tz)"><i class="feather icon-edit-2"></i></button>
-                      <button type="button" class="btn btn-sm btn-light-danger py-0" (click)="removeTz(tz)"><i class="feather icon-trash-2"></i></button>
+                      @if (tz.source !== 'bridge') {
+                        <button type="button" class="btn btn-sm btn-light-primary py-0 me-1" (click)="editTz(tz)"><i class="feather icon-edit-2"></i></button>
+                        <button type="button" class="btn btn-sm btn-light-danger py-0" (click)="removeTz(tz)"><i class="feather icon-trash-2"></i></button>
+                      } @else {
+                        <small class="text-muted">read-only</small>
+                      }
                     </td>
                   </tr>
                 }
@@ -191,7 +202,9 @@
                   <li class="list-group-item d-flex align-items-center px-0 py-1">
                     <span class="font-monospace small me-2">{{ h.date }}</span>
                     <span class="small me-auto">{{ h.name }}</span>
-                    <button type="button" class="btn btn-sm btn-link text-danger py-0" (click)="access.removeHoliday(h.id)"><i class="feather icon-x"></i></button>
+                    @if (h.source !== 'bridge') {
+                      <button type="button" class="btn btn-sm btn-link text-danger py-0" (click)="access.removeHoliday(h.id)"><i class="feather icon-x"></i></button>
+                    }
                   </li>
                 } @empty {
                   <li class="list-group-item px-0 small text-muted">No holidays.</li>

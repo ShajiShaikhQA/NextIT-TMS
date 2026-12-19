@@ -5,6 +5,28 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [middleware-v0.6.0] / [simulator-v0.11.0] - 2026-12-20
+
+### NextIT Bridge (middleware)
+- Added – **Access control** (menu: Doors, Access groups, Time zones & holidays, Door events). Bridge is the master of access rules.
+  - **Doors:** one per channel of every approved Access device (inBio 160/260/460, C3-200/400 → 1/2/4 doors), named after the device unless renamed. Open a door, lock down, emergency open, back to normal (per door or all), unlock and held-open seconds, anti-passback per device.
+  - **Access groups:** time zone + doors (or all doors) + users (or all active users).
+  - **Time zones** (a window per weekday, closed on holidays or not; up to 50) and **holidays**. Defaults: 24/7, Office hours (Sun–Thu 07:00–19:00), Qatar National Day. No default group: nobody opens a door until an Admin adds one.
+  - **Rules to devices:** every change queues the full rule set for the access devices (ZKTeco Push: `DATA DELETE/UPDATE timezone`, `holiday`, `userauthorize`, `SET OPTIONS AntiPassback/Door<n>Drivertime/Detectortime`). Older rule commands not sent yet are cancelled. Each device shows *Waiting / Sent / Device has the rules / Failed*. Also sent when an access device is approved or reports itself, and when users are added, changed, approved or deleted.
+  - **Door events:** devices upload `table=rtlog`; events are stored once each (ACC_Events) with names (granted, denied: no access / outside time / locked / not registered, door opened / closed, exit button, remote open) and **alarms** (forced open, held open, duress, anti-passback, emergency open) that raise a notification and can be acknowledged. Filter by device, user, alarms only; alarm count in the menu.
+  - Commands per heartbeat raised from 10 to 50 so rule sets arrive faster.
+- Database: new tables ACC_TimeZones, ACC_Holidays, ACC_Doors, ACC_Groups, ACC_GroupDoors, ACC_GroupUsers, ACC_RuleSync, ACC_Events and column DEV_Devices.AntiPassback (**add a migration**: `scripts\add-migration.cmd AccessControl`).
+
+### Simulator
+- Added
+  - **Users** menu: every simulator user with the devices they are on (same list as the Punch Terminal's Users tab).
+  - **Devices page:** the number under **Users** opens a popup with the device's users (photo, credentials, where they came from).
+  - **Access devices follow NextIT Bridge:** the simulator applies Bridge's time zones, holidays, user authorizations, anti-passback, door times, door modes and remote open. Those doors use only Bridge's rules ("Rules from NextIT Bridge"); Bridge's groups and time zones are read-only here.
+  - Door events (granted, denied, door opened/closed, exit button, remote open, alarms) are sent to Bridge as `rtlog` with ZKTeco event codes.
+  - Edit and delete a device from the Access Control page.
+- Fixed
+  - Access Control showed **old device names**: door names now follow the device name (unless renamed), and doors, group entries and anti-passback of deleted devices are removed. The Devices list is the only source of devices.
+
 ## [middleware-v0.5.5] / [simulator-v0.10.5] - 2026-12-20
 
 ### NextIT Bridge (middleware)

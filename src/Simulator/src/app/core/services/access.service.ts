@@ -23,6 +23,9 @@ import { DeviceStore } from './device-store.service';
 
 const MAX_EVENTS = 1000;
 
+/** ZKTeco event codes for denials (what the device reports to NextIT Bridge). */
+const DENIAL_CODE: Record<AccessDenial, number> = { 'No Access': 23, 'Outside Time Zone': 22, Holiday: 22, 'Anti-passback': 24, 'Door Locked': 21 };
+
 export type AccessDenial = 'No Access' | 'Outside Time Zone' | 'Holiday' | 'Anti-passback' | 'Door Locked';
 
 export interface AccessDecision {
@@ -75,10 +78,12 @@ export class AccessService {
       user,
       event: result.granted ? `Access granted (${reader})` : `Access denied: ${result.note}`,
       granted: result.granted,
-      alarm: result.denial === 'Anti-passback' ? 'Anti-passback' : undefined
+      alarm: result.denial === 'Anti-passback' ? 'Anti-passback' : undefined,
+      code: result.granted ? 0 : DENIAL_CODE[result.denial ?? 'No Access'],
+      direction: reader
     });
     if (result.granted && duress) {
-      this.addEvent({ deviceTime, door, device, user, event: 'Duress verification — silent alarm', granted: true, alarm: 'Duress' });
+      this.addEvent({ deviceTime, door, device, user, event: 'Duress verification — silent alarm', granted: true, alarm: 'Duress', code: 103, direction: reader });
       this.activity.add(`Duress alarm at ${door.name} (${user.name})`, 'danger', device);
     }
     return { ...result, door };
@@ -89,13 +94,17 @@ export class AccessService {
     if (door.mode === 'Locked down') return { granted: false, denial: 'Door Locked', note: 'Door is locked down' };
 
     const s = this._state();
-    const groups = s.groups.filter((g) => (g.allDoors || g.doorIds.includes(door.id)) && (g.allUsers || g.userIds.includes(user.userId)));
+    // Doors of a device managed by NextIT Bridge follow only Bridge's authorizations for that device.
+    const managed = (s.bridgeManaged ?? []).includes(device.id);
+    const groups = s.groups
+      .filter((g) => (managed ? g.source === 'bridge' && g.deviceId === device.id : g.source !== 'bridge'))
+      .filter((g) => (g.allDoors || g.doorIds.includes(door.id)) && (g.allUsers || g.userIds.includes(user.userId)));
     if (groups.length === 0) return { granted: false, denial: 'No Access', note: 'Not in an access group for this door' };
 
     const date = deviceTime.slice(0, 10);
     const hhmm = deviceTime.slice(11, 16);
     const weekday = new Date(date + 'T00:00:00').getDay();
-    const isHoliday = s.holidays.some((h) => h.date === date);
+    const isHoliday = s.holidays.some((h) => h.date === date && (managed ? h.source === 'bridge' : h.source !== 'bridge'));
 
     let holidayBlocked = false;
     const inTime = groups.some((g) => {
@@ -124,12 +133,12 @@ export class AccessService {
 
   remoteOpen(door: Door): void {
     this.release(door, 'remote');
-    this.addEvent({ door, event: 'Remote open' });
+    this.addEvent({ door, event: 'Remote open', code: 8 });
   }
 
   exitButton(door: Door): void {
     this.release(door, 'exit');
-    this.addEvent({ door, event: 'Exit button pressed' });
+    this.addEvent({ door, event: 'Exit button pressed', code: 202 });
   }
 
   /** Someone opens the door. Without a released lock this is a forced entry. */
@@ -138,22 +147,22 @@ export class AccessService {
     const unlocked = d.mode === 'Emergency open' || (d.unlockedUntil && Date.parse(d.unlockedUntil) > Date.now());
     this.patchDoor(d.id, { sensor: 'Open', openedAt: new Date().toISOString() });
     if (unlocked) {
-      this.addEvent({ door: d, event: 'Door opened' });
+      this.addEvent({ door: d, event: 'Door opened', code: 200 });
     } else {
-      this.addEvent({ door: d, event: 'Door forced open', alarm: 'Door forced open' });
+      this.addEvent({ door: d, event: 'Door forced open', alarm: 'Door forced open', code: 102 });
       this.activity.add(`ALARM: ${d.name} forced open`, 'danger', this.devices.getById(d.deviceId));
     }
   }
 
   closeDoor(door: Door): void {
     this.patchDoor(door.id, { sensor: 'Closed', openedAt: undefined });
-    this.addEvent({ door, event: 'Door closed' });
+    this.addEvent({ door, event: 'Door closed', code: 201 });
   }
 
   setMode(door: Door, mode: DoorMode): void {
     this.patchDoor(door.id, { mode, unlockedUntil: undefined });
     const alarm: AlarmKind | undefined = mode === 'Emergency open' ? 'Emergency open' : mode === 'Locked down' ? 'Lock down' : undefined;
-    this.addEvent({ door, event: `Door mode: ${mode}`, alarm });
+    this.addEvent({ door, event: `Door mode: ${mode}`, alarm, code: mode === 'Emergency open' ? 205 : mode === 'Locked down' ? 9 : 7 });
   }
 
   setAllModes(mode: DoorMode): void {
@@ -184,6 +193,131 @@ export class AccessService {
 
   clearEvents(): void {
     this.mutate((s) => ({ ...s, events: [] }));
+  }
+
+  // ---------- NextIT Bridge ----------
+
+  /** Door events of a device not sent to NextIT Bridge yet (oldest first). */
+  pendingEvents(deviceId: string): AccessEvent[] {
+    return this._state()
+      .events.filter((e) => e.deviceId === deviceId && e.sent === false && e.code !== undefined)
+      .reverse();
+  }
+
+  markEventsSent(ids: string[]): void {
+    const set = new Set(ids);
+    this.mutate((s) => ({ ...s, events: s.events.map((e) => (set.has(e.id) ? { ...e, sent: true } : e)) }));
+  }
+
+  isBridgeManaged(deviceId: string): boolean {
+    return (this._state().bridgeManaged ?? []).includes(deviceId);
+  }
+
+  /**
+   * Access commands from NextIT Bridge (ZKTeco Push, inBio / C3 style). Returns the ZKTeco result code (0 = done, -1 = not understood),
+   * or null when the command is not an access command.
+   *   DATA DELETE timezone|holiday|userauthorize *       DATA UPDATE timezone TimezoneId=…\tSunTime1=…
+   *   DATA UPDATE holiday Holiday=yyyyMMdd               DATA UPDATE userauthorize Pin=…\tAuthorizeTimezoneId=…\tAuthorizeDoorId=<mask>
+   *   SET OPTIONS AntiPassback=1,Door1Drivertime=5,…     SET OPTIONS Door1Mode=Normal|LockedDown|EmergencyOpen
+   *   CONTROL DEVICE 1 <door> 1 <seconds>                (255 seconds = stay open)
+   */
+  applyBridgeCommand(device: VirtualDevice, text: string): number | null {
+    const m = /^DATA\s+(UPDATE|DELETE)\s+(timezone|holiday|userauthorize)\b\s*(.*)$/i.exec(text);
+    if (m) {
+      this.manage(device.id);
+      const [, op, table, rest] = m;
+      const f = fields(rest);
+      const t = table.toLowerCase();
+      if (op.toUpperCase() === 'DELETE') {
+        if (t === 'timezone') this.mutate((s) => ({ ...s, timeZones: s.timeZones.filter((z) => z.source !== 'bridge') }));
+        else if (t === 'holiday') this.mutate((s) => ({ ...s, holidays: s.holidays.filter((h) => h.source !== 'bridge') }));
+        else this.mutate((s) => ({ ...s, groups: s.groups.filter((g) => !(g.source === 'bridge' && g.deviceId === device.id)) }));
+        return 0;
+      }
+      if (t === 'timezone') {
+        const id = Number(f['TIMEZONEID']);
+        if (!id) return -1;
+        const tz: AccessTimeZone = {
+          id: `bridge-tz-${id}`,
+          name: `Time zone ${id} (NextIT Bridge)`,
+          days: WEEKDAYS.map((d) => decodeWindow(Number(f[`${d.toUpperCase()}TIME1`] ?? 0))),
+          holidaysApply: Number(f['HOL1TIME1'] ?? 0) === 0,
+          source: 'bridge'
+        };
+        this.saveTimeZone(tz);
+        return 0;
+      }
+      if (t === 'holiday') {
+        const d = /^(\d{4})(\d{2})(\d{2})$/.exec(f['HOLIDAY'] ?? '');
+        if (!d) return -1;
+        const date = `${d[1]}-${d[2]}-${d[3]}`;
+        this.mutate((s) =>
+          s.holidays.some((h) => h.source === 'bridge' && h.date === date)
+            ? s
+            : { ...s, holidays: [...s.holidays, { id: crypto.randomUUID(), date, name: 'Holiday (NextIT Bridge)', source: 'bridge' as const }].sort((a, b) => a.date.localeCompare(b.date)) }
+        );
+        return 0;
+      }
+      // userauthorize: one Bridge group per (device, time zone, doors), listing its users.
+      const pin = f['PIN'];
+      const tz = Number(f['AUTHORIZETIMEZONEID']);
+      const mask = Number(f['AUTHORIZEDOORID']);
+      if (!pin || !tz || !mask) return -1;
+      this.syncDoors();
+      const doorIds = this._state().doors.filter((x) => x.deviceId === device.id && mask & (1 << (x.number - 1))).map((x) => x.id);
+      const id = `bridge-${device.id}-${tz}-${mask}`;
+      this.mutate((s) => {
+        const g = s.groups.find((x) => x.id === id);
+        const group: AccessGroup = g
+          ? { ...g, userIds: g.userIds.includes(pin) ? g.userIds : [...g.userIds, pin] }
+          : { id, name: `${device.name}: time zone ${tz}, doors ${doorNumbers(mask)}`, timeZoneId: `bridge-tz-${tz}`, allDoors: false, doorIds, allUsers: false, userIds: [pin], source: 'bridge', deviceId: device.id };
+        return { ...s, groups: g ? s.groups.map((x) => (x.id === id ? group : x)) : [...s.groups, group] };
+      });
+      return 0;
+    }
+
+    const opt = /^SET\s+OPTIONS\s+(.*)$/i.exec(text);
+    if (opt && /(AntiPassback|Door\d(Drivertime|Detectortime|Mode))\s*=/i.test(opt[1])) {
+      this.syncDoors();
+      for (const part of opt[1].split(/[,\t]/)) {
+        const [k, v] = part.split('=').map((x) => x?.trim());
+        if (!k || v === undefined) continue;
+        if (/^AntiPassback$/i.test(k)) {
+          this.manage(device.id);
+          const on = v === '1';
+          this.mutate((s) => ({ ...s, antiPassback: on ? [...new Set([...s.antiPassback, device.id])] : s.antiPassback.filter((x) => x !== device.id) }));
+          continue;
+        }
+        const dm = /^Door(\d)(Drivertime|Detectortime|Mode)$/i.exec(k);
+        const door = dm && this._state().doors.find((x) => x.deviceId === device.id && x.number === Number(dm[1]));
+        if (!dm || !door) continue;
+        const what = dm[2].toLowerCase();
+        if (what === 'drivertime') this.patchDoor(door.id, { unlockSeconds: Math.max(1, Number(v) || door.unlockSeconds) });
+        else if (what === 'detectortime') this.patchDoor(door.id, { heldOpenSeconds: Math.max(1, Number(v) || door.heldOpenSeconds) });
+        else {
+          const mode: DoorMode = /locked/i.test(v) ? 'Locked down' : /emergency/i.test(v) ? 'Emergency open' : 'Normal';
+          if (door.mode !== mode) this.setMode(door, mode);
+        }
+      }
+      return 0;
+    }
+
+    const ctl = /^CONTROL\s+DEVICE\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)/i.exec(text);
+    if (ctl) {
+      this.syncDoors();
+      const door = this._state().doors.find((x) => x.deviceId === device.id && x.number === Number(ctl[2]));
+      if (!door) return -1;
+      if (Number(ctl[4]) === 255) this.setMode(door, 'Emergency open');
+      else if (Number(ctl[3]) > 0) this.remoteOpen(door);
+      return 0;
+    }
+    return null;
+  }
+
+  private manage(deviceId: string): void {
+    if (!(this._state().bridgeManaged ?? []).includes(deviceId)) {
+      this.mutate((s) => ({ ...s, bridgeManaged: [...(s.bridgeManaged ?? []), deviceId] }));
+    }
   }
 
   // ---------- configuration ----------
@@ -286,7 +420,7 @@ export class AccessService {
       if (d.sensor === 'Open' && d.openedAt && d.mode !== 'Emergency open' && now - Date.parse(d.openedAt) > d.heldOpenSeconds * 1000) {
         const already = this._state().events.some((e) => e.doorId === d.id && e.alarm === 'Door held open' && e.at >= d.openedAt!);
         if (!already) {
-          this.addEvent({ door: d, event: `Door held open more than ${d.heldOpenSeconds}s`, alarm: 'Door held open' });
+          this.addEvent({ door: d, event: `Door held open more than ${d.heldOpenSeconds}s`, alarm: 'Door held open', code: 28 });
           this.activity.add(`ALARM: ${d.name} held open`, 'danger', this.devices.getById(d.deviceId));
         }
       }
@@ -319,6 +453,8 @@ export class AccessService {
     user?: SimUser;
     granted?: boolean;
     alarm?: AlarmKind;
+    code: number;
+    direction?: 'In' | 'Out';
   }): void {
     const device = e.device ?? this.devices.getById(e.door.deviceId);
     const ev: AccessEvent = {
@@ -332,7 +468,12 @@ export class AccessService {
       userName: e.user?.name,
       event: e.event,
       granted: e.granted,
-      alarm: e.alarm
+      alarm: e.alarm,
+      deviceId: e.door.deviceId,
+      doorNumber: e.door.number,
+      code: e.code,
+      direction: e.direction,
+      sent: false
     };
     this.mutate((s) => ({ ...s, events: [ev, ...s.events].slice(0, MAX_EVENTS) }));
   }
@@ -364,4 +505,27 @@ export class AccessService {
       return defaults;
     }
   }
+}
+
+/** "key=value" pairs separated by tabs (keys upper-cased). */
+function fields(text: string): Record<string, string> {
+  const f: Record<string, string> = {};
+  for (const part of text.split('\t')) {
+    const i = part.indexOf('=');
+    if (i > 0) f[part.slice(0, i).trim().toUpperCase()] = part.slice(i + 1).trim();
+  }
+  return f;
+}
+
+/** ZKTeco packed window (HHmm from << 16 | HHmm to) → from/to; 0 = closed. */
+function decodeWindow(v: number): { from: string; to: string } {
+  if (!v) return { from: '', to: '' };
+  const f = v >> 16;
+  const t = v & 0xffff;
+  const hm = (x: number) => `${String(Math.floor(x / 100)).padStart(2, '0')}:${String(x % 100).padStart(2, '0')}`;
+  return { from: hm(f), to: hm(t) };
+}
+
+function doorNumbers(mask: number): string {
+  return [1, 2, 3, 4].filter((n) => mask & (1 << (n - 1))).join(', ');
 }

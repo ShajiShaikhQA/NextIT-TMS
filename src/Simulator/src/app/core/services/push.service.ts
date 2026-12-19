@@ -12,6 +12,8 @@ import { generateAvatar } from '../models/avatar';
 import { Factor } from '../models/user';
 import { ProtocolSettingsStore } from './protocol-settings.service';
 import { UserStore } from './user-store.service';
+import { AccessService } from './access.service';
+import { AccessEvent } from '../models/access';
 
 /**
  * ZKTeco ADMS "Push" client for every online Push device:
@@ -30,6 +32,7 @@ export class PushService {
   private readonly activity = inject(ActivityLog);
   private readonly users = inject(UserStore);
   private readonly fleet = inject(FleetService);
+  private readonly access = inject(AccessService);
 
   private readonly _sessions = signal<Record<string, PushSession>>({});
   /** Push session per device id. */
@@ -92,7 +95,10 @@ export class PushService {
 
       if (!session.handshakeDone) {
         void this.handshake(d);
-      } else if ((this.attendance.pendingLogs(d.id).length > 0 || this.usersToUpload(d).length > 0) && now >= session.nextUploadAt) {
+      } else if (
+        (this.attendance.pendingLogs(d.id).length > 0 || this.usersToUpload(d).length > 0 || this.access.pendingEvents(d.id).length > 0) &&
+        now >= session.nextUploadAt
+      ) {
         void this.upload(d);
       } else if (!session.lastHeartbeatOk || now - Date.parse(session.lastHeartbeatOk) >= session.delaySeconds * 1000) {
         void this.heartbeat(d);
@@ -204,6 +210,12 @@ export class PushService {
       const n = this.attendance.markAllUnsent(d.id);
       this.activity.add(`Server asked for all logs again: ${n} record(s) will be re-sent`, 'info', d);
       return { ret: 0, data: [], after: () => this.patch(d.id, { nextUploadAt: 0, nextActionAt: 0 }) };
+    }
+    // Access rules and door control from NextIT Bridge (time zones, holidays, user authorizations, door options, open door).
+    const accessResult = this.access.applyBridgeCommand(this.devices.getById(d.id) ?? d, text);
+    if (accessResult !== null) {
+      if (accessResult !== 0) this.activity.add(`Access command not understood: ${text.slice(0, 60)}`, 'warning', d);
+      return { ret: accessResult, data: [] };
     }
     if (upper.startsWith('DATA UPDATE ') || upper.startsWith('DATA DELETE USERINFO')) {
       return { ret: this.applyUserCommand(d, text), data: [] };
@@ -337,8 +349,32 @@ export class PushService {
     return false;
   }
 
+  /** Sends door events (granted, denied, door opened, alarms) as a ZKTeco "rtlog" upload. Returns false when it failed. */
+  private async uploadAccessEvents(d: VirtualDevice): Promise<boolean> {
+    const events = this.access.pendingEvents(d.id).slice(0, 100);
+    if (events.length === 0) return true;
+    this.patch(d.id, { busy: true });
+    const r = await this.transport.send({
+      serialNumber: d.serialNumber,
+      deviceName: d.name,
+      method: 'POST',
+      url: `/iclock/cdata?SN=${encodeURIComponent(d.serialNumber)}&table=rtlog&Stamp=${Date.now()}`,
+      kind: 'RTLOG',
+      body: events.map((e) => rtLogLine(e)).join('\n')
+    });
+    if (r.ok && /^OK/i.test(r.body.trim())) {
+      this.access.markEventsSent(events.map((e) => e.id));
+      this.patch(d.id, { busy: false, lastError: undefined });
+      this.activity.add(`Sent ${events.length} door event(s) to NextIT Bridge`, 'success', d);
+      return true;
+    }
+    this.fail(d, `rtlog upload failed: ${r.status || ''} ${r.body}`.trim(), true);
+    return false;
+  }
+
   private async upload(d: VirtualDevice): Promise<void> {
     if (!(await this.uploadUsers(d))) return;
+    if (!(await this.uploadAccessEvents(d))) return;
     const s = this.settings.settings();
     const batch = this.attendance.pendingLogs(d.id).slice(0, s.batchSize);
     if (batch.length === 0) return;
@@ -426,4 +462,10 @@ export class PushService {
     const current = this._sessions()[id] ?? newSession();
     this._sessions.set({ ...this._sessions(), [id]: { ...current, ...changes } });
   }
+}
+
+/** One ZKTeco rtlog line: time, pin, door (eventaddr), event code, in/out (0 / 1, 2 = none), verify type. */
+function rtLogLine(e: AccessEvent): string {
+  const io = e.direction === 'In' ? 0 : e.direction === 'Out' ? 1 : 2;
+  return [`time=${e.deviceTime}`, `pin=${e.userId || 0}`, 'cardno=0', `eventaddr=${e.doorNumber ?? 0}`, `event=${e.code}`, `inoutstatus=${io}`, 'verifytype=0'].join('\t');
 }

@@ -40,7 +40,7 @@ export interface TrafficEntry {
   method: 'GET' | 'POST';
   /** Path + query, e.g. /iclock/cdata?SN=…&table=ATTLOG */
   url: string;
-  kind: 'Handshake' | 'Heartbeat' | 'ATTLOG' | 'OPERLOG' | 'ATTPHOTO' | 'Command reply' | 'Test';
+  kind: 'Handshake' | 'Heartbeat' | 'ATTLOG' | 'OPERLOG' | 'RTLOG' | 'ATTPHOTO' | 'Command reply' | 'Test';
   requestBody: string;
   status: number;
   responseBody: string;

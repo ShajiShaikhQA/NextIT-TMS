@@ -9,12 +9,15 @@ export interface AccessTimeZone {
   days: { from: string; to: string }[];
   /** Holidays deny access in this zone (24/7 zones usually ignore holidays). */
   holidaysApply: boolean;
+  /** "bridge" when NextIT Bridge sent it (read-only here). */
+  source?: 'bridge';
 }
 
 export interface Holiday {
   id: string;
   date: string; // YYYY-MM-DD
   name: string;
+  source?: 'bridge';
 }
 
 export interface AccessGroup {
@@ -28,6 +31,10 @@ export interface AccessGroup {
   allUsers: boolean;
   /** Employee user IDs when allUsers is false. */
   userIds: string[];
+  /** "bridge" when built from NextIT Bridge's user authorizations for one device (read-only here). */
+  source?: 'bridge';
+  /** The device whose authorizations made this group (Bridge groups only). */
+  deviceId?: string;
 }
 
 export type DoorMode = 'Normal' | 'Locked down' | 'Emergency open';
@@ -67,6 +74,13 @@ export interface AccessEvent {
   granted?: boolean;
   alarm?: AlarmKind;
   acknowledged?: boolean;
+  /** Device id, door number, ZKTeco event code and direction: what is reported to NextIT Bridge (rtlog). */
+  deviceId?: string;
+  doorNumber?: number;
+  code?: number;
+  direction?: 'In' | 'Out';
+  /** False until the event was sent to NextIT Bridge. Events from older versions have no flag and are not sent. */
+  sent?: boolean;
 }
 
 export interface AccessState {
@@ -76,6 +90,8 @@ export interface AccessState {
   doors: Door[];
   /** Device ids with anti-passback on. */
   antiPassback: string[];
+  /** Devices whose access rules come from NextIT Bridge (their doors ignore the groups made here). */
+  bridgeManaged?: string[];
   /** Last direction per "deviceId:userId", for anti-passback. */
   lastDirection: Record<string, 'In' | 'Out'>;
   events: AccessEvent[];
