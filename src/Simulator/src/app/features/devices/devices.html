@@ -39,6 +39,7 @@
                 <th>Direction</th>
                 <th>Protocol</th>
                 <th>Device clock</th>
+                <th class="text-end">Users</th>
                 <th>Log buffer</th>
                 <th>Status</th>
                 <th class="text-end">Actions</th>
@@ -67,6 +68,7 @@
                       }
                     </small>
                   </td>
+                  <td class="text-end" title="Users stored on this device">{{ d.users?.length ?? 0 }}</td>
                   <td style="min-width: 120px">
                     <small>{{ d.bufferUsed | number }} / {{ d.bufferCapacity | number }}</small>
                     @if (attendance.queuedCount(d.id) > 0) {
@@ -88,7 +90,7 @@
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="9" class="text-center text-muted py-4">No devices match your search.</td>
+                  <td colspan="10" class="text-center text-muted py-4">No devices match your search.</td>
                 </tr>
               }
             </tbody>

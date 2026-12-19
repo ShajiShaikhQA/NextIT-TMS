@@ -96,5 +96,5 @@ export const DEFAULT_TIME_ZONES: AccessTimeZone[] = [
 ];
 
 export const DEFAULT_GROUPS: AccessGroup[] = [
-  { id: 'grp-all', name: 'All employees — office hours', timeZoneId: 'tz-office', allDoors: true, doorIds: [], allUsers: true, userIds: [] }
+  { id: 'grp-all', name: 'All users — office hours', timeZoneId: 'tz-office', allDoors: true, doorIds: [], allUsers: true, userIds: [] }
 ];

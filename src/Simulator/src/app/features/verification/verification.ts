@@ -201,7 +201,7 @@ export class Verification {
     this.users.setPhotos(photos);
     const left = files.length - photos.size;
     this.importMessage.set(
-      `${photos.size} photo(s) assigned.` + (left > 0 ? ` ${left} not used (no more employees with an illustrated avatar).` : '')
+      `${photos.size} photo(s) assigned.` + (left > 0 ? ` ${left} not used (no more users with an illustrated avatar).` : '')
     );
   }
 

@@ -51,7 +51,7 @@ export class ScenarioService {
     const devices = this.devices.devices().filter((d) => cfg.deviceIds.includes(d.id));
     if (devices.length === 0) return { events: [], warning: 'Pick at least one device.' };
     let people = this.users.users().filter((u) => u.active);
-    if (people.length === 0) return { events: [], warning: 'No active employees. Generate and activate employees on the Punch Terminal page.' };
+    if (people.length === 0) return { events: [], warning: 'No active users. Generate and activate users on the Punch Terminal page.' };
     if (cfg.employees > 0) people = [...people].sort(() => Math.random() - 0.5).slice(0, cfg.employees);
     if (cfg.type === 'load') return { events: [] };
 
@@ -193,7 +193,7 @@ export class ScenarioService {
     if (this.loadCfg) {
       if (r.done >= r.total || Date.now() > this.loadEnd + 2000) return this.finish();
       e = this.loadEvent(this.loadCfg);
-      if (!e) return this.finish('No running device or active employee for the load test.');
+      if (!e) return this.finish('No running device or active user for the load test.');
     } else {
       e = this.queue.shift();
       if (!e) return this.finish();

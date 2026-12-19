@@ -27,7 +27,7 @@
     <app-card [cardTitle]="info().name">
       @if (users.activeCount() === 0) {
         <div class="alert alert-warning py-2">
-          No active employees. Open <a routerLink="/terminal">Punch Terminal</a> → Employees → <strong>Random</strong> → <strong>All active</strong>.
+          No active users. Open <a routerLink="/terminal">Punch Terminal</a> → Users → <strong>Random</strong> → <strong>All active</strong>.
         </div>
       }
 
@@ -39,7 +39,7 @@
           </div>
         }
         <div class="col-md-4">
-          <label class="form-label small mb-1" for="emp">Employees (0 = all {{ users.activeCount() }} active)</label>
+          <label class="form-label small mb-1" for="emp">Users (0 = all {{ users.activeCount() }} active)</label>
           <input id="emp" type="number" min="0" class="form-control form-control-sm" [ngModel]="cfg().employees" (ngModelChange)="patch({ employees: +$event })" [disabled]="scenarios.busy()" />
         </div>
         @if (cfg().type === 'late-arrivals') {

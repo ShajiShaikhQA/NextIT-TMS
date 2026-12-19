@@ -13,9 +13,13 @@ public sealed class DeviceListViewModel
     public string? Q { get; set; }
     public List<Device> Items { get; set; } = [];
     public Dictionary<long, int> PunchesToday { get; set; } = [];
+    /// <summary>Bridge users confirmed on each device.</summary>
+    public Dictionary<long, int> UsersOnDevice { get; set; } = [];
     public Dictionary<string, int> Counts { get; set; } = [];
     public int OfflineAfterSeconds { get; set; }
 }
+
+public sealed record DeviceUserRow(long UserId, string EmployeeNo, string Name, UserSyncState State, DateTime UpdatedUtc);
 
 public sealed class DeviceEditForm
 {
@@ -54,6 +58,7 @@ public sealed class DeviceDetailViewModel
     public List<RawUploadRow> RawUploads { get; set; } = [];
     public int TotalPunches { get; set; }
     public int TotalPhotos { get; set; }
+    public List<DeviceUserRow> Users { get; set; } = [];
     public int OfflineAfterSeconds { get; set; }
 }
 

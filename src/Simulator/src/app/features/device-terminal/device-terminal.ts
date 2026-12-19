@@ -34,7 +34,7 @@ const SCREEN: Record<AttemptResult, { title: string; detail: string; ok: boolean
   'Not Enrolled': { title: 'Not enrolled', detail: 'No template for this method', ok: false },
   Expired: { title: 'Access denied', detail: 'User validity expired', ok: false },
   'Unknown User': { title: 'Not registered', detail: 'User ID not found', ok: false },
-  Inactive: { title: 'Not activated', detail: 'Employee is not active', ok: false },
+  Inactive: { title: 'Not activated', detail: 'User is not active', ok: false },
   'Device Off': { title: 'No response', detail: 'Device is off', ok: false },
   'Buffer Full': { title: 'Log full', detail: 'Attendance log is full', ok: false },
   'No Access': { title: 'Access denied', detail: 'No access to this door', ok: false },

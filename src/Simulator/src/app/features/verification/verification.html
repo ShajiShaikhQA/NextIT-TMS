@@ -38,7 +38,7 @@
         </li>
         <li class="nav-item">
           <a class="nav-link" href="javascript:void(0)" [class.active]="tab() === 'employees'" (click)="tab.set('employees')">
-            Employees <span class="badge bg-primary-subtle text-primary">{{ users.count() }}</span>
+            Users <span class="badge bg-primary-subtle text-primary">{{ users.count() }}</span>
             <span class="badge bg-success-subtle text-success">{{ users.activeCount() }} active</span>
           </a>
         </li>
@@ -72,7 +72,7 @@
         <div class="table-responsive">
           <table class="table table-sm table-hover mb-0 align-middle">
             <thead>
-              <tr><th class="ps-3">Employee</th><th>Enrolled</th><th>Card</th><th>Valid until</th><th>Status</th><th class="text-end pe-3">Actions</th></tr>
+              <tr><th class="ps-3">User</th><th>Enrolled</th><th>Card</th><th>Valid until</th><th>Status</th><th class="text-end pe-3">Actions</th></tr>
             </thead>
             <tbody>
               @for (u of visibleUsers(); track u.id) {
@@ -116,7 +116,7 @@
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="6" class="text-center text-muted py-4">No employees. Click <strong>Random</strong> to generate some, or <strong>Enroll</strong> one.</td></tr>
+                <tr><td colspan="6" class="text-center text-muted py-4">No users. Click <strong>Random</strong> to generate some, or <strong>Enroll</strong> one.</td></tr>
               }
             </tbody>
           </table>
@@ -138,7 +138,7 @@
         <div class="table-responsive">
           <table class="table table-sm table-hover mb-0 align-middle">
             <thead>
-              <tr><th class="ps-3">Device time</th><th>Device</th><th>Employee</th><th>Mode</th><th>Result</th><th>Punch</th><th>Log #</th><th class="pe-3">Sent</th></tr>
+              <tr><th class="ps-3">Device time</th><th>Device</th><th>User</th><th>Mode</th><th>Result</th><th>Punch</th><th>Log #</th><th class="pe-3">Sent</th></tr>
             </thead>
             <tbody>
               @for (a of attempts(); track a.id) {

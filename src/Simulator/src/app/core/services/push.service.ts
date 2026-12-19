@@ -8,6 +8,8 @@ import { AdmsTransport } from './adms-transport.service';
 import { AttendanceService } from './attendance.service';
 import { DeviceStore } from './device-store.service';
 import { FleetService } from './fleet.service';
+import { generateAvatar } from '../models/avatar';
+import { Factor } from '../models/user';
 import { ProtocolSettingsStore } from './protocol-settings.service';
 import { UserStore } from './user-store.service';
 
@@ -254,13 +256,46 @@ export class PushService {
         uploaded: true
       });
       this.activity.add(`NextIT Bridge ${current ? 'updated' : 'added'} user ${pin}${f['NAME'] ? ' (' + f['NAME'] + ')' : ''}`, 'info', d);
+      this.syncPerson(pin, { name: f['NAME'], card: f['CARD'], password: f['PASSWD'] });
       return 0;
     }
     const key = upper.startsWith('DATA UPDATE FINGERTMP') ? `F${f['FID'] ?? '0'}` : upper.startsWith('DATA UPDATE FACE') ? 'FACE' : f['TYPE'] === '8' ? 'PALM' : null;
     const tmp = f['TMP'];
     if (!key || !tmp) return -1;
     this.devices.setDeviceUser(d.id, { ...base, templates: { ...base.templates, [key]: tmp }, uploaded: true });
+    this.syncPerson(pin, { factor: key === 'FACE' ? 'Face' : key === 'PALM' ? 'Palm' : 'Fingerprint' });
     return 0;
+  }
+
+  /**
+   * A user on a device is also a simulator user (who can stand at the devices and punch):
+   * create or update that user from what NextIT Bridge sent.
+   */
+  private syncPerson(pin: string, from: { name?: string; card?: string; password?: string; factor?: Factor }): void {
+    const person = this.users.findByUserId(pin);
+    if (!person) {
+      this.users.create({
+        userId: pin,
+        name: from.name || `User ${pin}`,
+        cardNumber: from.card ?? '',
+        password: from.password ?? '',
+        biometrics: from.factor ? [from.factor] : [],
+        validUntil: '',
+        photo: generateAvatar(`${pin}-${from.name ?? ''}`),
+        active: true
+      });
+      return;
+    }
+    const { id, ...rest } = person;
+    const biometrics = from.factor && !rest.biometrics.includes(from.factor) ? [...rest.biometrics, from.factor] : rest.biometrics;
+    const next = {
+      ...rest,
+      name: from.name || rest.name,
+      cardNumber: from.card ?? rest.cardNumber,
+      password: from.password ?? rest.password,
+      biometrics
+    };
+    if (JSON.stringify(next) !== JSON.stringify(rest)) this.users.update(id, next);
   }
 
   /** Upload as soon as possible (e.g. right after an enrollment). */

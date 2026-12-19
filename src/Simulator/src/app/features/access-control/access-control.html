@@ -100,7 +100,7 @@
       <!-- GROUPS -->
       @if (tab() === 'groups') {
         <div class="d-flex align-items-center p-3">
-          <small class="text-muted me-auto">An employee may pass a door if one of their groups includes the door and the group's time zone allows the time.</small>
+          <small class="text-muted me-auto">A user may pass a door if one of their groups includes the door and the group's time zone allows the time.</small>
           <button type="button" class="btn btn-sm btn-primary" (click)="editGroup()"><i class="feather icon-plus"></i> New group</button>
         </div>
         <div class="table-responsive">
@@ -112,7 +112,7 @@
                   <td class="ps-3 fw-semibold">{{ g.name }}</td>
                   <td class="small">{{ tzName(g.timeZoneId) }}</td>
                   <td class="small">{{ doorNames(g) }}</td>
-                  <td class="small">{{ g.allUsers ? 'All employees' : g.userIds.length + ' employee(s)' }}</td>
+                  <td class="small">{{ g.allUsers ? 'All users' : g.userIds.length + ' user(s)' }}</td>
                   <td class="text-end pe-3 text-nowrap">
                     <button type="button" class="btn btn-sm btn-light-primary py-0 me-1" (click)="editGroup(g)" title="Edit"><i class="feather icon-edit-2"></i></button>
                     <button type="button" class="btn btn-sm btn-light-danger py-0" (click)="access.removeGroup(g.id)" title="Delete"><i class="feather icon-trash-2"></i></button>
@@ -208,7 +208,7 @@
         </div>
         <div class="table-responsive">
           <table class="table table-sm table-hover mb-0 align-middle">
-            <thead><tr><th class="ps-3">Time</th><th>Door</th><th>Employee</th><th>Event</th><th class="pe-3"></th></tr></thead>
+            <thead><tr><th class="ps-3">Time</th><th>Door</th><th>User</th><th>Event</th><th class="pe-3"></th></tr></thead>
             <tbody>
               @for (e of events(); track e.id) {
                 <tr [class.table-danger]="e.alarm && !e.acknowledged">

@@ -46,6 +46,8 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
             Items = await query.OrderBy(d => d.Status).ThenBy(d => d.Name).ToListAsync(ct),
             PunchesToday = await db.DevicePunches.Where(p => p.PunchUtc >= today).GroupBy(p => p.DeviceId)
                 .Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct),
+            UsersOnDevice = await db.UserDeviceSyncs.Where(s => s.State == UserSyncState.Confirmed).GroupBy(s => s.DeviceId)
+                .Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct),
             Counts = new Dictionary<string, int>
             {
                 ["all"] = await all.CountAsync(ct),
@@ -275,6 +277,11 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
                 .Select(x => new RawUploadRow(x.Id, x.Kind, x.ReceivedUtc, x.Payload.Length)).ToListAsync(ct),
             TotalPunches = await db.DevicePunches.CountAsync(x => x.DeviceId == id, ct),
             TotalPhotos = await db.DevicePhotos.CountAsync(x => x.DeviceId == id, ct),
+            Users = await (from s in db.UserDeviceSyncs.AsNoTracking()
+                           join u in db.Users.AsNoTracking() on s.UserId equals u.Id
+                           where s.DeviceId == id && s.State != UserSyncState.Removed
+                           orderby u.Name
+                           select new DeviceUserRow(u.Id, u.EmployeeNo, u.Name, s.State, s.UpdatedUtc)).ToListAsync(ct),
             OfflineAfterSeconds = await OfflineAfterSecondsAsync(ct)
         };
     }

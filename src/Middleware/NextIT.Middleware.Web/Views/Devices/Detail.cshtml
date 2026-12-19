@@ -206,6 +206,36 @@ else if (d.Status == DeviceStatus.Blocked)
             </div>
         </div>
 
+        <div class="card">
+            <div class="card-header d-flex align-items-center">
+                <h5 class="mb-0 flex-grow-1">Users on this device</h5>
+                <span class="small text-muted">@Model.Users.Count(u => u.State == NextIT.Middleware.Core.Entities.UserSyncState.Confirmed) in Bridge@(d.UserCount is { } uc ? $" · device reports {uc}" : "")</span>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.Users.Count == 0)
+                {
+                    <p class="text-muted small p-3 mb-0">No Bridge users on this device yet. Open a user under Users and push it here, or enroll on the device and approve the request.</p>
+                }
+                else
+                {
+                    <table class="table table-sm table-hover mb-0 small">
+                        <thead><tr><th class="ps-3">User</th><th>ID</th><th>State</th><th>Updated</th></tr></thead>
+                        <tbody>
+                        @foreach (var u in Model.Users)
+                        {
+                            <tr>
+                                <td class="ps-3"><a href="/users/@u.UserId">@u.Name</a></td>
+                                <td>@u.EmployeeNo</td>
+                                <td><span class="badge @UserDisplay.SyncBadge(u.State)">@UserDisplay.SyncText(u.State)</span></td>
+                                <td class="text-muted">@Display.Ago(u.UpdatedUtc)</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+
         <div class="row">
             <div class="col-md-6">
                 <div class="card">

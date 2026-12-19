@@ -5,6 +5,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [middleware-v0.5.1] / [simulator-v0.10.1] - 2026-12-19
+
+### NextIT Bridge (middleware)
+- Added
+  - **Users** column on the Devices page (Bridge users on the device / users the device reports) and a **Users on this device** list on each device page.
+
+### Simulator
+- Changed
+  - **Employees are now called Users** everywhere in the simulator.
+  - Users that NextIT Bridge sends to a device also become simulator users (name, card, password, finger / face / palm), so they can punch at the devices.
+  - **Users** column on the Devices page (users stored on each device).
+
 ## [middleware-v0.5.0] / [simulator-v0.10.0] - 2026-12-19
 
 ### NextIT Bridge (middleware) – Users

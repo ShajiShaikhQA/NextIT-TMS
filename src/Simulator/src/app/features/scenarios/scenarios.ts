@@ -63,9 +63,9 @@ export class Scenarios {
     () =>
       ({
         'morning-rush': 'Failed first scan',
-        'late-arrivals': 'Late employees',
-        'missed-punches': 'Employees missing a punch',
-        duplicates: 'Employees punching twice',
+        'late-arrivals': 'Late users',
+        'missed-punches': 'Users missing a punch',
+        duplicates: 'Users punching twice',
         failures: 'Failed scans before success'
       })[this.cfg().type as string] ?? '%'
   );

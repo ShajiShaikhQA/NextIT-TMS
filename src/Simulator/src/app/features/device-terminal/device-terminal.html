@@ -127,7 +127,7 @@
             @for (u of people(); track u.id) {
               <option [value]="u.userId">{{ u.userId }} · {{ u.name }}</option>
             } @empty {
-              <option value="">No active employees</option>
+              <option value="">No active users</option>
             }
           </select>
         </div>
