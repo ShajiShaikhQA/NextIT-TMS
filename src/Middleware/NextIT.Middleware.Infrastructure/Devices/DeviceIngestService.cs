@@ -59,6 +59,8 @@ public sealed partial class DeviceIngestService(MiddlewareDbContext db, Notifica
         }
 
         device.LastSeenUtc = now;
+        // Whatever it was listed as, a device that calls the Gateway uses Push.
+        device.Protocol = "Push";
         if (!string.IsNullOrEmpty(c.IpAddress))
         {
             device.LastAddress = c.IpAddress;

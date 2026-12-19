@@ -206,6 +206,14 @@ else if (d.Status == DeviceStatus.Blocked)
             </div>
         </div>
 
+        @if (d.Protocol == "Pull" && d.Connection == NextIT.Middleware.Core.Entities.ConnectionState.NeverConnected)
+        {
+            <div class="alert alert-warning">
+                <strong>This device is set to Pull, and NextIT Bridge does not poll Pull devices yet.</strong> It cannot connect, so its commands and user pushes wait.
+                Set the device to <strong>Push</strong> (Cloud server / ADMS → this PC, port of the Gateway).
+                For a simulator device: in the simulator open <strong>Devices</strong> and click <strong>Use Push</strong>.
+            </div>
+        }
         <div class="card">
             <div class="card-header d-flex align-items-center">
                 <h5 class="mb-0 flex-grow-1">Users on this device</h5>

@@ -98,6 +98,18 @@ export class DeviceStore {
     this.save(this._devices().map((d) => (d.id === id ? { ...d, users: (d.users ?? []).map((u) => (pins.includes(u.pin) ? { ...u, uploaded: true } : u)) } : d)));
   }
 
+  /** Users enrolled on the devices are sent to the server again (e.g. after moving from the test server to NextIT Bridge). */
+  markEnrollmentsUnsent(): number {
+    let n = 0;
+    this.save(
+      this._devices().map((d) => ({
+        ...d,
+        users: (d.users ?? []).map((u) => (u.source === 'device' && u.uploaded ? (n++, { ...u, uploaded: false }) : u))
+      }))
+    );
+    return n;
+  }
+
   remove(id: string): void {
     const d = this.getById(id);
     this.save(this._devices().filter((x) => x.id !== id));
@@ -120,7 +132,7 @@ export class DeviceStore {
     const samples: DeviceInput[] = [
       { ...base, serialNumber: this.generateSerial(), name: 'Main Gate - In', location: 'HQ Ground Floor', type: 'Attendance', direction: 'In', model: DEVICE_MODELS.Attendance[0], protocol: 'Push', ipAddress: '192.168.1.201' },
       { ...base, serialNumber: this.generateSerial(), name: 'Main Gate - Out', location: 'HQ Ground Floor', type: 'Attendance', direction: 'Out', model: DEVICE_MODELS.Attendance[0], protocol: 'Push', ipAddress: '192.168.1.202' },
-      { ...base, serialNumber: this.generateSerial(), name: 'Server Room Door', location: 'HQ 2nd Floor', type: 'Access', direction: 'InOut', model: DEVICE_MODELS.Access[1], protocol: 'Pull', ipAddress: '192.168.1.210' }
+      { ...base, serialNumber: this.generateSerial(), name: 'Server Room Door', location: 'HQ 2nd Floor', type: 'Access', direction: 'InOut', model: DEVICE_MODELS.Access[1], protocol: 'Push', ipAddress: '192.168.1.210' }
     ];
     this.createMany(samples);
   }

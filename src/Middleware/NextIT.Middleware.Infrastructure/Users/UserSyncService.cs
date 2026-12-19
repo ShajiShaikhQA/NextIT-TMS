@@ -24,6 +24,7 @@ public sealed class UserSyncService(MiddlewareDbContext db, UserSecretProtector 
         foreach (var d in devices)
         {
             if (d.Status != DeviceStatus.Approved) { skipped.Add($"{d.Name} (not approved)"); continue; }
+            if (IsPull(d)) { skipped.Add($"{d.Name} (Pull device: Bridge can't reach it yet; set the device to Push)"); continue; }
             var commands = new List<DeviceCommand> { new() { DeviceId = d.Id, Command = ZkPushProtocol.UserCommand(zk), CreatedBy = by } };
             // Templates only work on devices that read the same format.
             foreach (var c in creds.Where(c => string.Equals(c.Format, d.Vendor, StringComparison.OrdinalIgnoreCase)))
@@ -45,6 +46,7 @@ public sealed class UserSyncService(MiddlewareDbContext db, UserSecretProtector 
         foreach (var d in devices)
         {
             if (d.Status != DeviceStatus.Approved) { skipped.Add($"{d.Name} (not approved)"); continue; }
+            if (IsPull(d)) { skipped.Add($"{d.Name} (Pull device: Bridge can't reach it yet; set the device to Push)"); continue; }
             var cmd = new DeviceCommand { DeviceId = d.Id, Command = ZkPushProtocol.DeleteUserCommand(user.EmployeeNo), CreatedBy = by };
             db.DeviceCommands.Add(cmd);
             await db.SaveChangesAsync(ct);
@@ -54,6 +56,9 @@ public sealed class UserSyncService(MiddlewareDbContext db, UserSecretProtector 
         await db.SaveChangesAsync(ct);
         return new SyncQueueResult(queued, skipped);
     }
+
+    /// <summary>Bridge does not poll Pull devices yet, so commands for them would wait forever.</summary>
+    public static bool IsPull(Device d) => string.Equals(d.Protocol, "Pull", StringComparison.OrdinalIgnoreCase);
 
     private async Task SetStateAsync(long userId, long deviceId, UserSyncState state, long commandId, CancellationToken ct)
     {

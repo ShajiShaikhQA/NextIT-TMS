@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 
 import { SharedModule } from 'src/app/theme/shared/shared.module';
-import { DIRECTION_LABELS, DeviceType, STATE_BADGE, VirtualDevice, deviceState } from 'src/app/core/models/device';
+import { DIRECTION_LABELS, DeviceType, DeviceUser, STATE_BADGE, VirtualDevice, deviceState, userFingers } from 'src/app/core/models/device';
 import { deviceClock } from 'src/app/core/models/device-clock';
 import { DeviceStore } from 'src/app/core/services/device-store.service';
 import { AttendanceService } from 'src/app/core/services/attendance.service';
@@ -26,6 +26,9 @@ export class Devices {
   protected readonly search = signal('');
   protected readonly typeFilter = signal<'' | DeviceType>('');
 
+  /** Device whose users are shown below its row. */
+  protected readonly expanded = signal<string | null>(null);
+
   /** Ticks every second so the device clocks move. */
   protected readonly now = signal(Date.now());
 
@@ -45,6 +48,27 @@ export class Devices {
 
   protected clock(d: VirtualDevice): string {
     return deviceClock(d, this.now());
+  }
+
+  protected toggle(id: string): void {
+    this.expanded.set(this.expanded() === id ? null : id);
+  }
+
+  protected credentials(u: DeviceUser): string {
+    const fingers = userFingers(u).length;
+    const parts = [
+      fingers ? `${fingers} finger${fingers > 1 ? 's' : ''}` : '',
+      u.templates['FACE'] ? 'face' : '',
+      u.templates['PALM'] ? 'palm' : '',
+      u.card ? `card ${u.card}` : '',
+      u.password ? 'password' : ''
+    ].filter(Boolean);
+    return parts.length ? parts.join(', ') : '—';
+  }
+
+  /** NextIT Bridge does not poll Pull devices yet; Push makes the device call Bridge itself. */
+  protected usePush(d: VirtualDevice): void {
+    this.store.patch(d.id, { protocol: 'Push' });
   }
 
   protected bufferPercent(d: VirtualDevice): number {

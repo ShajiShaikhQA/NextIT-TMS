@@ -5,6 +5,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [middleware-v0.5.3] / [simulator-v0.10.3] - 2026-12-20
+
+### NextIT Bridge (middleware)
+- Changed
+  - Users are not pushed to **Pull** devices (Bridge does not poll them yet, so the commands waited forever); the reason is shown. A device that calls the Gateway is marked as Push.
+  - A device set to Pull that never connected shows a warning on its page explaining how to switch it to Push.
+
+### Simulator
+- Added
+  - **Devices page:** click the number under **Users** to see the users stored on that device (ID, name, privilege, fingers / face / palm / card / password, and whether they came from NextIT Bridge or were enrolled on the device and sent).
+  - Pull devices are marked *not connected to Bridge* with a **Use Push** button. The sample access device (Server Room Door) now uses Push.
+- Fixed
+  - After moving from the built-in test server to NextIT Bridge, users enrolled on the devices and their punches are sent to Bridge again (the test server had accepted them, so they never reached Bridge).
+
 ## [middleware-v0.5.2] / [simulator-v0.10.2] - 2026-12-19
 
 ### NextIT Bridge (middleware)

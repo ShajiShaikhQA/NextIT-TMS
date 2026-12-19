@@ -68,6 +68,13 @@ export class PushService {
 
   private tick(): void {
     const s = this.settings.settings();
+    if (this.settings.movedToBridge && s.mode === 'http') {
+      // Users and punches the test server accepted never reached NextIT Bridge: send them again (Bridge skips repeats).
+      this.settings.movedToBridge = false;
+      const users = this.devices.markEnrollmentsUnsent();
+      const logs = this.devices.devices().reduce((n, d) => n + this.attendance.markAllUnsent(d.id), 0);
+      if (users + logs > 0) this.activity.add(`Now sending to NextIT Bridge: ${users} enrolled user(s) and ${logs} punch(es) that went to the test server are sent again`, 'info');
+    }
     const now = Date.now();
 
     for (const d of this.devices.devices()) {

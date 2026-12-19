@@ -6,6 +6,9 @@ import { DEFAULT_PROTOCOL_SETTINGS, ProtocolSettings } from '../models/protocol'
 @Injectable({ providedIn: 'root' })
 export class ProtocolSettingsStore {
   private readonly api = inject(SimApi);
+  /** True once, when the settings were just moved from the test server to NextIT Bridge. */
+  // Declared before _settings: load() sets it.
+  movedToBridge = false;
   private readonly _settings = signal<ProtocolSettings>(this.load());
   readonly settings = this._settings.asReadonly();
 
@@ -20,6 +23,7 @@ export class ProtocolSettingsStore {
 
   /** Devices send to NextIT Bridge (the same Gateway the simulator keeps its data in). */
   useBridge(): void {
+    this.movedToBridge = this._settings().mode !== 'http';
     this.update({ mode: 'http', serverUrl: this.api.bridgeUrl(), enabled: true });
   }
 
@@ -32,6 +36,7 @@ export class ProtocolSettingsStore {
       s.mode = 'http';
       s.serverUrl = this.api.bridgeUrl();
       s.revision = 2;
+      this.movedToBridge = saved.mode !== 'http';
       queueMicrotask(() => this.api.saveSetting('protocol', s));
     }
     return s;
