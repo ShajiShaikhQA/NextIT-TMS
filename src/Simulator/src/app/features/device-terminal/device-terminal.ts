@@ -127,7 +127,18 @@ export class DeviceTerminal implements OnInit {
   protected readonly currentState = computed(() => this.chosenState() ?? this.autoNow());
   protected readonly people = computed(() => this.users.users().filter((u) => u.active));
   /** Chosen person, or the first active employee when none is chosen (e.g. employees added later). */
-  protected readonly person = computed<SimUser | undefined>(() => this.users.findByUserId(this.personId()) ?? this.people()[0]);
+  /** Active users stored on this device (listed first), and the others (the device rejects them as unknown). */
+  protected readonly peopleOnDevice = computed(() => {
+    const pins = new Set((this.device()?.users ?? []).map((u) => u.pin));
+    return this.people().filter((p) => pins.has(p.userId));
+  });
+  protected readonly peopleElsewhere = computed(() => {
+    const pins = new Set((this.device()?.users ?? []).map((u) => u.pin));
+    return this.people().filter((p) => !pins.has(p.userId));
+  });
+  protected readonly person = computed<SimUser | undefined>(
+    () => this.users.findByUserId(this.personId()) ?? this.peopleOnDevice()[0] ?? this.people()[0]
+  );
   protected readonly doors = computed(() => this.access.doors().filter((d) => d.deviceId === this.deviceId()));
   protected readonly queued = computed(() => (this.device() ? this.attendance.queuedCount(this.device()!.id) : 0));
   protected readonly session = computed(() => this.push.sessions()[this.deviceId()]);

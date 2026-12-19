@@ -124,9 +124,21 @@
         <div class="d-flex align-items-center gap-2">
           @if (person(); as p) { <img [src]="p.photo" class="avatar" alt="" /> }
           <select class="neu-input flex-grow-1" [ngModel]="person()?.userId ?? ''" (ngModelChange)="personId.set($event)">
-            @for (u of people(); track u.id) {
-              <option [value]="u.userId">{{ u.userId }} · {{ u.name }}</option>
-            } @empty {
+            @if (peopleOnDevice().length) {
+              <optgroup label="Users on this device">
+                @for (u of peopleOnDevice(); track u.id) {
+                  <option [value]="u.userId">{{ u.userId }} · {{ u.name }}</option>
+                }
+              </optgroup>
+            }
+            @if (peopleElsewhere().length) {
+              <optgroup label="Not on this device">
+                @for (u of peopleElsewhere(); track u.id) {
+                  <option [value]="u.userId">{{ u.userId }} · {{ u.name }}</option>
+                }
+              </optgroup>
+            }
+            @if (!people().length) {
               <option value="">No active users</option>
             }
           </select>

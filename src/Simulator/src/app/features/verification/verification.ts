@@ -80,7 +80,10 @@ export class Verification {
     const d = this.device();
     return d ? this.access.doors().filter((x) => x.deviceId === d.id) : [];
   });
+  /** Punch log device filter ('' = all devices). Follows the device chosen at the top. */
   protected readonly filterDevice = signal('');
+  /** Users list device filter: '' = all users, '-' = on no device, else a device id. Follows the device chosen at the top. */
+  protected readonly userDevice = signal('');
   protected readonly generateCount = signal(10);
   protected readonly userFilter = signal<'all' | 'active' | 'inactive'>('all');
   protected readonly userSearch = signal('');
@@ -104,11 +107,22 @@ export class Verification {
     const a = this.lastAttempt();
     return a ? SCREEN_TEXT[a.result] : null;
   });
+  /** Devices each user ID is stored on. */
+  protected readonly devicesByUser = computed(() => {
+    const map = new Map<string, { id: string; name: string }[]>();
+    for (const d of this.devices.devices())
+      for (const u of d.users ?? []) map.set(u.pin, [...(map.get(u.pin) ?? []), { id: d.id, name: d.name }]);
+    return map;
+  });
+
   protected readonly filteredUsers = computed(() => {
     const q = this.userSearch().trim().toLowerCase();
     const f = this.userFilter();
+    const dev = this.userDevice();
+    const on = this.devicesByUser();
     return this.users
       .users()
+      .filter((u) => !dev || (dev === '-' ? !on.has(u.userId) : (on.get(u.userId) ?? []).some((x) => x.id === dev)))
       .filter((u) => f === 'all' || (f === 'active' ? u.active : !u.active))
       .filter((u) => !q || u.name.toLowerCase().includes(q) || u.userId.includes(q));
   });
@@ -121,10 +135,25 @@ export class Verification {
     const f = this.filterDevice();
     return this.attendance.attempts().filter((a) => !f || a.deviceId === f).slice(0, this.limit());
   });
+  protected readonly attemptCount = computed(() => {
+    const f = this.filterDevice();
+    return f ? this.attendance.attempts().filter((a) => a.deviceId === f).length : this.attendance.attempts().length;
+  });
+
+  /** Choosing a device at the top also shows its punches and its users below. */
+  protected selectDevice(id: string): void {
+    this.deviceId.set(id);
+    this.filterDevice.set(id);
+    this.userDevice.set(id);
+  }
+
+  protected deviceName(id: string): string {
+    return this.devices.devices().find((d) => d.id === id)?.name ?? '';
+  }
 
   constructor() {
     const first = this.devices.devices().find((d) => d.status === 'Running') ?? this.devices.devices()[0];
-    if (first) this.deviceId.set(first.id);
+    if (first) this.selectDevice(first.id);
     const u = this.users.users()[0];
     if (u) this.userId.set(u.userId);
     // Open the employee list when there is nobody to punch yet, otherwise the punch log.

@@ -5,6 +5,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [middleware-v0.5.4] / [simulator-v0.10.4] - 2026-12-20
+
+### NextIT Bridge (middleware)
+- Added
+  - **User page → Devices:** filter buttons **All / On device / Not on device / Pending** with counts. "Select all" ticks only the devices shown.
+
+### Simulator
+- Changed
+  - **Punch Terminal:** choosing a device also filters the **Punch log** and the **Users** list to that device (both can be switched to all devices or another device).
+  - **Users list:** new **Devices** column showing every device the user is on, and a filter for *All users*, *On a device* or *On no device*.
+  - **Person at the device:** the device's own users are listed first ("Users on this device"), others under "Not on this device".
+
 ## [middleware-v0.5.3] / [simulator-v0.10.3] - 2026-12-20
 
 ### NextIT Bridge (middleware)

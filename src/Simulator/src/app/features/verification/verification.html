@@ -7,7 +7,7 @@
       } @else {
         <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
           <label class="mb-0 fw-semibold" for="device">Device</label>
-          <select id="device" class="form-select form-select-sm" style="max-width: 320px" [ngModel]="deviceId()" (ngModelChange)="deviceId.set($event)">
+          <select id="device" class="form-select form-select-sm" style="max-width: 320px" [ngModel]="deviceId()" (ngModelChange)="selectDevice($event)">
             @for (d of devices.devices(); track d.id) {
               <option [value]="d.id">{{ d.name }} — {{ devState(d) }}</option>
             }
@@ -33,12 +33,12 @@
       <ul class="nav nav-tabs px-3 pt-2">
         <li class="nav-item">
           <a class="nav-link" href="javascript:void(0)" [class.active]="tab() === 'logs'" (click)="tab.set('logs')">
-            Punch log <span class="badge bg-primary-subtle text-primary">{{ attendance.attempts().length }}</span>
+            Punch log{{ filterDevice() ? ' · ' + deviceName(filterDevice()) : '' }} <span class="badge bg-primary-subtle text-primary">{{ attemptCount() }}</span>
           </a>
         </li>
         <li class="nav-item">
           <a class="nav-link" href="javascript:void(0)" [class.active]="tab() === 'employees'" (click)="tab.set('employees')">
-            Users <span class="badge bg-primary-subtle text-primary">{{ users.count() }}</span>
+            Users{{ userDevice() && userDevice() !== '-' ? ' · ' + deviceName(userDevice()) : '' }} <span class="badge bg-primary-subtle text-primary">{{ filteredUsers().length }}</span>
             <span class="badge bg-success-subtle text-success">{{ users.activeCount() }} active</span>
           </a>
         </li>
@@ -46,6 +46,13 @@
 
       @if (tab() === 'employees') {
         <div class="d-flex flex-wrap align-items-center gap-2 p-3">
+          <select class="form-select form-select-sm" style="max-width: 220px" [ngModel]="userDevice()" (ngModelChange)="userDevice.set($event)" title="Show the users stored on a device">
+            <option value="">All users</option>
+            @for (d of devices.devices(); track d.id) {
+              <option [value]="d.id">On {{ d.name }}</option>
+            }
+            <option value="-">On no device</option>
+          </select>
           <input class="form-control form-control-sm" style="max-width: 200px" placeholder="Search name or ID…" [ngModel]="userSearch()" (ngModelChange)="userSearch.set($event)" />
           <div class="btn-group btn-group-sm" role="group" aria-label="Filter">
             <button type="button" class="btn" [class.btn-primary]="userFilter() === 'all'" [class.btn-light-primary]="userFilter() !== 'all'" (click)="userFilter.set('all')">All</button>
@@ -72,7 +79,7 @@
         <div class="table-responsive">
           <table class="table table-sm table-hover mb-0 align-middle">
             <thead>
-              <tr><th class="ps-3">User</th><th>Enrolled</th><th>Card</th><th>Valid until</th><th>Status</th><th class="text-end pe-3">Actions</th></tr>
+              <tr><th class="ps-3">User</th><th>Devices</th><th>Enrolled</th><th>Card</th><th>Valid until</th><th>Status</th><th class="text-end pe-3">Actions</th></tr>
             </thead>
             <tbody>
               @for (u of visibleUsers(); track u.id) {
@@ -85,6 +92,13 @@
                         <code class="small">{{ u.userId }}</code>
                       </div>
                     </div>
+                  </td>
+                  <td class="small">
+                    @for (x of devicesByUser().get(u.userId) ?? []; track x.id) {
+                      <span class="badge me-1" [class.bg-primary]="x.id === deviceId()" [class.bg-light-secondary]="x.id !== deviceId()" [class.text-dark]="x.id !== deviceId()">{{ x.name }}</span>
+                    } @empty {
+                      <span class="text-muted">none</span>
+                    }
                   </td>
                   <td>
                     @for (f of enrolled(u); track f) {
@@ -116,7 +130,7 @@
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="6" class="text-center text-muted py-4">No users. Click <strong>Random</strong> to generate some, or <strong>Enroll</strong> one.</td></tr>
+                <tr><td colspan="7" class="text-center text-muted py-4">@if (userDevice()) { No users match this filter. Choose <strong>All users</strong>, push users from NextIT Bridge, or } @else { No users. } Click <strong>Random</strong> to generate some, or <strong>Enroll</strong> one.</td></tr>
               }
             </tbody>
           </table>
@@ -165,7 +179,7 @@
             </tbody>
           </table>
         </div>
-        @if (attendance.attempts().length > limit()) {
+        @if (attemptCount() > limit()) {
           <div class="text-center py-2"><button type="button" class="btn btn-sm btn-link" (click)="limit.set(limit() + 50)">Show more</button></div>
         }
       }

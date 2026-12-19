@@ -62,7 +62,19 @@
     <div class="col-xl-7">
         <div class="card">
             <div class="card-header">
-                <h5 class="mb-0">Devices</h5>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <h5 class="mb-0 me-auto">Devices</h5>
+                    @{
+                        var onCount = Model.Devices.Count(r => r.Sync?.State == UserSyncState.Confirmed);
+                        var pendingCount = Model.Devices.Count(r => r.Sync?.State is UserSyncState.Waiting or UserSyncState.Sent or UserSyncState.Removing);
+                    }
+                    <div class="btn-group btn-group-sm" role="group" aria-label="Filter devices" id="dev-filter">
+                        <button type="button" class="btn btn-primary" data-show="all">All <span class="badge bg-light text-dark">@Model.Devices.Count</span></button>
+                        <button type="button" class="btn btn-light-primary" data-show="on">On device <span class="badge bg-light text-dark">@onCount</span></button>
+                        <button type="button" class="btn btn-light-primary" data-show="off">Not on device <span class="badge bg-light text-dark">@(Model.Devices.Count - onCount - pendingCount)</span></button>
+                        <button type="button" class="btn btn-light-primary" data-show="pending">Pending <span class="badge bg-light text-dark">@pendingCount</span></button>
+                    </div>
+                </div>
                 <small class="text-muted">Tick devices, then push the user (with fingerprints and faces) or remove the user. Devices receive it on their next heartbeat.</small>
             </div>
             <div class="card-body p-0">
@@ -71,7 +83,7 @@
                         <thead>
                             <tr>
                                 <th class="ps-3" style="width:36px">
-                                    @if (isAdmin) { <input type="checkbox" class="form-check-input" title="All" onclick="document.querySelectorAll('.dev-check:not(:disabled)').forEach(c => c.checked = this.checked)" /> }
+                                    @if (isAdmin) { <input type="checkbox" class="form-check-input" title="All shown" onclick="document.querySelectorAll('.dev-check:not(:disabled)').forEach(c => { if (c.closest('tr').style.display !== 'none') c.checked = this.checked; })" /> }
                                 </th>
                                 <th>Device</th><th>Location</th><th>User on device</th><th>Updated</th>
                             </tr>
@@ -80,7 +92,13 @@
                         @foreach (var r in Model.Devices)
                         {
                             var approved = r.Device.Status == DeviceStatus.Approved;
-                            <tr>
+                            var group = r.Sync?.State switch
+                            {
+                                UserSyncState.Confirmed => "on",
+                                UserSyncState.Waiting or UserSyncState.Sent or UserSyncState.Removing => "pending",
+                                _ => "off"
+                            };
+                            <tr data-group="@group">
                                 <td class="ps-3">
                                     @if (isAdmin) { <input type="checkbox" class="form-check-input dev-check" name="deviceIds" value="@r.Device.Id" disabled="@(!approved)" /> }
                                 </td>
@@ -153,4 +171,21 @@
     {
         @:setTimeout(() => { if (!document.querySelector('.dev-check:checked')) location.reload(); }, 5000);
     }
+</script>
+
+<script>
+    document.querySelectorAll('#dev-filter [data-show]').forEach(b => b.addEventListener('click', () => {
+        const show = b.dataset.show;
+        document.querySelectorAll('#dev-filter [data-show]').forEach(x => {
+            x.classList.toggle('btn-primary', x === b);
+            x.classList.toggle('btn-light-primary', x !== b);
+        });
+        document.querySelectorAll('#sync-form tbody tr[data-group]').forEach(tr => {
+            const visible = show === 'all' || tr.dataset.group === show;
+            tr.style.display = visible ? '' : 'none';
+            // Hidden devices are not pushed by mistake.
+            const box = tr.querySelector('.dev-check');
+            if (box && !visible) box.checked = false;
+        });
+    }));
 </script>
