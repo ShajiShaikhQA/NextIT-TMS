@@ -167,6 +167,70 @@
           <small class="muted">No punches yet.</small>
         }
       </div>
+
+      <!-- Users in device memory and enrollment -->
+      <div class="neu-card mt-3">
+        <div class="d-flex align-items-center mb-2">
+          <label class="neu-label mb-0 me-auto">Users on this device ({{ deviceUsers().length }})</label>
+          @if (!enrolling()) {
+            <button type="button" class="neu-btn sm primary" [disabled]="!on()" (click)="startEnroll()" title="Enroll a user on this device">
+              <i class="feather icon-user-plus"></i> Enroll
+            </button>
+          }
+        </div>
+
+        @if (enrolling()) {
+          <div class="enroll-form">
+            <select class="neu-input mb-2" [ngModel]="enrollPersonId()" (ngModelChange)="pickEnrollPerson($event)">
+              <option value="">New person…</option>
+              @for (p of people(); track p.id) {
+                <option [value]="p.id">{{ p.name }} (ID {{ p.userId }})</option>
+              }
+            </select>
+            <div class="d-flex gap-2 mb-2">
+              <input class="neu-input w-35" placeholder="User ID" [ngModel]="enrollPin()" (ngModelChange)="enrollPin.set($event)" />
+              <input class="neu-input flex-grow-1" placeholder="Name" [ngModel]="enrollName()" (ngModelChange)="enrollName.set($event)" />
+            </div>
+            <div class="enroll-checks mb-2">
+              <label><input type="checkbox" [ngModel]="enrollUseFinger()" (ngModelChange)="enrollUseFinger.set($event)" /> Finger</label>
+              <select class="neu-input sm" [disabled]="!enrollUseFinger()" [ngModel]="enrollFinger()" (ngModelChange)="enrollFinger.set(+$event)">
+                @for (n of fingerNumbers; track n) {
+                  <option [value]="n">{{ n }}</option>
+                }
+              </select>
+              <label><input type="checkbox" [ngModel]="enrollFace()" (ngModelChange)="enrollFace.set($event)" /> Face</label>
+              <label><input type="checkbox" [ngModel]="enrollPalm()" (ngModelChange)="enrollPalm.set($event)" /> Palm</label>
+              <label><input type="checkbox" [ngModel]="enrollAdmin()" (ngModelChange)="enrollAdmin.set($event)" /> Device admin</label>
+            </div>
+            <div class="d-flex gap-2 mb-2">
+              <input class="neu-input flex-grow-1" placeholder="Card number (optional)" [ngModel]="enrollCard()" (ngModelChange)="enrollCard.set($event)" />
+              <input class="neu-input flex-grow-1" placeholder="Password (optional)" [ngModel]="enrollPassword()" (ngModelChange)="enrollPassword.set($event)" />
+            </div>
+            <div class="d-flex gap-2">
+              <button type="button" class="neu-btn sm success" [disabled]="enrollBusy() || !on()" (click)="enroll()"><i class="feather icon-check"></i> Enroll</button>
+              <button type="button" class="neu-btn sm" [disabled]="enrollBusy()" (click)="enrolling.set(false)">Cancel</button>
+            </div>
+          </div>
+        }
+        @if (enrollMessage(); as m) {
+          <small class="d-block my-2 enroll-msg">{{ m }}</small>
+        }
+
+        @for (u of deviceUsers(); track u.pin) {
+          <div class="recent">
+            <span class="text-truncate me-auto">
+              {{ u.name || '(no name)' }} <span class="muted">· ID {{ u.pin }}{{ u.privilege === 'Admin' ? ' · admin' : '' }}</span>
+              <span class="muted d-block">{{ credentials(u) }}{{ u.source === 'server' ? ' · from Bridge' : '' }}</span>
+            </span>
+            @if (!u.uploaded) {
+              <span class="pill me-1">sending…</span>
+            }
+            <button type="button" class="neu-btn sm" title="Delete from this device" (click)="removeUser(u.pin)"><i class="feather icon-trash-2"></i></button>
+          </div>
+        } @empty {
+          <small class="muted">No users stored on this device yet. Enroll one, or push users from NextIT Bridge.</small>
+        }
+      </div>
     </div>
 
     <!-- ===== Device operations (Fleet Control) ===== -->

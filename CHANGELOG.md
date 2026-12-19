@@ -5,6 +5,25 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [middleware-v0.5.0] / [simulator-v0.10.0] - 2026-12-19
+
+### NextIT Bridge (middleware) – Users
+- Added
+  - **Users** (`USR_Users`): list with search, **Add user** (employee number = user ID on devices, name, department, card, device password encrypted, role, status), edit, delete (also removes the user from every device).
+  - **Fingerprints, face, palm** per user (`USR_Credentials`), received from devices.
+  - **Push to devices**: on a user's page, tick devices and press *Push to selected devices* (user + templates) or *Remove from selected devices*. Each device shows *Waiting for device → Sent → On device* or *Failed* (`USR_DeviceSync`); the page refreshes while copies are on their way.
+  - **Enrollment from a device**: a new user enrolled on a device (ZKTeco OPERLOG) becomes an **enrollment request** (`USR_EnrollmentRequests`) with a notification, a dashboard banner and a menu badge. Open it to **Approve as new user**, **Merge into existing user**, or **Reject** (optionally deleting the user from the device). New templates of a user Bridge already knows are added straight away with an information notification.
+  - User pages and enrollment requests show the person's **punches**.
+  - Dashboard: users and users waiting for approval.
+- Changed
+  - Device commands have no length limit (template commands carry templates).
+
+### Simulator
+- Added
+  - **Enroll on the device**: Punch Terminal / device popup → *Users on this device* → **Enroll**: pick a person or a new one, choose finger (0–9), face, palm, card, password, device admin; the device stores the user and uploads it to NextIT Bridge (OPERLOG). A new person also joins the simulator's employees so they can punch.
+  - Each device keeps its own **user memory**; NextIT Bridge's user commands (DATA UPDATE USERINFO / FINGERTMP / FACE / BIODATA, DATA DELETE USERINFO) add, change and remove users there. Users can also be deleted on the device.
+  - Device INFO reports users, fingerprints and faces stored on the device.
+
 ## [middleware-v0.4.1] / [simulator-v0.9.1] - 2026-12-19
 
 ### NextIT Bridge (middleware)

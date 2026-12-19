@@ -43,12 +43,56 @@ export interface VirtualDevice {
   lastHeartbeatAt?: string;
   createdAt: string;
   updatedAt: string;
+  /** Users stored in the device's memory (enrolled here or sent by NextIT Bridge). */
+  users?: DeviceUser[];
+}
+
+/** A user in a device's memory, with the templates the device holds. */
+export interface DeviceUser {
+  /** User ID on the device (ZKTeco PIN). */
+  pin: string;
+  name: string;
+  privilege: 'User' | 'Admin';
+  card?: string;
+  password?: string;
+  /** Templates by key: "F0" … "F9" (fingers), "FACE", "PALM". Values are sample Base64 data. */
+  templates: Record<string, string>;
+  /** "device": enrolled on this device; "server": written by NextIT Bridge. */
+  source: 'device' | 'server';
+  /** False until a user enrolled here was uploaded to the server (OPERLOG). */
+  uploaded: boolean;
+  enrolledAt: string;
+}
+
+/** Sample template data standing in for a real fingerprint / face / palm template. */
+export function sampleTemplate(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(48));
+  return btoa(String.fromCharCode(...bytes));
+}
+
+export function userFingers(u: DeviceUser): number[] {
+  return Object.keys(u.templates).filter((k) => /^F\d$/.test(k)).map((k) => +k.slice(1)).sort();
+}
+
+/** ZKTeco OPERLOG lines for a user and the user's templates. */
+export function operLogLines(u: DeviceUser): string[] {
+  const lines = [
+    `USER PIN=${u.pin}\tName=${u.name}\tPri=${u.privilege === 'Admin' ? 14 : 0}\tPasswd=${u.password ?? ''}\tCard=${u.card ?? ''}\tGrp=1\tTZ=0000000000000000\tVerify=0`
+  ];
+  for (const f of userFingers(u)) {
+    const t = u.templates[`F${f}`];
+    lines.push(`FP PIN=${u.pin}\tFID=${f}\tSize=${t.length}\tValid=1\tTMP=${t}`);
+  }
+  if (u.templates['FACE']) lines.push(`FACE PIN=${u.pin}\tFID=0\tSIZE=${u.templates['FACE'].length}\tVALID=1\tTMP=${u.templates['FACE']}`);
+  if (u.templates['PALM'])
+    lines.push(`BIODATA Pin=${u.pin}\tNo=0\tIndex=0\tValid=1\tDuress=0\tType=8\tMajorVer=0\tMinorVer=0\tFormat=0\tTmp=${u.templates['PALM']}`);
+  return lines;
 }
 
 /** Fields the user edits in the form. */
 export type DeviceInput = Omit<
   VirtualDevice,
-  'id' | 'bufferUsed' | 'status' | 'network' | 'rebootUntil' | 'lastHeartbeatAt' | 'createdAt' | 'updatedAt'
+  'id' | 'bufferUsed' | 'status' | 'network' | 'rebootUntil' | 'lastHeartbeatAt' | 'createdAt' | 'updatedAt' | 'users'
 >;
 
 export const DEVICE_MODELS: Record<DeviceType, string[]> = {

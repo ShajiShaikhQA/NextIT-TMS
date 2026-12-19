@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 
 import { VerifyAttempt } from '../models/attendance';
-import { VirtualDevice, deviceState } from '../models/device';
+import { DeviceUser, VirtualDevice, deviceState, operLogLines, userFingers } from '../models/device';
 import { PushSession, newSession } from '../models/protocol';
 import { ActivityLog } from './activity-log.service';
 import { AdmsTransport } from './adms-transport.service';
@@ -83,7 +83,7 @@ export class PushService {
 
       if (!session.handshakeDone) {
         void this.handshake(d);
-      } else if (this.attendance.pendingLogs(d.id).length > 0 && now >= session.nextUploadAt) {
+      } else if ((this.attendance.pendingLogs(d.id).length > 0 || this.usersToUpload(d).length > 0) && now >= session.nextUploadAt) {
         void this.upload(d);
       } else if (!session.lastHeartbeatOk || now - Date.parse(session.lastHeartbeatOk) >= session.delaySeconds * 1000) {
         void this.heartbeat(d);
@@ -174,7 +174,9 @@ export class PushService {
           `~DeviceName=${d.model}`,
           `FWVersion=${d.firmware}`,
           `IPAddress=${d.ipAddress}`,
-          `UserCount=${this.users.activeCount()}`,
+          `UserCount=${this.counts(d).users}`,
+          `FPCount=${this.counts(d).fingers}`,
+          `FaceCount=${this.counts(d).faces}`,
           `TransactionCount=${d.bufferUsed}`,
           `~MaxAttLogCount=${d.bufferCapacity}`,
           `NextIT.Name=${d.name}`,
@@ -194,6 +196,9 @@ export class PushService {
       this.activity.add(`Server asked for all logs again: ${n} record(s) will be re-sent`, 'info', d);
       return { ret: 0, data: [], after: () => this.patch(d.id, { nextUploadAt: 0, nextActionAt: 0 }) };
     }
+    if (upper.startsWith('DATA UPDATE ') || upper.startsWith('DATA DELETE USERINFO')) {
+      return { ret: this.applyUserCommand(d, text), data: [] };
+    }
     if (upper.startsWith('SET OPTIONS DATETIME')) {
       return { ret: 0, data: [], after: () => this.fleet.resetClock(this.devices.devices().find((x) => x.id === d.id) ?? d) };
     }
@@ -203,10 +208,95 @@ export class PushService {
 
   /** ZKTeco heartbeat INFO: firmware, users, fingerprints, attendance records, IP, FP algorithm, face algorithm, face templates, faces. */
   private infoParam(d: VirtualDevice): string {
-    return [d.firmware, this.users.activeCount(), 0, d.bufferUsed, d.ipAddress, 10, 7, 12, 0].join(',');
+    const c = this.counts(d);
+    return [d.firmware, c.users, c.fingers, d.bufferUsed, d.ipAddress, 10, 7, 12, c.faces].join(',');
+  }
+
+  private counts(d: VirtualDevice): { users: number; fingers: number; faces: number } {
+    const users = d.users ?? [];
+    return {
+      users: users.length,
+      fingers: users.reduce((n, u) => n + userFingers(u).length, 0),
+      faces: users.filter((u) => u.templates['FACE']).length
+    };
+  }
+
+  /**
+   * DATA UPDATE USERINFO / FINGERTMP / FACE / BIODATA and DATA DELETE USERINFO from NextIT Bridge:
+   * change the device's user memory. Returns the ZKTeco result code (0 = done, -1 = bad command).
+   */
+  private applyUserCommand(d: VirtualDevice, text: string): number {
+    const upper = text.toUpperCase();
+    // "DATA UPDATE USERINFO PIN=1\tName=…": the fields follow the first three words.
+    const rest = text.replace(/^DATA\s+\w+\s+\w+\s*/i, '');
+    const f: Record<string, string> = {};
+    for (const part of rest.split('\t')) {
+      const i = part.indexOf('=');
+      if (i > 0) f[part.slice(0, i).trim().toUpperCase()] = part.slice(i + 1).trim();
+    }
+    const pin = f['PIN'];
+    if (!pin) return -1;
+    const current = (this.devices.devices().find((x) => x.id === d.id) ?? d).users?.find((u) => u.pin === pin);
+    const base: DeviceUser = current ?? { pin, name: '', privilege: 'User', templates: {}, source: 'server', uploaded: true, enrolledAt: new Date().toISOString() };
+
+    if (upper.startsWith('DATA DELETE USERINFO')) {
+      this.devices.removeDeviceUser(d.id, pin);
+      this.activity.add(`NextIT Bridge removed user ${pin} from the device`, 'warning', d);
+      return 0;
+    }
+    if (upper.startsWith('DATA UPDATE USERINFO')) {
+      this.devices.setDeviceUser(d.id, {
+        ...base,
+        name: f['NAME'] ?? base.name,
+        privilege: f['PRI'] === '14' ? 'Admin' : 'User',
+        card: f['CARD'] || undefined,
+        password: f['PASSWD'] || undefined,
+        uploaded: true
+      });
+      this.activity.add(`NextIT Bridge ${current ? 'updated' : 'added'} user ${pin}${f['NAME'] ? ' (' + f['NAME'] + ')' : ''}`, 'info', d);
+      return 0;
+    }
+    const key = upper.startsWith('DATA UPDATE FINGERTMP') ? `F${f['FID'] ?? '0'}` : upper.startsWith('DATA UPDATE FACE') ? 'FACE' : f['TYPE'] === '8' ? 'PALM' : null;
+    const tmp = f['TMP'];
+    if (!key || !tmp) return -1;
+    this.devices.setDeviceUser(d.id, { ...base, templates: { ...base.templates, [key]: tmp }, uploaded: true });
+    return 0;
+  }
+
+  /** Upload as soon as possible (e.g. right after an enrollment). */
+  uploadSoon(deviceId: string): void {
+    if (this._sessions()[deviceId]) this.patch(deviceId, { nextUploadAt: 0, nextActionAt: 0 });
+  }
+
+  private usersToUpload(d: VirtualDevice): DeviceUser[] {
+    return (d.users ?? []).filter((u) => !u.uploaded);
+  }
+
+  /** Sends users enrolled on this device (and their templates) as OPERLOG. Returns false when it failed. */
+  private async uploadUsers(d: VirtualDevice): Promise<boolean> {
+    const users = this.usersToUpload(d);
+    if (users.length === 0) return true;
+    this.patch(d.id, { busy: true });
+    const r = await this.transport.send({
+      serialNumber: d.serialNumber,
+      deviceName: d.name,
+      method: 'POST',
+      url: `/iclock/cdata?SN=${encodeURIComponent(d.serialNumber)}&table=OPERLOG&Stamp=${Date.now()}`,
+      kind: 'OPERLOG',
+      body: users.flatMap((u) => operLogLines(u)).join('\n')
+    });
+    if (r.ok && /^OK/i.test(r.body.trim())) {
+      this.devices.markUsersUploaded(d.id, users.map((u) => u.pin));
+      this.patch(d.id, { busy: false, lastError: undefined });
+      this.activity.add(`Uploaded ${users.length} enrolled user(s) to NextIT Bridge`, 'success', d);
+      return true;
+    }
+    this.fail(d, `OPERLOG upload failed: ${r.status || ''} ${r.body}`.trim(), true);
+    return false;
   }
 
   private async upload(d: VirtualDevice): Promise<void> {
+    if (!(await this.uploadUsers(d))) return;
     const s = this.settings.settings();
     const batch = this.attendance.pendingLogs(d.id).slice(0, s.batchSize);
     if (batch.length === 0) return;

@@ -318,3 +318,29 @@ $inset: inset 2px 2px 5px $dark, inset -3px -3px 7px $light;
   padding: 0.15rem 0;
   span { display: inline-block; width: 80px; color: $muted; }
 }
+
+// Users in device memory and the enrollment form.
+.enroll-form {
+  padding: 0.6rem;
+  border-radius: 12px;
+  box-shadow: inset 2px 2px 5px rgba(184, 185, 190, 0.6), inset -3px -3px 7px #ffffff;
+  margin-bottom: 0.6rem;
+
+  .w-35 { width: 35%; }
+}
+
+.enroll-checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  font-size: 0.8rem;
+
+  label { display: flex; align-items: center; gap: 0.3rem; margin: 0; }
+  .neu-input.sm { width: auto; padding: 0.2rem 0.4rem; }
+}
+
+.enroll-msg {
+  color: #2a7a5c;
+  font-weight: 600;
+}

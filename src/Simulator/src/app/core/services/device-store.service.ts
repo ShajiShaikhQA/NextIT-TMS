@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { DEVICE_MODELS, DeviceInput, VirtualDevice, deviceState, isBufferFull } from '../models/device';
+import { DEVICE_MODELS, DeviceInput, DeviceUser, VirtualDevice, deviceState, isBufferFull } from '../models/device';
 import { ActivityLog } from './activity-log.service';
 import { SimApi } from './sim-api.service';
 
@@ -84,6 +84,20 @@ export class DeviceStore {
     this.save(this._devices().map((d) => (changes.has(d.id) ? { ...d, ...changes.get(d.id) } : d)));
   }
 
+  /** Adds or replaces a user in the device's memory (by user ID). */
+  setDeviceUser(id: string, user: DeviceUser): void {
+    this.save(this._devices().map((d) => (d.id === id ? { ...d, users: [...(d.users ?? []).filter((u) => u.pin !== user.pin), user].sort((a, b) => a.pin.localeCompare(b.pin, undefined, { numeric: true })) } : d)));
+  }
+
+  removeDeviceUser(id: string, pin: string): void {
+    this.save(this._devices().map((d) => (d.id === id ? { ...d, users: (d.users ?? []).filter((u) => u.pin !== pin) } : d)));
+  }
+
+  /** Marks users enrolled here as uploaded to the server. */
+  markUsersUploaded(id: string, pins: string[]): void {
+    this.save(this._devices().map((d) => (d.id === id ? { ...d, users: (d.users ?? []).map((u) => (pins.includes(u.pin) ? { ...u, uploaded: true } : u)) } : d)));
+  }
+
   remove(id: string): void {
     const d = this.getById(id);
     this.save(this._devices().filter((x) => x.id !== id));
@@ -132,7 +146,8 @@ export class DeviceStore {
       status,
       network: d.network ?? ((d.status as string) === 'Offline' ? 'Lost' : 'Connected'),
       bufferUsed: d.bufferUsed ?? 0,
-      clockOffsetSeconds: d.clockOffsetSeconds ?? 0
+      clockOffsetSeconds: d.clockOffsetSeconds ?? 0,
+      users: d.users ?? []
     };
   }
 

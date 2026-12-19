@@ -13,14 +13,16 @@ import {
   VerifyAttempt,
   autoState
 } from 'src/app/core/models/attendance';
-import { VirtualDevice, deviceState, isBufferFull } from 'src/app/core/models/device';
+import { DeviceUser, VirtualDevice, deviceState, isBufferFull, sampleTemplate, userFingers } from 'src/app/core/models/device';
 import { Factor, SimUser, enrolledFactors } from 'src/app/core/models/user';
 import { timeAgo } from 'src/app/core/models/time-ago';
+import { generateAvatar } from 'src/app/core/models/avatar';
 import { AccessService } from 'src/app/core/services/access.service';
 import { AttendanceService } from 'src/app/core/services/attendance.service';
 import { DeviceStore } from 'src/app/core/services/device-store.service';
 import { FleetService } from 'src/app/core/services/fleet.service';
 import { PushService } from 'src/app/core/services/push.service';
+import { ActivityLog } from 'src/app/core/services/activity-log.service';
 import { UserStore } from 'src/app/core/services/user-store.service';
 
 /** What the device screen says for each result. */
@@ -83,6 +85,7 @@ export class DeviceTerminal implements OnInit {
   private readonly access = inject(AccessService);
   protected readonly fleet = inject(FleetService);
   private readonly push = inject(PushService);
+  private readonly activity = inject(ActivityLog);
 
   /** Device to show. */
   readonly deviceId = input.required<string>();
@@ -133,6 +136,23 @@ export class DeviceTerminal implements OnInit {
     return a && this.showResult() ? SCREEN[a.result] : null;
   });
   protected readonly recent = computed(() => this.attendance.attempts().filter((a) => a.deviceId === this.deviceId()).slice(0, 5));
+
+  // ---- users stored on the device, and enrollment ----
+  protected readonly fingerNumbers = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+  protected readonly deviceUsers = computed<DeviceUser[]>(() => this.device()?.users ?? []);
+  protected readonly enrolling = signal(false);
+  protected readonly enrollPersonId = signal('');
+  protected readonly enrollPin = signal('');
+  protected readonly enrollName = signal('');
+  protected readonly enrollUseFinger = signal(true);
+  protected readonly enrollFinger = signal(6);
+  protected readonly enrollFace = signal(false);
+  protected readonly enrollPalm = signal(false);
+  protected readonly enrollCard = signal('');
+  protected readonly enrollPassword = signal('');
+  protected readonly enrollAdmin = signal(false);
+  protected readonly enrollMessage = signal<string | null>(null);
+  protected readonly enrollBusy = signal(false);
 
   constructor() {
     const timer = setInterval(() => {
@@ -199,6 +219,120 @@ export class DeviceTerminal implements OnInit {
     this.resultUntil = Date.now() + 3500;
     this.showResult.set(true);
     this.chosenState.set(null); // like a real terminal, a chosen state key applies to one punch
+  }
+
+  // ---------- enrollment ----------
+
+  protected startEnroll(): void {
+    this.enrolling.set(true);
+    this.enrollMessage.set(null);
+    this.pickEnrollPerson('');
+  }
+
+  /** Pre-fill from a sample person, or clear for a new user (next free user ID). */
+  protected pickEnrollPerson(id: string): void {
+    this.enrollPersonId.set(id);
+    const p = this.users.users().find((u) => u.id === id);
+    if (p) {
+      this.enrollPin.set(p.userId);
+      this.enrollName.set(p.name);
+      this.enrollCard.set(p.cardNumber ?? '');
+      this.enrollPassword.set(p.password ?? '');
+    } else {
+      const used = this.deviceUsers().map((u) => +u.pin).filter((n) => Number.isFinite(n));
+      this.enrollPin.set(String(Math.max(1000, ...used) + 1));
+      this.enrollName.set('');
+      this.enrollCard.set('');
+      this.enrollPassword.set('');
+    }
+  }
+
+  /** Captures the chosen templates (simulated) and stores the user on the device; it is uploaded to NextIT Bridge next. */
+  protected async enroll(): Promise<void> {
+    const d = this.device();
+    const pin = this.enrollPin().trim();
+    const name = this.enrollName().trim();
+    if (!d) return;
+    if (!/^[0-9A-Za-z]{1,24}$/.test(pin)) return this.enrollMessage.set('Enter a user ID (letters and digits).');
+    if (!name) return this.enrollMessage.set('Enter a name.');
+    if (!this.enrollUseFinger() && !this.enrollFace() && !this.enrollPalm() && !this.enrollCard().trim() && !this.enrollPassword().trim())
+      return this.enrollMessage.set('Choose at least one: finger, face, palm, card or password.');
+
+    this.enrollBusy.set(true);
+    const steps: string[] = [];
+    if (this.enrollUseFinger()) steps.push(`Place finger ${this.enrollFinger()} three times…`);
+    if (this.enrollFace()) steps.push('Look at the camera…');
+    if (this.enrollPalm()) steps.push('Hold your palm over the sensor…');
+    for (const step of steps) {
+      this.enrollMessage.set(step);
+      await new Promise((r) => setTimeout(r, 700));
+    }
+
+    const existing = this.deviceUsers().find((u) => u.pin === pin);
+    const templates = { ...(existing?.templates ?? {}) };
+    if (this.enrollUseFinger()) templates[`F${this.enrollFinger()}`] = sampleTemplate();
+    if (this.enrollFace()) templates['FACE'] = sampleTemplate() + sampleTemplate();
+    if (this.enrollPalm()) templates['PALM'] = sampleTemplate();
+    this.devices.setDeviceUser(d.id, {
+      pin,
+      name,
+      privilege: this.enrollAdmin() ? 'Admin' : 'User',
+      card: this.enrollCard().trim() || undefined,
+      password: this.enrollPassword().trim() || undefined,
+      templates,
+      source: 'device',
+      uploaded: false,
+      enrolledAt: new Date().toISOString()
+    });
+    this.activity.add(`User ${pin} (${name}) enrolled on the device`, 'success', d);
+    // A new person also joins the simulator's employees, so they can punch at the devices.
+    const factors: Factor[] = [
+      ...(this.enrollUseFinger() ? (['Fingerprint'] as Factor[]) : []),
+      ...(this.enrollFace() ? (['Face'] as Factor[]) : []),
+      ...(this.enrollPalm() ? (['Palm'] as Factor[]) : [])
+    ];
+    const person = this.users.findByUserId(pin);
+    if (!person) {
+      this.users.create({
+        userId: pin,
+        name,
+        cardNumber: this.enrollCard().trim(),
+        password: this.enrollPassword().trim(),
+        biometrics: factors,
+        validUntil: '',
+        photo: generateAvatar(`${pin}-${name}`),
+        active: true
+      });
+    } else {
+      const biometrics = [...new Set([...person.biometrics, ...factors])];
+      if (biometrics.length !== person.biometrics.length) {
+        const { id: _id, ...rest } = person;
+        this.users.update(person.id, { ...rest, biometrics });
+      }
+    }
+    this.push.uploadSoon(d.id);
+    this.enrollBusy.set(false);
+    this.enrolling.set(false);
+    this.enrollMessage.set(`${name} enrolled. Sending to NextIT Bridge…`);
+    setTimeout(() => this.enrollMessage.set(null), 4000);
+  }
+
+  protected removeUser(pin: string): void {
+    const d = this.device();
+    if (!d || !confirm(`Delete user ${pin} from this device?`)) return;
+    this.devices.removeDeviceUser(d.id, pin);
+    this.activity.add(`User ${pin} deleted on the device`, 'warning', d);
+  }
+
+  protected credentials(u: DeviceUser): string {
+    const parts: string[] = [];
+    const fingers = userFingers(u);
+    if (fingers.length) parts.push(`finger ${fingers.join(',')}`);
+    if (u.templates['FACE']) parts.push('face');
+    if (u.templates['PALM']) parts.push('palm');
+    if (u.card) parts.push('card');
+    if (u.password) parts.push('password');
+    return parts.join(' · ') || '—';
   }
 
   // ---------- helpers ----------
