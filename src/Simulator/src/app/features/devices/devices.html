@@ -12,8 +12,9 @@
         />
         <select class="form-select form-select-sm" style="max-width: 150px" [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)">
           <option value="">All types</option>
-          <option value="Attendance">Attendance</option>
-          <option value="Access">Access</option>
+          <option value="Attendance">In / Out / In/Out</option>
+          <option value="Enroll">Enroll</option>
+          <option value="Access">Access Control</option>
         </select>
         <button type="button" class="btn btn-primary btn-sm m-0" (click)="add()">
           <i class="feather icon-plus"></i> Add device
@@ -35,8 +36,7 @@
               <tr>
                 <th>Device</th>
                 <th>Serial</th>
-                <th>Type</th>
-                <th>Direction</th>
+                <th>Device type</th>
                 <th>Protocol</th>
                 <th>Device clock</th>
                 <th class="text-end">Users</th>
@@ -55,9 +55,12 @@
                   <td><code>{{ d.serialNumber }}</code><br /><small class="text-muted">{{ d.ipAddress || 'no IP' }}</small></td>
                   <td>
                     <span class="badge" [class.bg-primary-subtle]="d.type === 'Attendance'" [class.text-primary]="d.type === 'Attendance'"
-                      [class.bg-warning-subtle]="d.type === 'Access'" [class.text-warning]="d.type === 'Access'">{{ d.type }}</span>
+                      [class.bg-info-subtle]="d.type === 'Enroll'" [class.text-info]="d.type === 'Enroll'"
+                      [class.bg-warning-subtle]="d.type === 'Access'" [class.text-warning]="d.type === 'Access'">{{ kindLabel(d) }}</span>
+                    @if (d.type === 'Access') {
+                      <div><small class="text-muted">{{ directionLabels[d.direction] }} readers</small></div>
+                    }
                   </td>
-                  <td>{{ directionLabels[d.direction] }}</td>
                   <td>
                     {{ d.protocol }}
                     @if (d.protocol === 'Pull') {
@@ -100,7 +103,7 @@
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="10" class="text-center text-muted py-4">No devices match your search.</td>
+                  <td colspan="9" class="text-center text-muted py-4">No devices match your search.</td>
                 </tr>
               }
             </tbody>

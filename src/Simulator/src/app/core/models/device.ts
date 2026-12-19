@@ -1,5 +1,5 @@
-/** Kind of terminal being simulated. */
-export type DeviceType = 'Attendance' | 'Access';
+/** Kind of terminal being simulated: attendance terminal, enrollment station or door controller. */
+export type DeviceType = 'Attendance' | 'Enroll' | 'Access';
 
 /** Which way people pass through the device. */
 export type DeviceDirection = 'In' | 'Out' | 'InOut';
@@ -97,10 +97,40 @@ export type DeviceInput = Omit<
 
 export const DEVICE_MODELS: Record<DeviceType, string[]> = {
   Attendance: ['SpeedFace-V5L', 'SpeedFace-V4L', 'MB460', 'K40 Pro', 'uFace 800'],
+  Enroll: ['SpeedFace-V5L', 'MB460', 'uFace 800'],
   Access: ['inBio 160', 'inBio 260', 'inBio 460', 'C3-200', 'C3-400']
 };
 
 export const TIME_ZONES = ['Asia/Qatar', 'Asia/Riyadh', 'Asia/Dubai', 'Asia/Kuwait', 'Asia/Bahrain', 'Asia/Kolkata', 'Europe/London', 'UTC'];
+
+/**
+ * The device type picked in the forms: In, Out, In/Out (attendance terminals by direction), Enroll (enrollment station:
+ * users are enrolled there, punches don't count as attendance) or Access Control (door controller; its direction says which readers the doors have).
+ */
+export type DeviceKind = 'In' | 'Out' | 'InOut' | 'Enroll' | 'Access';
+
+export const DEVICE_KINDS: { value: DeviceKind; label: string }[] = [
+  { value: 'In', label: 'In' },
+  { value: 'Out', label: 'Out' },
+  { value: 'InOut', label: 'In/Out' },
+  { value: 'Enroll', label: 'Enroll' },
+  { value: 'Access', label: 'Access Control' }
+];
+
+export function kindOf(d: { type: DeviceType; direction: DeviceDirection }): DeviceKind {
+  return d.type === 'Access' ? 'Access' : d.type === 'Enroll' ? 'Enroll' : d.direction;
+}
+
+export function kindLabel(d: { type: DeviceType; direction: DeviceDirection }): string {
+  return DEVICE_KINDS.find((k) => k.value === kindOf(d))!.label;
+}
+
+/** Kind (+ readers for Access Control) → stored type and direction. */
+export function splitKind(kind: DeviceKind, readers: DeviceDirection = 'InOut'): { type: DeviceType; direction: DeviceDirection } {
+  if (kind === 'Access') return { type: 'Access', direction: readers };
+  if (kind === 'Enroll') return { type: 'Enroll', direction: 'InOut' };
+  return { type: 'Attendance', direction: kind };
+}
 
 export const DIRECTION_LABELS: Record<DeviceDirection, string> = {
   In: 'In',

@@ -83,8 +83,7 @@ public sealed class DiscoveryController(MiddlewareDbContext db, AuditService aud
         if (!NetworkScanner.TryIpv4(form.IpAddress, out _)) ModelState.AddModelError("Manual.IpAddress", "Enter an IPv4 address, e.g. 192.168.1.201.");
         if (!DeviceTime.IsKnown(form.TimeZone)) ModelState.AddModelError("Manual.TimeZone", "Unknown time zone.");
         if (form.Protocol is not ("Push" or "Pull")) ModelState.AddModelError("Manual.Protocol", "Choose Push or Pull.");
-        if (form.DeviceType is not ("Attendance" or "Access")) ModelState.AddModelError("Manual.DeviceType", "Choose Attendance or Access.");
-        if (form.Direction is not ("In" or "Out" or "InOut")) ModelState.AddModelError("Manual.Direction", "Choose In, Out or In and out.");
+        if (!NextIT.Middleware.Core.Devices.DeviceKinds.IsValid(form.Kind)) ModelState.AddModelError("Manual.Kind", "Choose In, Out, In/Out, Enroll or Access Control.");
         var serial = form.SerialNumber.Trim();
         if (await db.Devices.AnyAsync(d => d.SerialNumber == serial, ct)) ModelState.AddModelError("Manual.SerialNumber", "A device with this serial number is already in Bridge.");
         if (!ModelState.IsValid)
@@ -94,11 +93,12 @@ public sealed class DiscoveryController(MiddlewareDbContext db, AuditService aud
             return View("Index", vm);
         }
 
+        var (type, direction) = NextIT.Middleware.Core.Devices.DeviceKinds.Split(form.Kind, form.Direction);
         var device = new Device
         {
             SerialNumber = serial, Name = string.IsNullOrWhiteSpace(form.Name) ? serial : form.Name.Trim(), Vendor = form.Vendor, Model = form.Model,
             IpAddress = form.IpAddress.Trim(), Port = form.Port, Protocol = form.Protocol, Location = form.Location,
-            DeviceType = form.DeviceType, Direction = form.Direction, TimeZone = form.TimeZone,
+            DeviceType = type, Direction = direction, TimeZone = form.TimeZone,
             Status = DeviceStatus.Approved, ApprovedBy = User.Identity!.Name, ApprovedUtc = DateTime.UtcNow, EditedUtc = DateTime.UtcNow
         };
         db.Devices.Add(device);
@@ -119,7 +119,7 @@ public sealed class DiscoveryController(MiddlewareDbContext db, AuditService aud
         {
             SerialNumber = row.SerialNumber, Name = row.Name, Vendor = "ZKTeco", Model = row.Model, Firmware = row.Firmware,
             IpAddress = row.IpAddress, Port = row.Protocol == "Pull" ? 4370 : null, Protocol = row.Protocol, Location = row.Location,
-            DeviceType = row.Type is "Access" ? "Access" : "Attendance", Direction = row.Direction is "In" or "Out" ? row.Direction : "InOut",
+            DeviceType = row.Type is "Access" or "Enroll" ? row.Type : "Attendance", Direction = row.Direction is "In" or "Out" ? row.Direction : "InOut",
             TimeZone = DeviceTime.IsKnown(row.TimeZone) ? row.TimeZone : "Asia/Qatar", IsSimulated = true,
             Status = DeviceStatus.Approved, ApprovedBy = User.Identity!.Name, ApprovedUtc = DateTime.UtcNow
         };

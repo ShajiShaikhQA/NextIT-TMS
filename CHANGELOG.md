@@ -5,6 +5,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [middleware-v0.6.1] / [simulator-v0.11.1] - 2026-12-20
+
+### NextIT Bridge (middleware)
+- Changed
+  - **Device type** is one list everywhere: **In, Out, In/Out, Enroll, Access Control** (device page, manual add, discovery, Devices list). Access Control also has *Door readers* (In, Out, In and out). Stored as before (DEV_Devices.DeviceType Attendance / Enroll / Access + Direction), so no database change.
+  - **Deleting a user** removes it from every approved device Bridge can reach (not only those Bridge knew the user was on).
+
+### Simulator
+- Changed
+  - **Device type** list in Add / Edit device and Bulk create: **In, Out, In/Out, Enroll, Access Control** (+ door readers for Access Control). The Devices list shows one *Device type* column and can filter by Enroll.
+  - **Enroll** devices (enrollment stations) identify people and enroll users but keep no attendance record.
+  - A user that NextIT Bridge removes from their last device (for example because the user was deleted in Bridge) is removed from the simulator too.
+
 ## [middleware-v0.6.0] / [simulator-v0.11.0] - 2026-12-20
 
 ### NextIT Bridge (middleware)

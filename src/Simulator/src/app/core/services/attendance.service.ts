@@ -87,7 +87,8 @@ export class AttendanceService {
       duress: req.duress || undefined
     };
 
-    if (result === 'Match') {
+    // An enrollment station identifies people but keeps no attendance record.
+    if (result === 'Match' && device.type !== 'Enroll') {
       const state = device.type === 'Access' ? (reader === 'Out' ? 'Check-Out' : 'Check-In') : this.resolveState(device, req.punchState, deviceTime);
       const log: AttendanceLog = {
         logId: this.nextLogId(device.id),

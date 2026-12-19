@@ -298,7 +298,7 @@
 
         <div class="neu-card mt-3 info">
           <label class="neu-label">Device info</label>
-          <div><span>Type</span>{{ d.type }} · {{ d.direction === 'InOut' ? 'In/Out' : d.direction }}</div>
+          <div><span>Type</span>{{ kindLabel(d) }}{{ d.type === 'Access' ? ' · ' + (d.direction === 'InOut' ? 'In/Out' : d.direction) + ' readers' : '' }}</div>
           <div><span>Model</span>{{ d.model }} ({{ d.firmware }})</div>
           <div><span>IP</span>{{ d.ipAddress || '—' }}</div>
           <div><span>Protocol</span>{{ d.protocol }}</div>

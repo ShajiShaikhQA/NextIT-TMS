@@ -37,10 +37,11 @@
     <h6 class="text-muted mb-3">Hardware</h6>
     <div class="row">
       <div class="col-md-4 mb-3">
-        <label class="form-label" for="type">Type *</label>
-        <select id="type" class="form-select" formControlName="type">
-          <option value="Attendance">Attendance</option>
-          <option value="Access">Access control</option>
+        <label class="form-label" for="kind">Device type *</label>
+        <select id="kind" class="form-select" formControlName="kind">
+          @for (k of kinds; track k.value) {
+            <option [value]="k.value">{{ k.label }}</option>
+          }
         </select>
       </div>
       <div class="col-md-4 mb-3">
@@ -55,8 +56,8 @@
         <label class="form-label" for="firmware">Firmware</label>
         <input id="firmware" class="form-control" formControlName="firmware" />
       </div>
-      <div class="col-md-4 mb-3">
-        <label class="form-label" for="direction">Direction *</label>
+      <div class="col-md-4 mb-3" [class.d-none]="form.controls.kind.value !== 'Access'">
+        <label class="form-label" for="direction">Door readers</label>
         <select id="direction" class="form-select" formControlName="direction">
           <option value="In">In</option>
           <option value="Out">Out</option>

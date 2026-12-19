@@ -65,7 +65,11 @@ public sealed class ManualDeviceForm
     [StringLength(120)]
     public string? Location { get; set; }
 
-    public string DeviceType { get; set; } = "Attendance";
+    /// <summary>In, Out, InOut, Enroll or Access (device type).</summary>
+    public string Kind { get; set; } = "InOut";
+
+    /// <summary>Readers of an Access Control device.</summary>
     public string Direction { get; set; } = "InOut";
+
     public string TimeZone { get; set; } = "Asia/Qatar";
 }

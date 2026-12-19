@@ -263,6 +263,14 @@ export class PushService {
     if (upper.startsWith('DATA DELETE USERINFO')) {
       this.devices.removeDeviceUser(d.id, pin);
       this.activity.add(`NextIT Bridge removed user ${pin} from the device`, 'warning', d);
+      // Bridge removed the user from their last device (the user was deleted in Bridge, or removed everywhere):
+      // the person is gone from the simulator too.
+      const stillOnADevice = this.devices.devices().some((x) => (x.users ?? []).some((u) => u.pin === pin));
+      const person = this.users.findByUserId(pin);
+      if (!stillOnADevice && person) {
+        this.users.remove(person.id);
+        this.activity.add(`User ${pin} (${person.name}) is on no device any more and was removed from the simulator`, 'warning', d);
+      }
       return 0;
     }
     if (upper.startsWith('DATA UPDATE USERINFO')) {

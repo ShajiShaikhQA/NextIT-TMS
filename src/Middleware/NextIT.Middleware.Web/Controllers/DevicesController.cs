@@ -1,3 +1,4 @@
+using NextIT.Middleware.Core.Devices;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -75,8 +76,7 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
         var device = await db.Devices.FirstOrDefaultAsync(d => d.Id == id, ct);
         if (device is null) return NotFound();
         if (!DeviceTime.IsKnown(form.TimeZone)) ModelState.AddModelError("Form.TimeZone", "Unknown time zone. Use an IANA name such as Asia/Qatar.");
-        if (form.DeviceType is not ("Attendance" or "Access")) ModelState.AddModelError("Form.DeviceType", "Choose Attendance or Access.");
-        if (form.Direction is not ("In" or "Out" or "InOut")) ModelState.AddModelError("Form.Direction", "Choose In, Out or In and out.");
+        if (!DeviceKinds.IsValid(form.Kind)) ModelState.AddModelError("Form.Kind", "Choose In, Out, In/Out, Enroll or Access Control.");
         if (!ModelState.IsValid)
         {
             var vm = (await LoadDetailAsync(id, ct))!;
@@ -87,8 +87,7 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
         device.Name = form.Name.Trim();
         device.Location = string.IsNullOrWhiteSpace(form.Location) ? null : form.Location.Trim();
         device.TimeZone = form.TimeZone.Trim();
-        device.DeviceType = form.DeviceType;
-        device.Direction = form.Direction;
+        (device.DeviceType, device.Direction) = DeviceKinds.Split(form.Kind, form.Direction);
         device.IsSimulated = form.IsSimulated;
         device.UpdatedUtc = DateTime.UtcNow;
         device.EditedUtc = DateTime.UtcNow;

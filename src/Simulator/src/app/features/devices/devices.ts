@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 
 import { SharedModule } from 'src/app/theme/shared/shared.module';
-import { DIRECTION_LABELS, DeviceType, STATE_BADGE, VirtualDevice, deviceState } from 'src/app/core/models/device';
+import { DIRECTION_LABELS, DeviceType, STATE_BADGE, VirtualDevice, deviceState, kindLabel } from 'src/app/core/models/device';
 import { deviceClock } from 'src/app/core/models/device-clock';
 import { DeviceStore } from 'src/app/core/services/device-store.service';
 import { AttendanceService } from 'src/app/core/services/attendance.service';
@@ -24,6 +24,7 @@ export class Devices {
   protected readonly directionLabels = DIRECTION_LABELS;
   protected readonly stateBadge = STATE_BADGE;
   protected readonly state = deviceState;
+  protected readonly kindLabel = kindLabel;
   protected readonly search = signal('');
   protected readonly typeFilter = signal<'' | DeviceType>('');
 

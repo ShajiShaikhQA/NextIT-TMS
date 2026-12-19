@@ -130,8 +130,9 @@ public sealed class UsersController(MiddlewareDbContext db, UserSyncService sync
     {
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id, ct);
         if (user is null) return NotFound();
-        var onDevices = await db.UserDeviceSyncs.Where(s => s.UserId == id && s.State != UserSyncState.Removed).Select(s => s.DeviceId).ToListAsync(ct);
-        var approved = await db.Devices.Where(d => onDevices.Contains(d.Id) && d.Status == DeviceStatus.Approved).Select(d => d.Id).ToListAsync(ct);
+        // Removed from every device Bridge can reach, not only those it knows the user is on (a device may hold the user
+        // from an enrollment or an older copy); deleting a user the device doesn't have does no harm. Pull devices wait for the Pull scheduler.
+        var approved = await db.Devices.Where(d => d.Status == DeviceStatus.Approved && d.Protocol != "Pull").Select(d => d.Id).ToListAsync(ct);
         db.DeviceCommands.AddRange(approved.Select(d => new DeviceCommand { DeviceId = d, Command = ZkPushProtocol.DeleteUserCommand(user.EmployeeNo), CreatedBy = User.Identity!.Name! }));
         db.Users.Remove(user);
         await db.SaveChangesAsync(ct);

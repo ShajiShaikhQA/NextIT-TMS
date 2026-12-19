@@ -2,7 +2,7 @@ import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 
-import { DEVICE_MODELS, DeviceInput, DeviceType, TIME_ZONES } from 'src/app/core/models/device';
+import { DEVICE_KINDS, DEVICE_MODELS, DeviceInput, DeviceKind, DeviceType, TIME_ZONES, splitKind } from 'src/app/core/models/device';
 import { DeviceStore } from 'src/app/core/services/device-store.service';
 import { FleetService } from 'src/app/core/services/fleet.service';
 
@@ -27,6 +27,7 @@ export class BulkCreate {
     count: [10, [Validators.required, Validators.min(1), Validators.max(200)]],
     namePrefix: ['Gate', [Validators.required, Validators.maxLength(40)]],
     location: [''],
+    kind: ['In' as DeviceKind],
     type: ['Attendance' as DeviceType],
     model: [DEVICE_MODELS.Attendance[0]],
     direction: ['In' as DeviceInput['direction']],
@@ -37,7 +38,15 @@ export class BulkCreate {
     startAfterCreate: [true]
   });
 
+  protected readonly kinds = DEVICE_KINDS;
+
   constructor() {
+    this.form.controls.kind.valueChanges.subscribe((kind) => {
+      // Door readers start as In and out when a device becomes Access Control.
+      const wasAccess = this.form.controls.type.value === 'Access';
+      const { type, direction } = splitKind(kind, kind === 'Access' && wasAccess ? this.form.controls.direction.value : 'InOut');
+      this.form.patchValue({ type, direction });
+    });
     this.form.controls.type.valueChanges.subscribe((t) => this.form.controls.model.setValue(DEVICE_MODELS[t][0]));
   }
 

@@ -345,7 +345,7 @@ public sealed partial class DeviceIngestService(MiddlewareDbContext db, Notifica
         if (device.EditedUtc is not null) return;
         if (data.TryGetValue("NextIT.Name", out var name) && name.Length > 0) device.Name = Trim(name, 100)!;
         if (data.TryGetValue("NextIT.Location", out var loc) && loc.Length > 0) device.Location = Trim(loc, 120);
-        if (data.TryGetValue("NextIT.Type", out var type) && type is "Attendance" or "Access") device.DeviceType = type;
+        if (data.TryGetValue("NextIT.Type", out var type) && type is "Attendance" or "Access" or "Enroll") device.DeviceType = type;
         if (data.TryGetValue("NextIT.Direction", out var dir) && dir is "In" or "Out" or "InOut") device.Direction = dir;
         if (data.TryGetValue("NextIT.TimeZone", out var tz) && DeviceTime.IsKnown(tz)) device.TimeZone = tz;
     }

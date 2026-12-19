@@ -2,7 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 
-import { DEVICE_MODELS, DeviceInput, DeviceType, TIME_ZONES, VirtualDevice } from 'src/app/core/models/device';
+import { DEVICE_KINDS, DEVICE_MODELS, DeviceInput, DeviceKind, DeviceType, TIME_ZONES, VirtualDevice, kindOf, splitKind } from 'src/app/core/models/device';
 import { DeviceStore } from 'src/app/core/services/device-store.service';
 
 const IP_PATTERN = /^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$/;
@@ -22,12 +22,14 @@ export class DeviceForm implements OnInit {
   device?: VirtualDevice;
 
   protected readonly timeZones = TIME_ZONES;
+  protected readonly kinds = DEVICE_KINDS;
   protected submitted = false;
 
   protected readonly form = this.fb.nonNullable.group({
     serialNumber: ['', [Validators.required, Validators.pattern(/^[A-Za-z0-9]{6,20}$/), this.uniqueSerial()]],
     name: ['', [Validators.required, Validators.maxLength(50)]],
     location: ['', [Validators.maxLength(80)]],
+    kind: ['In' as DeviceKind, Validators.required],
     type: ['Attendance' as DeviceType, Validators.required],
     direction: ['In' as DeviceInput['direction'], Validators.required],
     model: [DEVICE_MODELS.Attendance[0], Validators.required],
@@ -50,11 +52,18 @@ export class DeviceForm implements OnInit {
   ngOnInit(): void {
     const d = this.device;
     if (d) {
-      this.form.patchValue(d);
+      this.form.patchValue({ ...d, kind: kindOf(d) });
     } else {
       this.form.controls.serialNumber.setValue(this.store.generateSerial());
     }
 
+    // The device type sets the stored type and direction (Access Control keeps its door readers).
+    this.form.controls.kind.valueChanges.subscribe((kind) => {
+      // Door readers start as In and out when a device becomes Access Control.
+      const wasAccess = this.form.controls.type.value === 'Access';
+      const { type, direction } = splitKind(kind, kind === 'Access' && wasAccess ? this.form.controls.direction.value : 'InOut');
+      this.form.patchValue({ type, direction });
+    });
     // Keep the model list in step with the device type.
     this.form.controls.type.valueChanges.subscribe((type) => {
       if (!DEVICE_MODELS[type].includes(this.form.controls.model.value)) {
@@ -78,7 +87,8 @@ export class DeviceForm implements OnInit {
       this.form.markAllAsTouched();
       return;
     }
-    const value = this.form.getRawValue();
+    // "kind" is only the picker; the device stores type + direction.
+    const { kind: _kind, ...value } = this.form.getRawValue();
     const d = this.device;
     if (d) {
       this.store.update(d.id, value);

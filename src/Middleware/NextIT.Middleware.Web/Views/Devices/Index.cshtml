@@ -57,7 +57,7 @@
                             <td><span class="badge @Display.StatusBadge(d.Status)">@(d.Status == DeviceStatus.Pending ? "Waiting for approval" : d.Status.ToString())</span></td>
                             <td class="text-nowrap"><span class="svc-dot @Display.ConnectionDot(conn)"></span>@Display.ConnectionText(conn)<div class="small text-muted">@Display.Ago(d.LastSeenUtc)</div></td>
                             <td>@(d.Location ?? "–")</td>
-                            <td class="small">@d.DeviceType<div class="text-muted">@Display.DirectionText(d.Direction)</div></td>
+                            <td class="small">@NextIT.Middleware.Core.Devices.DeviceKinds.LabelOf(d.DeviceType, d.Direction)@if (d.DeviceType == "Access") { <div class="text-muted">@Display.DirectionText(d.Direction) readers</div> }</td>
                             <td class="small">@(d.IpAddress ?? "–")</td>
                             <td class="text-end" title="In Bridge / reported by the device">@Model.UsersOnDevice.GetValueOrDefault(d.Id)@(d.UserCount is { } uc ? $" / {uc}" : "")</td>
                             <td class="text-end">@Model.PunchesToday.GetValueOrDefault(d.Id)</td>

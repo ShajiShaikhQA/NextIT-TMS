@@ -32,17 +32,19 @@ public sealed class DeviceEditForm
     [Required, StringLength(64)]
     public string TimeZone { get; set; } = "Asia/Qatar";
 
+    /// <summary>In, Out, InOut, Enroll or Access (see <see cref="NextIT.Middleware.Core.Devices.DeviceKinds"/>).</summary>
     [Required]
-    public string DeviceType { get; set; } = "Attendance";
+    public string Kind { get; set; } = "InOut";
 
-    [Required]
+    /// <summary>Readers of an Access Control device: In, Out or InOut.</summary>
     public string Direction { get; set; } = "InOut";
 
     public bool IsSimulated { get; set; }
 
     public static DeviceEditForm From(Device d) => new()
     {
-        Name = d.Name, Location = d.Location, TimeZone = d.TimeZone, DeviceType = d.DeviceType, Direction = d.Direction, IsSimulated = d.IsSimulated
+        Name = d.Name, Location = d.Location, TimeZone = d.TimeZone, Kind = NextIT.Middleware.Core.Devices.DeviceKinds.Of(d.DeviceType, d.Direction),
+        Direction = d.Direction, IsSimulated = d.IsSimulated
     };
 }
 

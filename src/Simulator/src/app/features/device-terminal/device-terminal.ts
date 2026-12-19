@@ -13,7 +13,7 @@ import {
   VerifyAttempt,
   autoState
 } from 'src/app/core/models/attendance';
-import { DeviceUser, VirtualDevice, deviceState, isBufferFull, sampleTemplate, userFingers } from 'src/app/core/models/device';
+import { DeviceUser, VirtualDevice, deviceState, isBufferFull, kindLabel, sampleTemplate, userFingers } from 'src/app/core/models/device';
 import { Factor, SimUser, enrolledFactors } from 'src/app/core/models/user';
 import { timeAgo } from 'src/app/core/models/time-ago';
 import { generateAvatar } from 'src/app/core/models/avatar';
@@ -122,6 +122,7 @@ export class DeviceTerminal implements OnInit {
   protected readonly state = computed(() => (this.device() ? deviceState(this.device()!) : 'Stopped'));
   protected readonly on = computed(() => this.device()?.status === 'Running');
   protected readonly isAccess = computed(() => this.device()?.type === 'Access');
+  protected readonly kindLabel = kindLabel;
   protected readonly clock = computed(() => (this.device() ? this.attendance.deviceTime(this.device()!, this.now()) : ''));
   protected readonly autoNow = computed(() => autoState(this.clock().slice(11, 16)));
   protected readonly currentState = computed(() => this.chosenState() ?? this.autoNow());

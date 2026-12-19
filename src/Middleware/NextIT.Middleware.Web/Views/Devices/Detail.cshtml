@@ -74,16 +74,16 @@ else if (d.Status == DeviceStatus.Blocked)
                             <span asp-validation-for="Form.TimeZone" class="text-danger small"></span>
                         </div>
                         <div class="col-5">
-                            <label class="form-label small" for="Form_DeviceType">Used for</label>
-                            <select asp-for="Form.DeviceType" class="form-select form-select-sm">
-                                <option value="Attendance">Attendance</option>
-                                <option value="Access">Access control</option>
+                            <label class="form-label small" for="Form_Kind">Device type</label>
+                            <select asp-for="Form.Kind" class="form-select form-select-sm" onchange="document.getElementById('form-readers').classList.toggle('d-none', this.value !== 'Access')">
+                                @foreach (var (value, label) in NextIT.Middleware.Core.Devices.DeviceKinds.All) { <option value="@value">@label</option> }
                             </select>
+                            <span asp-validation-for="Form.Kind" class="text-danger small"></span>
                         </div>
                     </div>
                     <div class="row g-2 mb-2">
-                        <div class="col-7">
-                            <label class="form-label small" for="Form_Direction">Direction (IN / OUT)</label>
+                        <div class="col-7 @(Model.Form.Kind == "Access" ? "" : "d-none")" id="form-readers">
+                            <label class="form-label small" for="Form_Direction">Door readers</label>
                             <select asp-for="Form.Direction" class="form-select form-select-sm">
                                 <option value="InOut">In and out</option>
                                 <option value="In">In only</option>

@@ -40,7 +40,7 @@
                             <td class="ps-4"><span class="fw-semibold">@s.Name</span><div class="small text-muted">@s.SerialNumber · @(s.Model ?? "") · @(s.Location ?? "")</div></td>
                             <td class="small">@(s.IpAddress ?? "–")</td>
                             <td>@s.Protocol</td>
-                            <td class="small">@s.Type<div class="text-muted">@Display.DirectionText(s.Direction)</div></td>
+                            <td class="small">@NextIT.Middleware.Core.Devices.DeviceKinds.LabelOf(s.Type, s.Direction)</td>
                             <td>
                                 @if (s.BridgeDeviceId is { } id)
                                 {
@@ -160,11 +160,13 @@
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small" for="Manual_DeviceType">Used for</label>
-                    <select asp-for="Manual.DeviceType" class="form-select form-select-sm"><option value="Attendance">Attendance</option><option value="Access">Access control</option></select>
+                    <label class="form-label small" for="Manual_Kind">Device type</label>
+                    <select asp-for="Manual.Kind" class="form-select form-select-sm" onchange="document.getElementById('manual-readers').classList.toggle('d-none', this.value !== 'Access')">
+                        @foreach (var (value, label) in NextIT.Middleware.Core.Devices.DeviceKinds.All) { <option value="@value">@label</option> }
+                    </select>
                 </div>
-                <div class="col-md-3">
-                    <label class="form-label small" for="Manual_Direction">Direction</label>
+                <div class="col-md-3 @(Model.Manual.Kind == "Access" ? "" : "d-none")" id="manual-readers">
+                    <label class="form-label small" for="Manual_Direction">Door readers</label>
                     <select asp-for="Manual.Direction" class="form-select form-select-sm"><option value="InOut">In and out</option><option value="In">In only</option><option value="Out">Out only</option></select>
                 </div>
                 <div class="col-md-3">
