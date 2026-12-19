@@ -14,7 +14,8 @@ namespace NextIT.Middleware.Web.Controllers;
 
 /// <summary>Devices: list, details, approve / block, commands, and the punches they sent (Device logs).</summary>
 [Route("devices")]
-public sealed class DevicesController(MiddlewareDbContext db, NotificationService notifications, AuditService audit, ILogger<DevicesController> log) : Controller
+public sealed class DevicesController(MiddlewareDbContext db, NotificationService notifications, AuditService audit,
+    NextIT.Middleware.Infrastructure.Access.AccessRuleService accessRules, ILogger<DevicesController> log) : Controller
 {
     private const int PageSize = 50;
 
@@ -93,6 +94,7 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
         device.EditedUtc = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(User.Identity!.Name!, "Device updated", $"DEV_Devices #{id} {device.SerialNumber}", $"{device.Name}, {device.Location}, {device.TimeZone}, {device.DeviceType}, {device.Direction}", Ip(), ct);
+        await accessRules.DeviceChangedAsync(id, User.Identity!.Name!, ct);
         TempData["Info"] = "Device details saved.";
         return RedirectToAction(nameof(Detail), new { id });
     }
@@ -111,6 +113,7 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
         await db.SaveChangesAsync(ct);
         await notifications.ResolveAsync($"device-pending:{id}", ct);
         await audit.WriteAsync(User.Identity!.Name!, "Device approved", $"DEV_Devices #{id} {device.SerialNumber}", ip: Ip(), ct: ct);
+        await accessRules.DeviceChangedAsync(id, User.Identity!.Name!, ct);
         log.LogInformation("Device {Serial} ({Name}) approved by {User}", device.SerialNumber, device.Name, User.Identity!.Name);
         TempData["Info"] = $"{device.Name} is approved. Its punches now count.";
         return RedirectToAction(nameof(Detail), new { id });

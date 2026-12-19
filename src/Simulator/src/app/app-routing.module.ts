@@ -16,6 +16,7 @@ const routes: Routes = [
       { path: 'dashboard', loadComponent: () => import('./features/dashboard/dashboard').then((c) => c.Dashboard) },
       { path: 'devices', loadComponent: () => import('./features/devices/devices').then((c) => c.Devices) },
       { path: 'fleet', loadComponent: () => import('./features/fleet/fleet').then((c) => c.Fleet) },
+      { path: 'users', loadComponent: () => import('./features/users/users').then((c) => c.Users) },
       { path: 'terminal', loadComponent: () => import('./features/verification/verification').then((c) => c.Verification) },
       { path: 'verification', redirectTo: '/terminal', pathMatch: 'full' }, // old name
       { path: 'scenarios', loadComponent: () => import('./features/scenarios/scenarios').then((c) => c.Scenarios) },

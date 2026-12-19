@@ -1,0 +1,121 @@
+@model AccessDoorsViewModel
+@using NextIT.Middleware.Core.Entities
+@{
+    ViewData["Title"] = "Access control";
+    var isAdmin = User.IsInRole("Admin");
+}
+<partial name="_Nav" />
+
+@if (Model.ActiveAlarms > 0)
+{
+    <div class="alert alert-danger d-flex align-items-center">
+        <i class="feather icon-alert-triangle me-2"></i>
+        <span class="flex-grow-1"><strong>@Model.ActiveAlarms alarm(s)</strong> not acknowledged.</span>
+        <a href="/access/events?alarms=true" class="btn btn-sm btn-danger">See alarms</a>
+    </div>
+}
+@if (Model.Groups == 0 && Model.Devices.Count > 0)
+{
+    <div class="alert alert-warning">
+        There is no access group yet, so <strong>nobody can open a door</strong>. Add one under <a href="/access/groups">Access groups</a>
+        (for example everyone, all doors, office hours).
+    </div>
+}
+
+<div class="card">
+    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+        <h5 class="mb-0 me-auto">Doors</h5>
+        @if (isAdmin && Model.Devices.Count > 0)
+        {
+            <form method="post" asp-antiforgery="true" action="/access/doors/mode" class="d-inline" onsubmit="return confirm('Open every door for free passage (emergency)?');">
+                <input type="hidden" name="mode" value="EmergencyOpen" />
+                <button class="btn btn-sm btn-danger"><i class="feather icon-unlock"></i> Emergency open all</button>
+            </form>
+            <form method="post" asp-antiforgery="true" action="/access/doors/mode" class="d-inline" onsubmit="return confirm('Lock down every door? Nobody can open them until they are back to normal.');">
+                <input type="hidden" name="mode" value="LockedDown" />
+                <button class="btn btn-sm btn-dark"><i class="feather icon-lock"></i> Lock down all</button>
+            </form>
+            <form method="post" asp-antiforgery="true" action="/access/doors/mode" class="d-inline">
+                <input type="hidden" name="mode" value="Normal" />
+                <button class="btn btn-sm btn-light-primary">All back to normal</button>
+            </form>
+            <form method="post" asp-antiforgery="true" action="/access/send" class="d-inline">
+                <button class="btn btn-sm btn-light-primary" title="Send time zones, holidays, groups, anti-passback and door times to every access device"><i class="feather icon-upload"></i> Send rules to all devices</button>
+            </form>
+        }
+    </div>
+    <div class="card-body">
+        @if (Model.Devices.Count == 0)
+        {
+            <p class="text-muted mb-0">
+                No approved access devices. A device counts as access control when its <strong>Use</strong> is <em>Access</em> (device page → Details).
+                @if (Model.NotApproved.Count > 0) { <span>@Model.NotApproved.Count access device(s) wait for approval under <a href="/devices?status=pending">Devices</a>.</span> }
+            </p>
+        }
+        @foreach (var row in Model.Devices)
+        {
+            var d = row.Device;
+            var conn = Display.Effective(d, Model.OfflineAfterSeconds);
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2 @(row == Model.Devices[0] ? "" : "mt-4 pt-3 border-top")">
+                <span class="svc-dot @Display.ConnectionDot(conn)" title="@Display.ConnectionText(conn)"></span>
+                <h6 class="mb-0"><a href="/devices/@d.Id">@d.Name</a></h6>
+                <small class="text-muted">@(d.Model ?? "model unknown") · @Display.DirectionText(d.Direction) · <code>@d.SerialNumber</code></small>
+                <span class="badge @AccessDisplay.SyncBadge(row.Sync)" title="@row.Sync?.LastError">@AccessDisplay.SyncText(row.Sync)</span>
+                @if (row.Sync?.State == AccessRuleState.Failed) { <small class="text-danger text-break">@row.Sync.LastError</small> }
+                <span class="ms-auto"></span>
+                @if (isAdmin)
+                {
+                    <form method="post" asp-antiforgery="true" action="/access/devices/@d.Id/anti-passback" class="form-check form-switch mb-0">
+                        <input type="hidden" name="on" value="@(d.AntiPassback ? "false" : "true")" />
+                        <input class="form-check-input" type="checkbox" id="apb-@d.Id" @(d.AntiPassback ? "checked" : "") onchange="this.form.submit()" />
+                        <label class="form-check-label small" for="apb-@d.Id">Anti-passback</label>
+                    </form>
+                    <form method="post" asp-antiforgery="true" action="/access/send" class="d-inline">
+                        <input type="hidden" name="deviceId" value="@d.Id" />
+                        <button class="btn btn-sm btn-light-secondary py-0" title="Send the rules to this device again"><i class="feather icon-refresh-cw"></i></button>
+                    </form>
+                }
+                else
+                {
+                    <small class="text-muted">Anti-passback @(d.AntiPassback ? "on" : "off")</small>
+                }
+            </div>
+            <div class="row g-3">
+                @foreach (var door in row.Doors)
+                {
+                    <div class="col-md-6 col-xl-3">
+                        <div class="border rounded p-3 h-100">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <strong>@door.Name</strong>
+                                <span class="badge @AccessDisplay.ModeBadge(door.Mode)">@AccessDisplay.ModeText(door.Mode)</span>
+                            </div>
+                            <div class="small text-muted mb-2">Door @door.Number · unlocks @door.UnlockSeconds s · alarm after @door.HeldOpenSeconds s open</div>
+                            @if (isAdmin)
+                            {
+                                <div class="d-flex flex-wrap gap-1 mb-2">
+                                    <form method="post" asp-antiforgery="true" action="/access/doors/@door.Id/open"><button class="btn btn-sm btn-success py-0" @(door.Mode == DoorMode.LockedDown ? "disabled" : "")><i class="feather icon-unlock"></i> Open</button></form>
+                                    @foreach (var m in new[] { DoorMode.Normal, DoorMode.LockedDown, DoorMode.EmergencyOpen }.Where(m => m != door.Mode))
+                                    {
+                                        <form method="post" asp-antiforgery="true" action="/access/doors/mode">
+                                            <input type="hidden" name="id" value="@door.Id" /><input type="hidden" name="mode" value="@m" />
+                                            <button class="btn btn-sm btn-light-secondary py-0">@AccessDisplay.ModeText(m)</button>
+                                        </form>
+                                    }
+                                </div>
+                                <details class="small">
+                                    <summary class="text-primary">Settings</summary>
+                                    <form method="post" asp-antiforgery="true" action="/access/doors/@door.Id" class="mt-2">
+                                        <input name="name" value="@(door.CustomName ? door.Name : "")" placeholder="@door.Name" maxlength="120" class="form-control form-control-sm mb-1" title="Empty = follow the device name" />
+                                        <div class="input-group input-group-sm mb-1"><span class="input-group-text">Unlock</span><input type="number" name="unlockSeconds" min="1" max="254" value="@door.UnlockSeconds" class="form-control" /><span class="input-group-text">s</span></div>
+                                        <div class="input-group input-group-sm mb-2"><span class="input-group-text">Held-open alarm</span><input type="number" name="heldOpenSeconds" min="1" max="600" value="@door.HeldOpenSeconds" class="form-control" /><span class="input-group-text">s</span></div>
+                                        <button class="btn btn-sm btn-primary w-100">Save door</button>
+                                    </form>
+                                </details>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NextIT.Adapters.ZKTeco;
 using NextIT.Middleware.Core.Entities;
+using NextIT.Middleware.Infrastructure.Access;
 using NextIT.Middleware.Infrastructure.Configuration;
 using NextIT.Middleware.Infrastructure.Notifications;
 using NextIT.Middleware.Infrastructure.Persistence;
@@ -19,9 +20,10 @@ public sealed record DeviceContact(string Serial, string? IpAddress, string? Pus
 /// an unknown device is added as Pending and an Admin is notified. Data from Pending devices is kept;
 /// Blocked devices get no answer but "blocked" (the caller returns HTTP 403).
 /// </summary>
-public sealed partial class DeviceIngestService(MiddlewareDbContext db, NotificationService notifications, UserEnrollmentService enrollments, ILogger<DeviceIngestService> log)
+public sealed partial class DeviceIngestService(MiddlewareDbContext db, NotificationService notifications, UserEnrollmentService enrollments,
+    AccessEventService accessEvents, AccessRuleService accessRules, ILogger<DeviceIngestService> log)
 {
-    public const int MaxCommandsPerHeartbeat = 10;
+    public const int MaxCommandsPerHeartbeat = 50;
 
     // ---------- contact ----------
 
@@ -128,6 +130,12 @@ public sealed partial class DeviceIngestService(MiddlewareDbContext db, Notifica
             var (added, repeats, bad) = await SavePunchesAsync(device, raw.Id, body, ct);
             log.LogInformation("Device {Serial}: {Lines} punch line(s) received, {Added} new, {Repeats} repeated", device.SerialNumber, lines, added, repeats);
             if (bad > 0) log.LogWarning("Device {Serial}: {Bad} ATTLOG line(s) could not be read (kept in EVT_RawLogs #{RawId})", device.SerialNumber, bad, raw.Id);
+        }
+        else if (kind == "RTLOG")
+        {
+            var (added, repeats, bad) = await accessEvents.HandleRtLogAsync(device, raw.Id, body, ct);
+            log.LogInformation("Device {Serial}: {Lines} door event(s) received, {Added} new, {Repeats} repeated", device.SerialNumber, lines, added, repeats);
+            if (bad > 0) log.LogWarning("Device {Serial}: {Bad} rtlog line(s) could not be read (kept in EVT_RawLogs #{RawId})", device.SerialNumber, bad, raw.Id);
         }
         else if (kind == "OPERLOG")
         {
@@ -266,7 +274,9 @@ public sealed partial class DeviceIngestService(MiddlewareDbContext db, Notifica
         var now = DateTime.UtcNow;
         foreach (var cmd in commands) { cmd.Status = CommandStatus.Sent; cmd.SentUtc = now; }
         await db.SaveChangesAsync(ct);
-        await UserSyncService.MarkSentAsync(db, commands.Select(x => x.Id).ToList(), ct);
+        var sentIds = commands.Select(x => x.Id).ToList();
+        await UserSyncService.MarkSentAsync(db, sentIds, ct);
+        await AccessRuleService.MarkSentAsync(db, device.Id, sentIds, ct);
         log.LogInformation("Device {Serial}: sent {Count} command(s): {Commands}", device.SerialNumber, commands.Count,
             string.Join(", ", commands.Select(x => x.Command.Length > 40 ? x.Command[..40] + "…" : x.Command)));
         return ZkPushProtocol.FormatCommands(commands.Select(x => (x.Id, x.Command)));
@@ -279,6 +289,7 @@ public sealed partial class DeviceIngestService(MiddlewareDbContext db, Notifica
         if (device.Status == DeviceStatus.Blocked) return null;
 
         var replies = ZkPushProtocol.ParseCommandReplies(body);
+        var gotInfo = false;
         foreach (var r in replies)
         {
             var cmd = await db.DeviceCommands.FirstOrDefaultAsync(x => x.Id == r.Id && x.DeviceId == device.Id, ct);
@@ -293,12 +304,21 @@ public sealed partial class DeviceIngestService(MiddlewareDbContext db, Notifica
                 if (r.Data.TryGetValue("MaxAttLogCount", out var cap) && int.TryParse(cap, out var capacity)) device.LogCapacity = capacity;
                 ApplyInfo(device, ZkPushProtocol.FromInfoReply(r.Data));
                 ApplyReportedDetails(device, r.Data);
+                gotInfo = true;
             }
             await UserSyncService.ApplyResultAsync(db, cmd, ct);
+            await AccessRuleService.ApplyResultAsync(db, cmd, ct);
             if (cmd.Status == CommandStatus.Failed)
                 log.LogWarning("Device {Serial}: command {Command} (#{Id}) failed with Return={Return}", device.SerialNumber, cmd.Command, cmd.Id, r.Return);
         }
         await db.SaveChangesAsync(ct);
+
+        // Now that the device said what it is: an approved access device that never had the rules gets them (and its doors).
+        if (gotInfo && device.Status == DeviceStatus.Approved && AccessRuleService.IsAccessDevice(device)
+            && !await db.AccessRuleSyncs.AnyAsync(s => s.DeviceId == device.Id, ct))
+        {
+            await accessRules.DeviceChangedAsync(device.Id, "Bridge", ct);
+        }
         return replies.Count;
     }
 

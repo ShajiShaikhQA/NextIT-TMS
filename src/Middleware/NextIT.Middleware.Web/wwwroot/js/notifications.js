@@ -34,6 +34,11 @@
       enrollments.textContent = String(data.pendingEnrollments || 0);
       enrollments.classList.toggle('d-none', !data.pendingEnrollments);
     }
+    const alarms = document.getElementById('nav-access-alarms');
+    if (alarms) {
+      alarms.textContent = String(data.accessAlarms || 0);
+      alarms.classList.toggle('d-none', !data.accessAlarms);
+    }
     list.replaceChildren();
     if (data.items.length === 0) {
       list.appendChild(el('div', 'p-3 text-muted small', 'No notifications yet.'));

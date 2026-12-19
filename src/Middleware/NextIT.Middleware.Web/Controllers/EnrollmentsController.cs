@@ -11,7 +11,7 @@ namespace NextIT.Middleware.Web.Controllers;
 
 /// <summary>Users → Enrollment requests: users enrolled on a device, waiting for an Admin to approve, merge or reject.</summary>
 [Route("users/enrollments")]
-public sealed class EnrollmentsController(MiddlewareDbContext db, UserEnrollmentService enrollments, AuditService audit) : Controller
+public sealed class EnrollmentsController(MiddlewareDbContext db, UserEnrollmentService enrollments, AuditService audit, NextIT.Middleware.Infrastructure.Access.AccessRuleService accessRules) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(string? status, CancellationToken ct)
@@ -60,6 +60,7 @@ public sealed class EnrollmentsController(MiddlewareDbContext db, UserEnrollment
             return RedirectToAction(nameof(Detail), new { id });
         }
         await audit.WriteAsync(User.Identity!.Name!, "Enrollment approved", $"USR_EnrollmentRequests #{id}", $"user {user.EmployeeNo} {user.Name}", Ip(), ct);
+        await accessRules.UsersChangedAsync(User.Identity!.Name!, ct);
         TempData["Info"] = $"{user.Name} approved. To copy the user to other devices, tick them below and press \"Push to selected devices\".";
         return RedirectToAction("Detail", "Users", new { id = user.Id });
     }
@@ -73,6 +74,7 @@ public sealed class EnrollmentsController(MiddlewareDbContext db, UserEnrollment
         if (user is null) { TempData["Error"] = "There is no Bridge user with this user ID."; return RedirectToAction(nameof(Detail), new { id }); }
         await enrollments.MergeAsync(req, user, User.Identity!.Name!, ct);
         await audit.WriteAsync(User.Identity!.Name!, "Enrollment merged", $"USR_EnrollmentRequests #{id}", $"into user {user.EmployeeNo}", Ip(), ct);
+        await accessRules.UsersChangedAsync(User.Identity!.Name!, ct);
         TempData["Info"] = $"The enrolled templates were added to {user.Name}.";
         return RedirectToAction("Detail", "Users", new { id = user.Id });
     }

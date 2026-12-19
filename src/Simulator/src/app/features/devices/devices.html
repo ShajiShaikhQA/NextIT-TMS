@@ -75,8 +75,8 @@
                     </small>
                   </td>
                   <td class="text-end">
-                    <button type="button" class="btn btn-sm btn-link p-0" title="Show the users stored on this device" (click)="toggle(d.id)">
-                      {{ d.users?.length ?? 0 }} <i class="feather" [class.icon-chevron-down]="expanded() !== d.id" [class.icon-chevron-up]="expanded() === d.id"></i>
+                    <button type="button" class="btn btn-sm btn-link p-0" title="Show the users stored on this device" (click)="showUsers(d)">
+                      {{ d.users?.length ?? 0 }} <i class="feather icon-users"></i>
                     </button>
                   </td>
                   <td style="min-width: 120px">
@@ -98,42 +98,6 @@
                     </button>
                   </td>
                 </tr>
-                @if (expanded() === d.id) {
-                  <tr class="bg-light">
-                    <td colspan="10" class="p-3">
-                      <h6 class="mb-2">Users on {{ d.name }} ({{ d.users?.length ?? 0 }})</h6>
-                      @if (!d.users?.length) {
-                        <p class="text-muted small mb-0">No users on this device. Enroll one on the device screen (Terminal), or push one from NextIT Bridge.</p>
-                      } @else {
-                        <table class="table table-sm mb-0 small bg-white">
-                          <thead>
-                            <tr><th>User ID</th><th>Name</th><th>Privilege</th><th>Credentials</th><th>Came from</th><th>Enrolled</th></tr>
-                          </thead>
-                          <tbody>
-                            @for (u of d.users; track u.pin) {
-                              <tr>
-                                <td><code>{{ u.pin }}</code></td>
-                                <td>{{ u.name || '—' }}</td>
-                                <td>{{ u.privilege }}</td>
-                                <td>{{ credentials(u) }}</td>
-                                <td>
-                                  @if (u.source === 'server') {
-                                    <span class="badge bg-info-subtle text-info">From NextIT Bridge</span>
-                                  } @else if (u.uploaded) {
-                                    <span class="badge bg-success-subtle text-success">Enrolled here · sent to Bridge</span>
-                                  } @else {
-                                    <span class="badge bg-warning-subtle text-warning">Enrolled here · waiting to send</span>
-                                  }
-                                </td>
-                                <td>{{ u.enrolledAt | date: 'yyyy-MM-dd HH:mm' }}</td>
-                              </tr>
-                            }
-                          </tbody>
-                        </table>
-                      }
-                    </td>
-                  </tr>
-                }
               } @empty {
                 <tr>
                   <td colspan="10" class="text-center text-muted py-4">No devices match your search.</td>

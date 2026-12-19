@@ -9,6 +9,8 @@ import { STATE_BADGE, VirtualDevice, deviceState } from 'src/app/core/models/dev
 import { AccessService } from 'src/app/core/services/access.service';
 import { DeviceStore } from 'src/app/core/services/device-store.service';
 import { GroupForm } from './group-form/group-form';
+import { DeviceForm } from '../devices/device-form/device-form';
+import { ConfirmDelete } from '../devices/confirm-delete/confirm-delete';
 
 type Tab = 'doors' | 'groups' | 'zones' | 'events';
 
@@ -41,6 +43,26 @@ export class AccessControl {
     this.access.syncDoors();
     const timer = setInterval(() => this.now.set(Date.now()), 500);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  /** Devices are edited and deleted in one place (the Devices list); these open the same dialogs. */
+  protected editDevice(d: VirtualDevice): void {
+    const ref = this.modals.open(DeviceForm, { size: 'lg', backdrop: 'static' });
+    ref.componentInstance.device = d;
+  }
+
+  protected deleteDevice(d: VirtualDevice): void {
+    const ref = this.modals.open(ConfirmDelete);
+    ref.componentInstance.name = d.name;
+    ref.componentInstance.serial = d.serialNumber;
+    ref.result.then(
+      (ok) => {
+        if (!ok) return;
+        this.devices.remove(d.id);
+        this.access.syncDoors();
+      },
+      () => undefined
+    );
   }
 
   protected doorsOf(d: VirtualDevice): Door[] {

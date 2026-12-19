@@ -61,6 +61,9 @@ public class Device
     public DateTime? ApprovedUtc { get; set; }
 
     /// <summary>True for devices of the NextIT simulator.</summary>
+    /// <summary>Access devices: a user must go out before going in again (and the other way round).</summary>
+    public bool AntiPassback { get; set; }
+
     public bool IsSimulated { get; set; }
 
     /// <summary>Optional shared key the device must present (ZKTeco "comm key"), encrypted.</summary>

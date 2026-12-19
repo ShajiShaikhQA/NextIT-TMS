@@ -1,0 +1,77 @@
+@model AccessGroupForm
+@{
+    ViewData["Title"] = Model.Id is null ? "New access group" : $"Access group: {Model.Name}";
+}
+<partial name="_Nav" />
+<form method="post" asp-antiforgery="true" action="/access/groups/save">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="All" class="text-danger small mb-2"></div>
+    <div class="row">
+        <div class="col-xl-4">
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0">Group</h5></div>
+                <div class="card-body">
+                    <label class="form-label" asp-for="Name">Name</label>
+                    <input asp-for="Name" class="form-control mb-3" maxlength="100" placeholder="e.g. IT staff – server room" />
+                    <label class="form-label" asp-for="TimeZoneId">When</label>
+                    <select asp-for="TimeZoneId" class="form-select mb-1">
+                        @foreach (var z in Model.Zones)
+                        {
+                            <option value="@z.Id" selected="@(z.Id == Model.TimeZoneId)">@z.Name</option>
+                        }
+                    </select>
+                    <small class="text-muted"><a href="/access/schedule">Time zones &amp; holidays</a></small>
+                    <div class="mt-4 d-flex gap-2">
+                        <button class="btn btn-primary"><i class="feather icon-save"></i> Save and send to devices</button>
+                        <a href="/access/groups" class="btn btn-light">Cancel</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-4">
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0">Doors</h5></div>
+                <div class="card-body">
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" asp-for="AllDoors" id="all-doors" onchange="document.getElementById('door-list').classList.toggle('d-none', this.checked)" />
+                        <label class="form-check-label" for="all-doors">All doors (also doors added later)</label>
+                    </div>
+                    <div id="door-list" class="@(Model.AllDoors ? "d-none" : "")" style="max-height: 420px; overflow: auto">
+                        @foreach (var (door, device) in Model.Doors)
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="DoorIds" value="@door.Id" id="door-@door.Id" @(Model.DoorIds.Contains(door.Id) ? "checked" : "") />
+                                <label class="form-check-label" for="door-@door.Id">@door.Name <small class="text-muted">(@device)</small></label>
+                            </div>
+                        }
+                        @if (Model.Doors.Count == 0) { <p class="text-muted small mb-0">No doors yet: approve an access device first.</p> }
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-4">
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0">Users</h5></div>
+                <div class="card-body">
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" asp-for="AllUsers" id="all-users" onchange="document.getElementById('user-list').classList.toggle('d-none', this.checked)" />
+                        <label class="form-check-label" for="all-users">All active users (also users added later)</label>
+                    </div>
+                    <div id="user-list" class="@(Model.AllUsers ? "d-none" : "")">
+                        <input class="form-control form-control-sm mb-2" placeholder="Search name or ID…" oninput="const q=this.value.toLowerCase();document.querySelectorAll('#user-list .form-check').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'':'none')" />
+                        <div style="max-height: 380px; overflow: auto">
+                            @foreach (var u in Model.Users)
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="UserIds" value="@u.Id" id="user-@u.Id" @(Model.UserIds.Contains(u.Id) ? "checked" : "") />
+                                    <label class="form-check-label" for="user-@u.Id">@u.Name <small class="text-muted">@u.EmployeeNo</small></label>
+                                </div>
+                            }
+                            @if (Model.Users.Count == 0) { <p class="text-muted small mb-0">No users yet. Add users under <a href="/users">Users</a>.</p> }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>

@@ -217,15 +217,31 @@ export class AccessService {
     this.mutate((s) => ({ ...s, holidays: s.holidays.filter((h) => h.id !== id) }));
   }
 
+  /** Rename a door; an empty name goes back to the device's name. */
   renameDoor(door: Door, name: string): void {
-    this.patchDoor(door.id, { name: name.trim() || door.name });
+    const n = name.trim();
+    if (!n) {
+      this.patchDoor(door.id, { customName: false });
+      this.syncDoors();
+    } else this.patchDoor(door.id, { name: n, customName: true });
   }
 
-  /** One door per channel for every Access device; drop doors of deleted devices. */
+  /**
+   * The Devices list is the only source: one door per channel for every Access device. Doors of deleted devices
+   * (or devices that are no longer Access type) go, and so do their places in access groups and anti-passback.
+   * Door names follow the device name unless someone renamed the door.
+   */
   syncDoors(): void {
     const access = this.devices.devices().filter((d) => d.type === 'Access');
     const doors = this._state().doors;
-    const keep = doors.filter((d) => access.some((a) => a.id === d.deviceId && d.number <= doorCount(a.model)));
+    const autoName = (a: VirtualDevice, n: number) => (doorCount(a.model) === 1 ? a.name : `${a.name} – Door ${n}`);
+    const keep = doors
+      .filter((d) => access.some((a) => a.id === d.deviceId && d.number <= doorCount(a.model)))
+      .map((d) => {
+        const a = access.find((x) => x.id === d.deviceId)!;
+        return d.customName || d.name === autoName(a, d.number) ? d : { ...d, name: autoName(a, d.number) };
+      });
+    const renamed = keep.some((d) => !doors.includes(d));
     const add: Door[] = [];
     for (const a of access) {
       for (let n = 1; n <= doorCount(a.model); n++) {
@@ -234,7 +250,7 @@ export class AccessService {
             id: crypto.randomUUID(),
             deviceId: a.id,
             number: n,
-            name: doorCount(a.model) === 1 ? a.name : `${a.name} – Door ${n}`,
+            name: autoName(a, n),
             mode: 'Normal',
             unlockSeconds: 5,
             heldOpenSeconds: 15,
@@ -243,7 +259,19 @@ export class AccessService {
         }
       }
     }
-    if (add.length || keep.length !== doors.length) this.mutate((s) => ({ ...s, doors: [...keep, ...add] }));
+    const ids = new Set(access.map((a) => a.id));
+    const s = this._state();
+    const staleApb = s.antiPassback.some((id) => !ids.has(id));
+    if (add.length || keep.length !== doors.length || renamed || staleApb) {
+      const doorIds = new Set([...keep, ...add].map((d) => d.id));
+      this.mutate((st) => ({
+        ...st,
+        doors: [...keep, ...add],
+        groups: st.groups.map((g) => ({ ...g, doorIds: g.doorIds.filter((id) => doorIds.has(id)) })),
+        antiPassback: st.antiPassback.filter((id) => ids.has(id)),
+        lastDirection: Object.fromEntries(Object.entries(st.lastDirection).filter(([k]) => ids.has(k.split(':')[0])))
+      }));
+    }
   }
 
   // ---------- engine ----------

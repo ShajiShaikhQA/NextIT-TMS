@@ -44,6 +44,9 @@
                 <h6 class="mb-0">{{ dev.name }}</h6>
                 <small class="text-muted">{{ dev.model }} · {{ dev.direction === 'InOut' ? 'In/Out readers' : dev.direction + ' reader' }}</small>
                 <span class="badge {{ stateBadge[devState(dev)] }}">{{ devState(dev) }}</span>
+                <code class="small">{{ dev.serialNumber }}</code>
+                <button type="button" class="btn btn-sm btn-light-primary py-0" title="Edit the device" (click)="editDevice(dev)"><i class="feather icon-edit-2"></i></button>
+                <button type="button" class="btn btn-sm btn-light-danger py-0" title="Delete the device and its doors" (click)="deleteDevice(dev)"><i class="feather icon-trash-2"></i></button>
                 <div class="form-check form-switch ms-auto mb-0">
                   <input class="form-check-input" type="checkbox" [id]="'apb-' + dev.id" [checked]="access.isAntiPassback(dev.id)" (change)="access.toggleAntiPassback(dev)" />
                   <label class="form-check-label small" [for]="'apb-' + dev.id">Anti-passback</label>

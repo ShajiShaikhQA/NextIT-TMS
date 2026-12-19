@@ -38,6 +38,8 @@ export interface Door {
   deviceId: string;
   number: number;
   name: string;
+  /** True when someone renamed the door; otherwise its name follows the device name. */
+  customName?: boolean;
   mode: DoorMode;
   /** Seconds the lock stays released after a granted access. */
   unlockSeconds: number;

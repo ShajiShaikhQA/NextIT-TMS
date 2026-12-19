@@ -12,7 +12,8 @@ namespace NextIT.Middleware.Web.Controllers;
 
 /// <summary>Users: the master list, add / edit, templates, copying users to devices, and each user's punches.</summary>
 [Route("users")]
-public sealed class UsersController(MiddlewareDbContext db, UserSyncService sync, UserSecretProtector secrets, AuditService audit, ILogger<UsersController> log) : Controller
+public sealed class UsersController(MiddlewareDbContext db, UserSyncService sync, UserSecretProtector secrets, AuditService audit,
+    NextIT.Middleware.Infrastructure.Access.AccessRuleService accessRules, ILogger<UsersController> log) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(string? q, CancellationToken ct)
@@ -57,6 +58,7 @@ public sealed class UsersController(MiddlewareDbContext db, UserSyncService sync
         db.Users.Add(user);
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(User.Identity!.Name!, "User added", $"USR_Users #{user.Id} {user.EmployeeNo}", user.Name, Ip(), ct);
+        await accessRules.UsersChangedAsync(User.Identity!.Name!, ct);
         log.LogInformation("User {EmployeeNo} ({Name}) added by {By}", user.EmployeeNo, user.Name, User.Identity!.Name);
         TempData["Info"] = $"{user.Name} added. Tick the devices below and press \"Push to selected devices\".";
         return RedirectToAction(nameof(Detail), new { id = user.Id });
@@ -91,6 +93,7 @@ public sealed class UsersController(MiddlewareDbContext db, UserSyncService sync
         user.UpdatedUtc = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(User.Identity!.Name!, "User updated", $"USR_Users #{id} {user.EmployeeNo}", user.Name, Ip(), ct);
+        await accessRules.UsersChangedAsync(User.Identity!.Name!, ct);
         TempData["Info"] = "Saved. Push the user to the devices again so they get the change.";
         return RedirectToAction(nameof(Detail), new { id });
     }
@@ -133,6 +136,7 @@ public sealed class UsersController(MiddlewareDbContext db, UserSyncService sync
         db.Users.Remove(user);
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(User.Identity!.Name!, "User deleted", $"USR_Users #{id} {user.EmployeeNo}", $"{user.Name}; removed from {approved.Count} device(s)", Ip(), ct);
+        await accessRules.UsersChangedAsync(User.Identity!.Name!, ct);
         TempData["Info"] = $"{user.Name} deleted and removed from {approved.Count} device(s).";
         return RedirectToAction(nameof(Index));
     }

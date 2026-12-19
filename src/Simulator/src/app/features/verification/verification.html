@@ -38,110 +38,13 @@
         </li>
         <li class="nav-item">
           <a class="nav-link" href="javascript:void(0)" [class.active]="tab() === 'employees'" (click)="tab.set('employees')">
-            Users{{ userDevice() && userDevice() !== '-' ? ' · ' + deviceName(userDevice()) : '' }} <span class="badge bg-primary-subtle text-primary">{{ filteredUsers().length }}</span>
-            <span class="badge bg-success-subtle text-success">{{ users.activeCount() }} active</span>
+            Users{{ device() ? ' · ' + device()!.name : '' }} <span class="badge bg-primary-subtle text-primary">{{ usersOnDevice() }}</span>
           </a>
         </li>
       </ul>
 
       @if (tab() === 'employees') {
-        <div class="d-flex flex-wrap align-items-center gap-2 p-3">
-          <select class="form-select form-select-sm" style="max-width: 220px" [ngModel]="userDevice()" (ngModelChange)="userDevice.set($event)" title="Show the users stored on a device">
-            <option value="">All users</option>
-            @for (d of devices.devices(); track d.id) {
-              <option [value]="d.id">On {{ d.name }}</option>
-            }
-            <option value="-">On no device</option>
-          </select>
-          <input class="form-control form-control-sm" style="max-width: 200px" placeholder="Search name or ID…" [ngModel]="userSearch()" (ngModelChange)="userSearch.set($event)" />
-          <div class="btn-group btn-group-sm" role="group" aria-label="Filter">
-            <button type="button" class="btn" [class.btn-primary]="userFilter() === 'all'" [class.btn-light-primary]="userFilter() !== 'all'" (click)="userFilter.set('all')">All</button>
-            <button type="button" class="btn" [class.btn-primary]="userFilter() === 'active'" [class.btn-light-primary]="userFilter() !== 'active'" (click)="userFilter.set('active')">Active</button>
-            <button type="button" class="btn" [class.btn-primary]="userFilter() === 'inactive'" [class.btn-light-primary]="userFilter() !== 'inactive'" (click)="userFilter.set('inactive')">Inactive</button>
-          </div>
-          <button type="button" class="btn btn-sm btn-light-success m-0" (click)="users.setAllActive(true)" title="Activate all"><i class="feather icon-check"></i> All active</button>
-          <button type="button" class="btn btn-sm btn-light-secondary m-0" (click)="users.setAllActive(false)" title="Deactivate all">None active</button>
-          <span class="me-auto"></span>
-          <div class="input-group input-group-sm" style="width: auto">
-            <input type="number" class="form-control" style="max-width: 64px" min="1" max="500" [ngModel]="generateCount()" (ngModelChange)="generateCount.set($event)" />
-            <button type="button" class="btn btn-light-primary m-0" (click)="generate()"><i class="feather icon-shuffle"></i> Random</button>
-          </div>
-          <label class="btn btn-sm btn-light-primary m-0" title="Pick several photos; they replace the illustrated avatars">
-            <i class="feather icon-image"></i> Import photos
-            <input type="file" accept="image/*" multiple hidden (change)="importPhotos($event)" />
-          </label>
-          <button type="button" class="btn btn-sm btn-light-primary m-0" (click)="usePhotoFolder()" [disabled]="photoBusy()"
-            title="Users with a drawn avatar get photos from the photo folder set in NextIT Bridge (Settings → Simulator)">
-            <i class="feather icon-users"></i> {{ photoBusy() ? 'Loading photos…' : 'Use folder photos' }}
-          </button>
-          <button type="button" class="btn btn-sm btn-light-primary m-0" (click)="users.addSamples()" title="Add 5 sample users"><i class="feather icon-zap"></i></button>
-          <button type="button" class="btn btn-sm btn-primary m-0" (click)="addUser()"><i class="feather icon-user-plus"></i> Enroll</button>
-        </div>
-        @if (importMessage()) {
-          <div class="alert alert-info py-1 px-3 mx-3 small">{{ importMessage() }}</div>
-        }
-        <div class="table-responsive">
-          <table class="table table-sm table-hover mb-0 align-middle">
-            <thead>
-              <tr><th class="ps-3">User</th><th>Devices</th><th>Enrolled</th><th>Card</th><th>Valid until</th><th>Status</th><th class="text-end pe-3">Actions</th></tr>
-            </thead>
-            <tbody>
-              @for (u of visibleUsers(); track u.id) {
-                <tr [class.opacity-75]="!u.active">
-                  <td class="ps-3">
-                    <div class="d-flex align-items-center">
-                      <img [src]="u.photo" class="emp-photo me-2" alt="" />
-                      <div class="lh-sm">
-                        <div class="fw-semibold">{{ u.name }}</div>
-                        <code class="small">{{ u.userId }}</code>
-                      </div>
-                    </div>
-                  </td>
-                  <td class="small">
-                    @for (x of devicesByUser().get(u.userId) ?? []; track x.id) {
-                      <span class="badge me-1" [class.bg-primary]="x.id === deviceId()" [class.bg-light-secondary]="x.id !== deviceId()" [class.text-dark]="x.id !== deviceId()">{{ x.name }}</span>
-                    } @empty {
-                      <span class="text-muted">none</span>
-                    }
-                  </td>
-                  <td>
-                    @for (f of enrolled(u); track f) {
-                      <i class="feather {{ factorIcons[f] }} me-1 text-muted" [title]="f"></i>
-                    }
-                  </td>
-                  <td class="small">{{ u.cardNumber || '—' }}</td>
-                  <td class="small">
-                    @if (u.validUntil) {
-                      <span [class.text-danger]="u.validUntil < deviceClock().slice(0, 10)">{{ u.validUntil }}</span>
-                    } @else { — }
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      class="btn btn-sm py-0"
-                      [class.btn-success]="u.active"
-                      [class.btn-outline-secondary]="!u.active"
-                      [title]="u.active ? 'Click to deactivate' : 'Click to activate'"
-                      (click)="users.setActive(u.id, !u.active)"
-                    >
-                      {{ u.active ? 'Active' : 'Activate' }}
-                    </button>
-                  </td>
-                  <td class="text-end text-nowrap pe-3">
-                    <button type="button" class="btn btn-sm btn-light-success py-0 me-1" title="Use in punch console" (click)="userId.set(u.userId)"><i class="feather icon-log-in"></i></button>
-                    <button type="button" class="btn btn-sm btn-light-primary py-0 me-1" title="Edit" (click)="editUser(u)"><i class="feather icon-edit-2"></i></button>
-                    <button type="button" class="btn btn-sm btn-light-danger py-0" title="Delete" (click)="removeUser(u)"><i class="feather icon-trash-2"></i></button>
-                  </td>
-                </tr>
-              } @empty {
-                <tr><td colspan="7" class="text-center text-muted py-4">@if (userDevice()) { No users match this filter. Choose <strong>All users</strong>, push users from NextIT Bridge, or } @else { No users. } Click <strong>Random</strong> to generate some, or <strong>Enroll</strong> one.</td></tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        @if (filteredUsers().length > userLimit()) {
-          <div class="text-center py-2"><button type="button" class="btn btn-sm btn-link" (click)="userLimit.set(userLimit() + 50)">Show more ({{ filteredUsers().length - userLimit() }} more)</button></div>
-        }
+        <app-users-table [deviceId]="deviceId()" />
       } @else {
         <div class="d-flex flex-wrap align-items-center gap-2 p-3">
           <select class="form-select form-select-sm" style="max-width: 220px" [ngModel]="filterDevice()" (ngModelChange)="filterDevice.set($event)">

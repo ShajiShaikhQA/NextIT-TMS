@@ -26,6 +26,14 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
     public DbSet<UserCredential> UserCredentials => Set<UserCredential>();
     public DbSet<EnrollmentRequest> EnrollmentRequests => Set<EnrollmentRequest>();
     public DbSet<UserDeviceSync> UserDeviceSyncs => Set<UserDeviceSync>();
+    public DbSet<AccessTimeZone> AccessTimeZones => Set<AccessTimeZone>();
+    public DbSet<AccessHoliday> AccessHolidays => Set<AccessHoliday>();
+    public DbSet<AccessDoor> AccessDoors => Set<AccessDoor>();
+    public DbSet<AccessGroup> AccessGroups => Set<AccessGroup>();
+    public DbSet<AccessGroupDoor> AccessGroupDoors => Set<AccessGroupDoor>();
+    public DbSet<AccessGroupUser> AccessGroupUsers => Set<AccessGroupUser>();
+    public DbSet<AccessRuleSync> AccessRuleSyncs => Set<AccessRuleSync>();
+    public DbSet<AccessEvent> AccessEvents => Set<AccessEvent>();
     public DbSet<SimDevice> SimDevices => Set<SimDevice>();
     public DbSet<SimPerson> SimPeople => Set<SimPerson>();
     public DbSet<SimLogRecord> SimLogs => Set<SimLogRecord>();
@@ -206,6 +214,74 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
             e.HasIndex(x => new { x.UserId, x.DeviceId }).IsUnique();
             e.HasIndex(x => x.LastCommandId);
             e.HasOne<BridgeUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Device>().WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // ---------- ACC_ access control ----------
+        b.Entity<AccessTimeZone>(e =>
+        {
+            e.ToTable("ACC_TimeZones");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.Days).HasMaxLength(200);
+        });
+
+        b.Entity<AccessHoliday>(e =>
+        {
+            e.ToTable("ACC_Holidays");
+            e.Property(x => x.Name).HasMaxLength(100);
+            e.HasIndex(x => x.Date).IsUnique();
+        });
+
+        b.Entity<AccessDoor>(e =>
+        {
+            e.ToTable("ACC_Doors");
+            e.Property(x => x.Name).HasMaxLength(120);
+            e.HasIndex(x => new { x.DeviceId, x.Number }).IsUnique();
+            e.HasOne(x => x.Device).WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<AccessGroup>(e =>
+        {
+            e.ToTable("ACC_Groups");
+            e.Property(x => x.Name).HasMaxLength(100);
+            e.HasOne(x => x.TimeZone).WithMany().HasForeignKey(x => x.TimeZoneId).OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(x => x.Doors).WithOne().HasForeignKey(x => x.GroupId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(x => x.Users).WithOne().HasForeignKey(x => x.GroupId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<AccessGroupDoor>(e =>
+        {
+            e.ToTable("ACC_GroupDoors");
+            e.HasKey(x => new { x.GroupId, x.DoorId });
+            e.HasOne<AccessDoor>().WithMany().HasForeignKey(x => x.DoorId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<AccessGroupUser>(e =>
+        {
+            e.ToTable("ACC_GroupUsers");
+            e.HasKey(x => new { x.GroupId, x.UserId });
+            e.HasOne<BridgeUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<AccessRuleSync>(e =>
+        {
+            e.ToTable("ACC_RuleSync");
+            e.HasKey(x => x.DeviceId);
+            e.Property(x => x.LastError).HasMaxLength(500);
+            e.HasIndex(x => x.LastCommandId);
+            e.HasOne<Device>().WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<AccessEvent>(e =>
+        {
+            e.ToTable("ACC_Events");
+            e.Property(x => x.UserPin).HasMaxLength(32);
+            e.Property(x => x.Direction).HasMaxLength(4);
+            e.Property(x => x.AcknowledgedBy).HasMaxLength(64);
+            e.HasIndex(x => new { x.DeviceId, x.TimeLocal, x.DoorNumber, x.EventCode, x.UserPin }).IsUnique();
+            e.HasIndex(x => x.TimeUtc);
+            e.HasIndex(x => new { x.IsAlarm, x.AcknowledgedUtc });
             e.HasOne<Device>().WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Cascade);
         });
 

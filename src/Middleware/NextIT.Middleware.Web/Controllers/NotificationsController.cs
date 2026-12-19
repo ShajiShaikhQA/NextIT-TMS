@@ -30,6 +30,7 @@ public sealed class NotificationsController(NotificationService notifications, M
             unread = await notifications.UnreadCountAsync(user, ct),
             pendingDevices = await db.Devices.CountAsync(d => d.Status == DeviceStatus.Pending, ct),
             pendingEnrollments = await db.EnrollmentRequests.CountAsync(r => r.Status == EnrollmentStatus.Pending, ct),
+            accessAlarms = await db.AccessEvents.CountAsync(e => e.IsAlarm && e.AcknowledgedUtc == null, ct),
             items = items.Select(n => new
             {
                 n.Id, n.Title, n.Message, severity = n.Severity.ToString().ToLowerInvariant(),
