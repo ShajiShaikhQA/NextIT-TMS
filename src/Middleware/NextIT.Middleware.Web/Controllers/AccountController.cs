@@ -29,13 +29,7 @@ public sealed class AccountController(UserService users, AuditService audit) : C
             return View(form);
         }
 
-        var identity = new ClaimsIdentity(
-        [
-            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new Claim(ClaimTypes.Name, user.UserName),
-            new Claim("display_name", user.DisplayName),
-            new Claim(ClaimTypes.Role, user.Role)
-        ], CookieAuthenticationDefaults.AuthenticationScheme);
+        var identity = NextIT.Middleware.Web.Infrastructure.SignInCheck.Identity(user);
 
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity),
             new AuthenticationProperties { IsPersistent = form.RememberMe });
@@ -50,6 +44,27 @@ public sealed class AccountController(UserService users, AuditService audit) : C
         await audit.WriteAsync(User.Identity?.Name ?? "", "Signed out", ip: HttpContext.Connection.RemoteIpAddress?.ToString(), ct: ct);
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return Redirect("/account/login");
+    }
+
+    // ---------- my password ----------
+
+    [HttpGet("password")]
+    public IActionResult Password() => View(new ChangePasswordForm());
+
+    [HttpPost("password")]
+    public async Task<IActionResult> Password(ChangePasswordForm form, CancellationToken ct)
+    {
+        if (form.NewPassword != form.ConfirmPassword) ModelState.AddModelError(nameof(form.ConfirmPassword), "The two new passwords are not the same.");
+        if (UserService.ValidatePassword(form.NewPassword) is { } rule) ModelState.AddModelError(nameof(form.NewPassword), rule);
+        if (!ModelState.IsValid) return View(form);
+        if (!await users.ChangePasswordAsync(User.Identity!.Name!, form.CurrentPassword, form.NewPassword, ct))
+        {
+            ModelState.AddModelError(nameof(form.CurrentPassword), "The current password is wrong.");
+            return View(new ChangePasswordForm());
+        }
+        await audit.WriteAsync(User.Identity!.Name!, "Password changed", ip: HttpContext.Connection.RemoteIpAddress?.ToString(), ct: ct);
+        TempData["Info"] = "Your password is changed.";
+        return Redirect("/");
     }
 
     [AllowAnonymous, HttpGet("denied")]

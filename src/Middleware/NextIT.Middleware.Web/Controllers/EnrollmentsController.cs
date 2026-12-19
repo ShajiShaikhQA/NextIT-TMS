@@ -46,7 +46,7 @@ public sealed class EnrollmentsController(MiddlewareDbContext db, UserEnrollment
         });
     }
 
-    [HttpPost("{id:long}/approve"), Authorize(Policy = "Admin")]
+    [HttpPost("{id:long}/approve"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> Approve(long id, string? name, string? department, CancellationToken ct)
     {
         var req = await db.EnrollmentRequests.FirstOrDefaultAsync(r => r.Id == id && r.Status == EnrollmentStatus.Pending, ct);
@@ -65,7 +65,7 @@ public sealed class EnrollmentsController(MiddlewareDbContext db, UserEnrollment
         return RedirectToAction("Detail", "Users", new { id = user.Id });
     }
 
-    [HttpPost("{id:long}/merge"), Authorize(Policy = "Admin")]
+    [HttpPost("{id:long}/merge"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> Merge(long id, CancellationToken ct)
     {
         var req = await db.EnrollmentRequests.FirstOrDefaultAsync(r => r.Id == id && r.Status == EnrollmentStatus.Pending, ct);
@@ -79,7 +79,7 @@ public sealed class EnrollmentsController(MiddlewareDbContext db, UserEnrollment
         return RedirectToAction("Detail", "Users", new { id = user.Id });
     }
 
-    [HttpPost("{id:long}/reject"), Authorize(Policy = "Admin")]
+    [HttpPost("{id:long}/reject"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> Reject(long id, bool deleteFromDevice, CancellationToken ct)
     {
         var req = await db.EnrollmentRequests.FirstOrDefaultAsync(r => r.Id == id && r.Status == EnrollmentStatus.Pending, ct);

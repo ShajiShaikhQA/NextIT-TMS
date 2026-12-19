@@ -38,10 +38,10 @@ public sealed class UsersController(MiddlewareDbContext db, UserSyncService sync
         });
     }
 
-    [HttpGet("new"), Authorize(Policy = "Admin")]
+    [HttpGet("new"), Authorize(Policy = "Manage")]
     public IActionResult New() => View(new UserForm());
 
-    [HttpPost("new"), Authorize(Policy = "Admin")]
+    [HttpPost("new"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> Create(UserForm form, CancellationToken ct)
     {
         form.EmployeeNo = form.EmployeeNo?.Trim() ?? "";
@@ -71,7 +71,7 @@ public sealed class UsersController(MiddlewareDbContext db, UserSyncService sync
         return vm is null ? NotFound() : View(vm);
     }
 
-    [HttpPost("{id:long}"), Authorize(Policy = "Admin")]
+    [HttpPost("{id:long}"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> Save(long id, [Bind(Prefix = "Form")] UserForm form, CancellationToken ct)
     {
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id, ct);
@@ -98,7 +98,7 @@ public sealed class UsersController(MiddlewareDbContext db, UserSyncService sync
         return RedirectToAction(nameof(Detail), new { id });
     }
 
-    [HttpPost("{id:long}/push"), Authorize(Policy = "Admin")]
+    [HttpPost("{id:long}/push"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> Push(long id, long[] deviceIds, CancellationToken ct)
     {
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, ct);
@@ -112,7 +112,7 @@ public sealed class UsersController(MiddlewareDbContext db, UserSyncService sync
         return RedirectToAction(nameof(Detail), new { id });
     }
 
-    [HttpPost("{id:long}/remove"), Authorize(Policy = "Admin")]
+    [HttpPost("{id:long}/remove"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> Remove(long id, long[] deviceIds, CancellationToken ct)
     {
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, ct);
@@ -125,7 +125,7 @@ public sealed class UsersController(MiddlewareDbContext db, UserSyncService sync
     }
 
     /// <summary>Deletes the user from Bridge and asks every device that has the user to delete it too.</summary>
-    [HttpPost("{id:long}/delete"), Authorize(Policy = "Admin")]
+    [HttpPost("{id:long}/delete"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> Delete(long id, CancellationToken ct)
     {
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id, ct);

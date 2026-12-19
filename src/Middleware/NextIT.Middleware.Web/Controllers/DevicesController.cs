@@ -70,7 +70,7 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
         return vm is null ? NotFound() : View(vm);
     }
 
-    [HttpPost("{id:long}"), Authorize(Policy = "Admin")]
+    [HttpPost("{id:long}"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> Save(long id, [Bind(Prefix = "Form")] DeviceEditForm form, CancellationToken ct)
     {
         var device = await db.Devices.FirstOrDefaultAsync(d => d.Id == id, ct);
@@ -98,7 +98,7 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
         return RedirectToAction(nameof(Detail), new { id });
     }
 
-    [HttpPost("{id:long}/approve"), Authorize(Policy = "Admin")]
+    [HttpPost("{id:long}/approve"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> Approve(long id, CancellationToken ct)
     {
         var device = await db.Devices.FirstOrDefaultAsync(d => d.Id == id, ct);
@@ -118,7 +118,7 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
         return RedirectToAction(nameof(Detail), new { id });
     }
 
-    [HttpPost("{id:long}/block"), Authorize(Policy = "Admin")]
+    [HttpPost("{id:long}/block"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> Block(long id, CancellationToken ct)
     {
         var device = await db.Devices.FirstOrDefaultAsync(d => d.Id == id, ct);
@@ -134,7 +134,7 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
         return RedirectToAction(nameof(Detail), new { id });
     }
 
-    [HttpPost("{id:long}/unblock"), Authorize(Policy = "Admin")]
+    [HttpPost("{id:long}/unblock"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> Unblock(long id, CancellationToken ct)
     {
         var device = await db.Devices.FirstOrDefaultAsync(d => d.Id == id, ct);
@@ -148,7 +148,7 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
     }
 
     /// <summary>Starts an operation (upload logs, sync clock, reboot …) by queuing its command for the next heartbeat.</summary>
-    [HttpPost("{id:long}/operations"), Authorize(Policy = "Admin")]
+    [HttpPost("{id:long}/operations"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> Operation(long id, string operation, CancellationToken ct)
     {
         var device = await db.Devices.AsNoTracking().FirstOrDefaultAsync(d => d.Id == id, ct);
@@ -180,7 +180,7 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
     /// Deletes the device and everything Bridge stored for it: punches, photos (also the files), uploads, commands, history.
     /// A device that is still running and connects again comes back as a new device waiting for approval.
     /// </summary>
-    [HttpPost("{id:long}/delete"), Authorize(Policy = "Admin")]
+    [HttpPost("{id:long}/delete"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> Delete(long id, CancellationToken ct)
     {
         var device = await db.Devices.AsNoTracking().FirstOrDefaultAsync(d => d.Id == id, ct);

@@ -25,10 +25,14 @@ builder.Services
         o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         o.SlidingExpiration = true;
         o.ExpireTimeSpan = TimeSpan.FromHours(8);
+        // A deactivated, deleted or re-roled account is signed out on its next request.
+        o.Events.OnValidatePrincipal = SignInCheck.ValidateAsync;
     });
 
 builder.Services.AddAuthorizationBuilder()
-    .AddPolicy("Admin", p => p.RequireRole(Roles.Admin));
+    .AddPolicy("Admin", p => p.RequireRole(Roles.Admin))
+    // Operators sign in and make changes (devices, users, enrollments, access control); settings stay with Admins.
+    .AddPolicy("Manage", p => p.RequireRole(Roles.Admin, Roles.Operator));
 
 // Every page needs a signed-in user unless marked [AllowAnonymous].
 builder.Services.AddControllersWithViews(o =>

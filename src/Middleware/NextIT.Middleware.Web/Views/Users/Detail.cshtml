@@ -4,7 +4,7 @@
 @{
     var u = Model.User;
     ViewData["Title"] = u.Name;
-    var isAdmin = User.IsInRole("Admin");
+    var isAdmin = User.CanManage();
 }
 <div class="mb-3 d-flex flex-wrap gap-2 align-items-center">
     <a href="/users" class="btn btn-sm btn-light"><i class="feather icon-arrow-left"></i> All users</a>

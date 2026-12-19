@@ -5,6 +5,25 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [middleware-v0.7.0] / [simulator-v0.11.2] - 2026-12-20
+
+### NextIT Bridge (middleware)
+- Added
+  - **Operators** (Settings → Operators), the security users of Bridge like SecurityUsers in ASIS Agent: name, user name, email, phone, QID, role, active, password; created / changed by and when; last sign-in. Admins add, edit, reset passwords, activate and deactivate. Bridge always keeps one active Admin; nobody can deactivate or demote their own account. Every change is in the audit log.
+  - **Operator role can make changes**: devices (approve, edit, operations, discovery), users, enrollment requests and access control. Settings (database, simulator, operators) and error logs stay Admin-only. Page-by-page privileges (view / add / edit / delete per page, like SecurityUserPrivileges) come later.
+  - **Change my password** in the account menu.
+  - A deactivated or deleted account is signed out on its next request; a changed role applies without signing in again.
+- Changed
+  - **Maroon** colours from the Next IT logo (#640434) instead of blue.
+  - **NextIT Bridge** shown in the header bar; the browser tab title is just "NextIT Bridge".
+  - The side menu keeps its scroll position when a menu item opens another page.
+  - Theme credit removed from the footer (the MIT licence stays with the theme files).
+- Database: SYS_AppUsers gets Email, Phone, Qid, CreatedBy, UpdatedUtc, UpdatedBy (**add a migration**: `scripts\add-migration.cmd Operators`).
+
+### Simulator
+- Changed
+  - Browser tab title is just "NextIT Simulator"; footer shows "NextIT Simulator" without the theme credit.
+
 ## [middleware-v0.6.1] / [simulator-v0.11.1] - 2026-12-20
 
 ### NextIT Bridge (middleware)

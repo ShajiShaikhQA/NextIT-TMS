@@ -1,0 +1,56 @@
+@model OperatorListViewModel
+@using NextIT.Middleware.Core.Entities
+@{
+    ViewData["Title"] = "Operators";
+}
+<div class="card">
+    <div class="card-body pb-2">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-5"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search name, user name, email, phone or QID" /></div>
+            <div class="col-md-2">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="all" selected="@(Model.Status == "all")">All</option>
+                    <option value="active" selected="@(Model.Status == "active")">Active</option>
+                    <option value="inactive" selected="@(Model.Status == "inactive")">Inactive</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-grid"><button class="btn btn-sm btn-primary"><i class="feather icon-search"></i> Search</button></div>
+            <div class="col-md-3 text-md-end"><a href="/configuration/operators/new" class="btn btn-sm btn-primary"><i class="feather icon-user-plus"></i> Add operator</a></div>
+        </form>
+    </div>
+    <div class="card-body p-0 border-top table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead><tr><th class="ps-3">Name</th><th>User name</th><th>Role</th><th>Email / phone</th><th>QID</th><th>Last sign-in</th><th>Status</th><th class="pe-3"></th></tr></thead>
+            <tbody>
+            @foreach (var u in Model.Items)
+            {
+                var me = u.UserName == User.Identity?.Name;
+                <tr class="@(u.IsActive ? "" : "opacity-75")">
+                    <td class="ps-3 fw-semibold">@u.DisplayName @if (me) { <span class="badge bg-light-secondary text-dark ms-1">you</span> }</td>
+                    <td><code>@u.UserName</code></td>
+                    <td><span class="badge @(u.Role == Roles.Admin ? "bg-primary" : "bg-light-primary")">@u.Role</span></td>
+                    <td class="small">@(u.Email ?? "–")<div class="text-muted">@u.Phone</div></td>
+                    <td class="small">@(u.Qid ?? "–")</td>
+                    <td class="small text-muted">@Display.Ago(u.LastLoginUtc)</td>
+                    <td><span class="badge @(u.IsActive ? "bg-success" : "bg-secondary")">@(u.IsActive ? "Active" : "Inactive")</span></td>
+                    <td class="pe-3 text-end text-nowrap">
+                        <a href="/configuration/operators/@u.Id" class="btn btn-sm btn-light-primary"><i class="feather icon-edit-2"></i></a>
+                        @if (!me)
+                        {
+                            <form method="post" asp-antiforgery="true" action="/configuration/operators/@u.Id/active" class="d-inline">
+                                <input type="hidden" name="active" value="@(u.IsActive ? "false" : "true")" />
+                                <button class="btn btn-sm @(u.IsActive ? "btn-light-danger" : "btn-light-success")" title="@(u.IsActive ? "Deactivate" : "Activate")"><i class="feather @(u.IsActive ? "icon-user-x" : "icon-user-check")"></i></button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0) { <tr><td colspan="8" class="text-center text-muted py-4">No operators match.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer small text-muted">
+        <strong>Admin</strong>: everything, including Settings and Operators. <strong>Operator</strong>: signs in and makes changes to devices, users, enrollment requests and access control.
+        Page-by-page privileges (view / add / edit / delete) will be added later.
+    </div>
+</div>

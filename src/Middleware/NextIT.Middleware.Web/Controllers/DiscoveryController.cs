@@ -17,7 +17,7 @@ namespace NextIT.Middleware.Web.Controllers;
 /// Devices → Discover: simulated devices known to Bridge, a network scan of an IP range, and adding a device by hand.
 /// A device added here is approved straight away (an Admin chose it).
 /// </summary>
-[Authorize(Policy = "Admin")]
+[Authorize(Policy = "Manage")]
 [Route("devices/discover")]
 public sealed class DiscoveryController(MiddlewareDbContext db, AuditService audit, IWebHostEnvironment env, ILogger<DiscoveryController> log) : Controller
 {

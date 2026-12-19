@@ -4,7 +4,7 @@
 @{
     var r = Model.Request;
     ViewData["Title"] = $"Enrollment: {r.Name ?? r.Pin}";
-    var isAdmin = User.IsInRole("Admin");
+    var isAdmin = User.CanManage();
     var pending = r.Status == EnrollmentStatus.Pending;
 }
 <div class="mb-3"><a href="/users/enrollments" class="btn btn-sm btn-light"><i class="feather icon-arrow-left"></i> Enrollment requests</a></div>

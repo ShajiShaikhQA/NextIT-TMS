@@ -36,6 +36,20 @@ public sealed class UserService(MiddlewareDbContext db)
         return user;
     }
 
+    public static void SetPassword(AppUser user, string password) => user.PasswordHash = Hasher.HashPassword(user, password);
+
+    /// <summary>Changes the password of an active account when the current password is right.</summary>
+    public async Task<bool> ChangePasswordAsync(string userName, string current, string next, CancellationToken ct)
+    {
+        var user = await db.AppUsers.FirstOrDefaultAsync(u => u.UserName == userName, ct);
+        if (user is null || !user.IsActive || Hasher.VerifyHashedPassword(user, user.PasswordHash, current) == PasswordVerificationResult.Failed) return false;
+        SetPassword(user, next);
+        user.UpdatedUtc = DateTime.UtcNow;
+        user.UpdatedBy = userName;
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
     /// <summary>Returns the user when the name and password match an active account.</summary>
     public async Task<AppUser?> VerifyAsync(string userName, string password, CancellationToken ct)
     {

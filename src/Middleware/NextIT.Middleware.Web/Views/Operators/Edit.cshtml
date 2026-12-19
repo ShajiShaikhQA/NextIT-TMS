@@ -1,0 +1,89 @@
+@model OperatorForm
+@using NextIT.Middleware.Core.Entities
+@{
+    ViewData["Title"] = Model.Id is null ? "Add operator" : $"Operator: {Model.DisplayName}";
+    var me = Model.UserName == User.Identity?.Name && Model.Id is not null;
+}
+<form method="post" asp-antiforgery="true" action="/configuration/operators/save" autocomplete="off">
+    <input type="hidden" asp-for="Id" />
+    <div class="row">
+        <div class="col-xl-7">
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0">Account</h5></div>
+                <div class="card-body">
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="DisplayName" class="form-label">Name *</label>
+                            <input asp-for="DisplayName" class="form-control" maxlength="100" />
+                            <span asp-validation-for="DisplayName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="UserName" class="form-label">User name *</label>
+                            <input asp-for="UserName" class="form-control" maxlength="64" autocomplete="off" />
+                            <span asp-validation-for="UserName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Email" class="form-label">Email</label>
+                            <input asp-for="Email" class="form-control" maxlength="250" />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="Phone" class="form-label">Phone</label>
+                            <input asp-for="Phone" class="form-control" maxlength="50" />
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="Qid" class="form-label">QID</label>
+                            <input asp-for="Qid" class="form-control" maxlength="50" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Role" class="form-label">Role *</label>
+                            <select asp-for="Role" class="form-select">
+                                <option value="@Roles.Operator">Operator – sign in and make changes</option>
+                                <option value="@Roles.Admin">Admin – also Settings and Operators</option>
+                            </select>
+                            <span asp-validation-for="Role" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 d-flex align-items-end">
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" asp-for="IsActive" disabled="@me" />
+                                @if (me) { <input type="hidden" name="IsActive" value="true" /> }
+                                <label class="form-check-label" asp-for="IsActive">Active (can sign in)</label>
+                            </div>
+                            <span asp-validation-for="IsActive" class="text-danger small ms-2"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-5">
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0">@(Model.Id is null ? "Password" : "Reset password")</h5></div>
+                <div class="card-body">
+                    @if (Model.Id is not null) { <p class="small text-muted">Leave empty to keep the current password.</p> }
+                    <label asp-for="Password" class="form-label">Password @(Model.Id is null ? "*" : "")</label>
+                    <input asp-for="Password" class="form-control mb-1" autocomplete="new-password" />
+                    <span asp-validation-for="Password" class="text-danger small d-block"></span>
+                    <label asp-for="ConfirmPassword" class="form-label mt-2">Confirm password</label>
+                    <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="ConfirmPassword" class="text-danger small d-block"></span>
+                    <small class="text-muted d-block mt-2">At least @NextIT.Middleware.Infrastructure.Security.UserService.MinPasswordLength characters, with letters and digits.</small>
+                </div>
+            </div>
+            @if (Model.Id is not null)
+            {
+                <div class="card">
+                    <div class="card-body small">
+                        <dl class="row mb-0">
+                            <dt class="col-5">Created</dt><dd class="col-7">@Display.Local(Model.CreatedUtc) @(Model.CreatedBy is null ? "" : $"by {Model.CreatedBy}")</dd>
+                            <dt class="col-5">Last changed</dt><dd class="col-7">@Display.Local(Model.UpdatedUtc) @(Model.UpdatedBy is null ? "" : $"by {Model.UpdatedBy}")</dd>
+                            <dt class="col-5">Last sign-in</dt><dd class="col-7">@Display.Local(Model.LastLoginUtc)</dd>
+                        </dl>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+    <button class="btn btn-primary"><i class="feather icon-save"></i> Save</button>
+    <a href="/configuration/operators" class="btn btn-light">Cancel</a>
+</form>

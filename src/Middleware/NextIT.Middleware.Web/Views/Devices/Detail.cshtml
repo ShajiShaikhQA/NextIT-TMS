@@ -5,7 +5,7 @@
 @{
     var d = Model.Device;
     ViewData["Title"] = d.Name;
-    var isAdmin = User.IsInRole("Admin");
+    var isAdmin = User.CanManage();
     var zones = DeviceTime.Common.Contains(Model.Form.TimeZone) ? DeviceTime.Common : DeviceTime.Common.Append(Model.Form.TimeZone).ToArray();
     var conn = Display.Effective(d, Model.OfflineAfterSeconds);
 }

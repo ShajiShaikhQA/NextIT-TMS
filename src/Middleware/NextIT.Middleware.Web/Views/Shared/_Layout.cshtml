@@ -7,7 +7,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-    <title>@ViewData["Title"] | NextIT Bridge</title>
+    <title>NextIT Bridge</title>
     <partial name="_Head" />
     @await RenderSectionAsync("Head", required: false)
 </head>
@@ -28,7 +28,7 @@
 
                     <li class="pc-item pc-caption"><label>Devices</label></li>
                     <li class="pc-item @(path.StartsWith("/devices", StringComparison.OrdinalIgnoreCase) && !path.StartsWith("/devices/logs", StringComparison.OrdinalIgnoreCase) && !path.StartsWith("/devices/discover", StringComparison.OrdinalIgnoreCase) ? "active" : "")"><a href="/devices" class="pc-link"><span class="pc-micon"><i class="feather icon-tablet"></i></span><span class="pc-mtext">Devices</span><span class="badge bg-warning ms-auto d-none" id="nav-pending-devices" title="Waiting for approval"></span></a></li>
-                    @if (isAdmin)
+                    @if (User.CanManage())
                     {
                         <li class="pc-item @Active("/devices/discover")"><a href="/devices/discover" class="pc-link"><span class="pc-micon"><i class="feather icon-radio"></i></span><span class="pc-mtext">Discover devices</span></a></li>
                     }
@@ -51,6 +51,7 @@
                         <li class="pc-item @Active("/monitoring/logs")"><a href="/monitoring/logs" class="pc-link"><span class="pc-micon"><i class="feather icon-file-text"></i></span><span class="pc-mtext">System logs</span></a></li>
                         <li class="pc-item pc-caption"><label>Settings</label></li>
                         <li class="pc-item @Active("/configuration/database")"><a href="/configuration/database" class="pc-link"><span class="pc-micon"><i class="feather icon-database"></i></span><span class="pc-mtext">Database</span></a></li>
+                        <li class="pc-item @Active("/configuration/operators")"><a href="/configuration/operators" class="pc-link"><span class="pc-micon"><i class="feather icon-user-check"></i></span><span class="pc-mtext">Operators</span></a></li>
                         <li class="pc-item @Active("/configuration/simulator")"><a href="/configuration/simulator" class="pc-link"><span class="pc-micon"><i class="feather icon-cpu"></i></span><span class="pc-mtext">Simulator</span></a></li>
                     }
                     <li class="pc-item"><a href="/health" target="_blank" class="pc-link"><span class="pc-micon"><i class="feather icon-activity"></i></span><span class="pc-mtext">Health</span></a></li>
@@ -62,11 +63,12 @@
 
     <header class="pc-header">
         <div class="header-wrapper">
-            <div class="me-auto pc-mob-drp">
-                <ul class="list-unstyled">
+            <div class="me-auto pc-mob-drp d-flex align-items-center">
+                <ul class="list-unstyled mb-0">
                     <li class="pc-h-item pc-sidebar-collapse"><a href="#" class="pc-head-link ms-0" id="sidebar-hide"><i class="feather icon-menu"></i></a></li>
                     <li class="pc-h-item pc-sidebar-popup"><a href="#" class="pc-head-link ms-0" id="mobile-collapse"><i class="feather icon-menu"></i></a></li>
                 </ul>
+                <a href="/" class="header-app-name">NextIT Bridge</a>
             </div>
             <div class="ms-auto">
                 <ul class="list-unstyled">
@@ -94,6 +96,7 @@
                         <div class="dropdown-menu dropdown-menu-end pc-h-dropdown p-3" style="min-width: 220px">
                             <div class="fw-semibold">@displayName</div>
                             <div class="text-muted small mb-2">@User.Identity?.Name · @(isAdmin ? "Admin" : "Operator")</div>
+                            <a href="/account/password" class="btn btn-sm btn-light-primary w-100 mb-2"><i class="feather icon-key"></i> Change my password</a>
                             <form method="post" asp-antiforgery="true" action="/account/logout">
                                 <button type="submit" class="btn btn-sm btn-light-danger w-100"><i class="feather icon-log-out"></i> Sign out</button>
                             </form>
@@ -135,7 +138,6 @@
         <div class="footer-wrapper container-fluid">
             <div class="row">
                 <div class="col my-1"><p class="m-0">NextIT Bridge · connects devices to NextIT TMS</p></div>
-                <div class="col-auto my-1"><p class="m-0 text-muted">Theme: Gradient Able by <a href="https://codedthemes.com/" target="_blank" rel="noopener">CodedThemes</a> (MIT)</p></div>
             </div>
         </div>
     </footer>

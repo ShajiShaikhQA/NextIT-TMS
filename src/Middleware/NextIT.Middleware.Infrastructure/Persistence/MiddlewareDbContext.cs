@@ -347,6 +347,11 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
             e.HasIndex(x => x.UserName).IsUnique();
             e.Property(x => x.DisplayName).HasMaxLength(100);
             e.Property(x => x.Role).HasMaxLength(20);
+            e.Property(x => x.Email).HasMaxLength(250);
+            e.Property(x => x.Phone).HasMaxLength(50);
+            e.Property(x => x.Qid).HasMaxLength(50);
+            e.Property(x => x.CreatedBy).HasMaxLength(64);
+            e.Property(x => x.UpdatedBy).HasMaxLength(64);
         });
 
         b.Entity<AuditEntry>(e =>

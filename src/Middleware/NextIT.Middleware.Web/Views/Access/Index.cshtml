@@ -2,7 +2,7 @@
 @using NextIT.Middleware.Core.Entities
 @{
     ViewData["Title"] = "Access control";
-    var isAdmin = User.IsInRole("Admin");
+    var isAdmin = User.CanManage();
 }
 <partial name="_Nav" />
 

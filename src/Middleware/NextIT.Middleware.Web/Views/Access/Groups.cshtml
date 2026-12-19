@@ -1,7 +1,7 @@
 @model List<AccessGroupRow>
 @{
     ViewData["Title"] = "Access groups";
-    var isAdmin = User.IsInRole("Admin");
+    var isAdmin = User.CanManage();
 }
 <partial name="_Nav" />
 <div class="card">

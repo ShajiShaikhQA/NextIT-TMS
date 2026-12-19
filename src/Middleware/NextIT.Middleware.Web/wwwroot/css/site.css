@@ -1,16 +1,21 @@
-/* NextIT additions on top of the Gradient Able theme. */
+/* NextIT additions on top of the Gradient Able theme (recoloured to the Next IT maroon, logo #640434). */
+:root { --nextit-maroon: #640434; --nextit-maroon-2: #8f1b4f; --pc-header-background: linear-gradient(to right, var(--nextit-maroon), var(--nextit-maroon-2)); }
+[data-pc-preset=preset-1] { --pc-header-background: linear-gradient(to right, var(--nextit-maroon), var(--nextit-maroon-2)); }
+.pc-header { background: var(--pc-header-background); }
+.header-app-name { color: #fff; font-weight: 600; font-size: 18px; letter-spacing: .3px; margin-left: 6px; white-space: nowrap; }
+.header-app-name:hover { color: #fff; opacity: .9; }
 .nextit-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 18px; color: #fff; }
 .nextit-brand img { width: 30px; height: 30px; background: #fff; border-radius: 6px; padding: 2px; object-fit: contain; }
 .nextit-brand small { font-weight: 400; font-size: 12px; opacity: .85; }
 .pc-sidebar .nextit-brand { color: inherit; }
-.nextit-avatar { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(-135deg, #1de9b6 0%, #1dc4e9 100%); color: #fff; font-weight: 600; }
+.nextit-avatar { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(-135deg, #8f1b4f 0%, #640434 100%); color: #fff; font-weight: 600; }
 .disabled-item .pc-link { opacity: .5; cursor: default; }
 .version-tag { text-align: center; font-size: 12px; color: #919aa3; padding: 16px; }
 .auth-form.auth-wide { max-width: 760px; width: 100%; }
 .setup-steps { display: flex; gap: 8px; margin-bottom: 20px; }
 .setup-steps .step { flex: 1; padding: 8px 10px; border-radius: 8px; background: #f3f5f7; font-size: 13px; color: #6c757d; }
 .setup-steps .step.done { background: #e7faf5; color: #13a383; }
-.setup-steps .step.current { background: #e8f1ff; color: #4680ff; font-weight: 600; }
+.setup-steps .step.current { background: #fbf0f5; color: #7b1744; font-weight: 600; }
 .svc-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: #ff5370; }
 .svc-dot.on { background: #2ed8b6; }
 .svc-dot.never { background: #c4cbd2; }
@@ -24,6 +29,6 @@
 .ntf-item .ntf-title { font-weight: 600; font-size: 13px; }
 .ntf-item .ntf-msg { font-size: 12px; color: #6c757d; }
 .ntf-item .ntf-time { font-size: 11px; color: #919aa3; }
-.ntf-unread { background: #f3f8ff; }
+.ntf-unread { background: #fbf0f5; }
 .ntf-item.ntf-resolved .ntf-title { color: #6c757d; }
 a.card.text-reset:hover { box-shadow: 0 4px 14px rgba(0, 0, 0, .08); }

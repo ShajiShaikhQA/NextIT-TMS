@@ -21,7 +21,7 @@
             <div class="col-md-6"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search name, serial number, location or IP address" /></div>
             <div class="col-md-2 d-grid"><button class="btn btn-sm btn-primary"><i class="feather icon-search"></i> Search</button></div>
             <div class="col-md-4 text-md-end">
-                @if (User.IsInRole("Admin"))
+                @if (User.CanManage())
                 {
                     <a href="/devices/discover" class="btn btn-sm btn-light-primary"><i class="feather icon-radio"></i> Discover / add devices</a>
                 }
@@ -62,14 +62,14 @@
                             <td class="text-end" title="In Bridge / reported by the device">@Model.UsersOnDevice.GetValueOrDefault(d.Id)@(d.UserCount is { } uc ? $" / {uc}" : "")</td>
                             <td class="text-end">@Model.PunchesToday.GetValueOrDefault(d.Id)</td>
                             <td class="text-end pe-4 text-nowrap">
-                                @if (d.Status == DeviceStatus.Pending && User.IsInRole("Admin"))
+                                @if (d.Status == DeviceStatus.Pending && User.CanManage())
                                 {
                                     <form method="post" asp-antiforgery="true" action="/devices/@d.Id/approve" class="d-inline">
                                         <button class="btn btn-sm btn-success"><i class="feather icon-check"></i> Approve</button>
                                     </form>
                                 }
                                 <a href="/devices/@d.Id" class="btn btn-sm btn-light-primary">Open</a>
-                                @if (User.IsInRole("Admin"))
+                                @if (User.CanManage())
                                 {
                                     <form method="post" asp-antiforgery="true" action="/devices/@d.Id/delete" class="d-inline"
                                           onsubmit="return confirm('Delete this device and all its punches, photos and history from Bridge?');">

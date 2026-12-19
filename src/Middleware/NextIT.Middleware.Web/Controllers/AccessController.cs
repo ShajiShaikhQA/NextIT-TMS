@@ -42,7 +42,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         });
     }
 
-    [HttpPost("doors/{id:long}/open"), Authorize(Policy = "Admin")]
+    [HttpPost("doors/{id:long}/open"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> Open(long id, CancellationToken ct)
     {
         var error = await rules.OpenDoorAsync(id, Me, ct);
@@ -51,7 +51,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpPost("doors/mode"), Authorize(Policy = "Admin")]
+    [HttpPost("doors/mode"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> Mode(long? id, DoorMode mode, CancellationToken ct)
     {
         var n = await rules.SetModeAsync(id, mode, Me, ct);
@@ -60,7 +60,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpPost("doors/{id:long}"), Authorize(Policy = "Admin")]
+    [HttpPost("doors/{id:long}"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> SaveDoor(long id, string? name, int unlockSeconds, int heldOpenSeconds, CancellationToken ct)
     {
         var door = await db.AccessDoors.Include(d => d.Device).FirstOrDefaultAsync(d => d.Id == id, ct);
@@ -77,7 +77,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpPost("devices/{id:long}/anti-passback"), Authorize(Policy = "Admin")]
+    [HttpPost("devices/{id:long}/anti-passback"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> AntiPassback(long id, bool on, CancellationToken ct)
     {
         var d = await db.Devices.FirstOrDefaultAsync(x => x.Id == id, ct);
@@ -89,7 +89,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpPost("send"), Authorize(Policy = "Admin")]
+    [HttpPost("send"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> Send(long? deviceId, CancellationToken ct)
     {
         await SendAsync(deviceId is { } id ? [id] : null, "Rules sent", ct);
@@ -108,11 +108,11 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         return View(groups.Select(g => new AccessGroupRow(g, g.TimeZone?.Name ?? "?", g.AllDoors ? doors : g.Doors.Count, g.AllUsers ? users : g.Users.Count)).ToList());
     }
 
-    [HttpGet("groups/new"), Authorize(Policy = "Admin")]
+    [HttpGet("groups/new"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> NewGroup(CancellationToken ct) =>
         View("GroupEdit", await FillAsync(new AccessGroupForm { TimeZoneId = 1 }, ct));
 
-    [HttpGet("groups/{id:int}"), Authorize(Policy = "Admin")]
+    [HttpGet("groups/{id:int}"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> EditGroup(int id, CancellationToken ct)
     {
         var g = await db.AccessGroups.AsNoTracking().Include(x => x.Doors).Include(x => x.Users).FirstOrDefaultAsync(x => x.Id == id, ct);
@@ -124,7 +124,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         }, ct));
     }
 
-    [HttpPost("groups/save"), Authorize(Policy = "Admin")]
+    [HttpPost("groups/save"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> SaveGroup(AccessGroupForm form, CancellationToken ct)
     {
         if (!await db.AccessTimeZones.AnyAsync(z => z.Id == form.TimeZoneId, ct)) ModelState.AddModelError(nameof(form.TimeZoneId), "Choose a time zone.");
@@ -149,7 +149,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         return RedirectToAction(nameof(Groups));
     }
 
-    [HttpPost("groups/{id:int}/delete"), Authorize(Policy = "Admin")]
+    [HttpPost("groups/{id:int}/delete"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> DeleteGroup(int id, CancellationToken ct)
     {
         var g = await db.AccessGroups.FirstOrDefaultAsync(x => x.Id == id, ct);
@@ -185,14 +185,14 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         });
     }
 
-    [HttpGet("schedule/zones/new"), Authorize(Policy = "Admin")]
+    [HttpGet("schedule/zones/new"), Authorize(Policy = "Manage")]
     public IActionResult NewZone() => View("TimeZoneEdit", new AccessTimeZoneForm
     {
         From = ["", "08:00", "08:00", "08:00", "08:00", "08:00", ""],
         To = ["", "17:00", "17:00", "17:00", "17:00", "17:00", ""]
     });
 
-    [HttpGet("schedule/zones/{id:int}"), Authorize(Policy = "Admin")]
+    [HttpGet("schedule/zones/{id:int}"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> EditZone(int id, CancellationToken ct)
     {
         var z = await db.AccessTimeZones.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
@@ -205,7 +205,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         });
     }
 
-    [HttpPost("schedule/zones/save"), Authorize(Policy = "Admin")]
+    [HttpPost("schedule/zones/save"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> SaveZone(AccessTimeZoneForm form, CancellationToken ct)
     {
         var days = new List<string>();
@@ -241,7 +241,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         return RedirectToAction(nameof(Schedule));
     }
 
-    [HttpPost("schedule/zones/{id:int}/delete"), Authorize(Policy = "Admin")]
+    [HttpPost("schedule/zones/{id:int}/delete"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> DeleteZone(int id, CancellationToken ct)
     {
         if (await db.AccessGroups.AnyAsync(g => g.TimeZoneId == id, ct))
@@ -258,7 +258,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         return RedirectToAction(nameof(Schedule));
     }
 
-    [HttpPost("schedule/holidays"), Authorize(Policy = "Admin")]
+    [HttpPost("schedule/holidays"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> AddHoliday(DateOnly date, string? name, CancellationToken ct)
     {
         if (date == default || string.IsNullOrWhiteSpace(name)) TempData["Error"] = "Enter a date and a name.";
@@ -274,7 +274,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         return RedirectToAction(nameof(Schedule));
     }
 
-    [HttpPost("schedule/holidays/{id:int}/delete"), Authorize(Policy = "Admin")]
+    [HttpPost("schedule/holidays/{id:int}/delete"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> DeleteHoliday(int id, CancellationToken ct)
     {
         var h = await db.AccessHolidays.FirstOrDefaultAsync(x => x.Id == id, ct);
