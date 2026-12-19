@@ -28,6 +28,8 @@ public sealed class HomeController(MiddlewareDbContext db, IDatabaseSettingsStor
             DevicesOnline = await db.Devices.CountAsync(d => d.Status != DeviceStatus.Blocked && d.Connection == ConnectionState.Online && d.LastSeenUtc >= onlineSince, ct),
             DevicesPending = await db.Devices.CountAsync(d => d.Status == DeviceStatus.Pending, ct),
             PunchesToday = await db.DevicePunches.CountAsync(x => x.PunchUtc >= since, ct),
+            Users = await db.Users.CountAsync(ct),
+            PendingEnrollments = await db.EnrollmentRequests.CountAsync(r => r.Status == EnrollmentStatus.Pending, ct),
             PendingOutbox = await db.OutboxEvents.CountAsync(x => x.DeliveredUtc == null, ct),
             OpenErrors = await db.SysErrorLogs.CountAsync(x => !x.IsResolved, ct),
             GatewayUrl = GatewaySettings.Load(BridgeHome.Path) is { } gw ? $"http://localhost:{gw.Port}" : config["Middleware:GatewayUrl"] ?? "",

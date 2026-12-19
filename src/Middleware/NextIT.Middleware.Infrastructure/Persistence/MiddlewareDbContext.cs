@@ -22,6 +22,10 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
     public DbSet<DevicePhoto> DevicePhotos => Set<DevicePhoto>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<NotificationRead> NotificationReads => Set<NotificationRead>();
+    public DbSet<BridgeUser> Users => Set<BridgeUser>();
+    public DbSet<UserCredential> UserCredentials => Set<UserCredential>();
+    public DbSet<EnrollmentRequest> EnrollmentRequests => Set<EnrollmentRequest>();
+    public DbSet<UserDeviceSync> UserDeviceSyncs => Set<UserDeviceSync>();
     public DbSet<SimDevice> SimDevices => Set<SimDevice>();
     public DbSet<SimPerson> SimPeople => Set<SimPerson>();
     public DbSet<SimLogRecord> SimLogs => Set<SimLogRecord>();
@@ -131,7 +135,8 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
         b.Entity<DeviceCommand>(e =>
         {
             e.ToTable("CMD_Commands");
-            e.Property(x => x.Command).HasMaxLength(2000);
+            // No length limit: template commands carry fingerprint and face templates.
+            e.Property(x => x.Command);
             e.Property(x => x.CreatedBy).HasMaxLength(64);
             e.HasIndex(x => new { x.DeviceId, x.Status });
             e.HasOne(x => x.Device).WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Cascade);
@@ -156,6 +161,52 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
             e.HasKey(x => new { x.NotificationId, x.UserName });
             e.Property(x => x.UserName).HasMaxLength(64);
             e.HasOne<Notification>().WithMany().HasForeignKey(x => x.NotificationId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // ---------- USR_ users ----------
+        b.Entity<BridgeUser>(e =>
+        {
+            e.ToTable("USR_Users");
+            e.Property(x => x.EmployeeNo).HasMaxLength(24);
+            e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.Department).HasMaxLength(100);
+            e.Property(x => x.CardNo).HasMaxLength(32);
+            e.Property(x => x.Privilege).HasMaxLength(10);
+            e.Property(x => x.CreatedBy).HasMaxLength(64);
+            e.HasIndex(x => x.EmployeeNo).IsUnique();
+            e.HasIndex(x => x.Name);
+        });
+
+        b.Entity<UserCredential>(e =>
+        {
+            e.ToTable("USR_Credentials");
+            e.Property(x => x.Type).HasMaxLength(10);
+            e.Property(x => x.Format).HasMaxLength(20);
+            e.HasIndex(x => new { x.UserId, x.Type, x.Index }).IsUnique();
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<EnrollmentRequest>(e =>
+        {
+            e.ToTable("USR_EnrollmentRequests");
+            e.Property(x => x.Pin).HasMaxLength(24);
+            e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.CardNo).HasMaxLength(32);
+            e.Property(x => x.Privilege).HasMaxLength(10);
+            e.Property(x => x.ReviewedBy).HasMaxLength(64);
+            e.HasIndex(x => new { x.Status, x.CreatedUtc });
+            e.HasIndex(x => new { x.DeviceId, x.Pin, x.Status });
+            e.HasOne(x => x.Device).WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<UserDeviceSync>(e =>
+        {
+            e.ToTable("USR_DeviceSync");
+            e.Property(x => x.LastError).HasMaxLength(500);
+            e.HasIndex(x => new { x.UserId, x.DeviceId }).IsUnique();
+            e.HasIndex(x => x.LastCommandId);
+            e.HasOne<BridgeUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Device>().WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Cascade);
         });
 
         // ---------- SIM_ simulator ----------

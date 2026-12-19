@@ -7,6 +7,7 @@ using NextIT.Middleware.Core.Entities;
 using NextIT.Middleware.Infrastructure.Configuration;
 using NextIT.Middleware.Infrastructure.Notifications;
 using NextIT.Middleware.Infrastructure.Persistence;
+using NextIT.Middleware.Infrastructure.Users;
 
 namespace NextIT.Middleware.Infrastructure.Devices;
 
@@ -18,7 +19,7 @@ public sealed record DeviceContact(string Serial, string? IpAddress, string? Pus
 /// an unknown device is added as Pending and an Admin is notified. Data from Pending devices is kept;
 /// Blocked devices get no answer but "blocked" (the caller returns HTTP 403).
 /// </summary>
-public sealed partial class DeviceIngestService(MiddlewareDbContext db, NotificationService notifications, ILogger<DeviceIngestService> log)
+public sealed partial class DeviceIngestService(MiddlewareDbContext db, NotificationService notifications, UserEnrollmentService enrollments, ILogger<DeviceIngestService> log)
 {
     public const int MaxCommandsPerHeartbeat = 10;
 
@@ -125,6 +126,11 @@ public sealed partial class DeviceIngestService(MiddlewareDbContext db, Notifica
             var (added, repeats, bad) = await SavePunchesAsync(device, raw.Id, body, ct);
             log.LogInformation("Device {Serial}: {Lines} punch line(s) received, {Added} new, {Repeats} repeated", device.SerialNumber, lines, added, repeats);
             if (bad > 0) log.LogWarning("Device {Serial}: {Bad} ATTLOG line(s) could not be read (kept in EVT_RawLogs #{RawId})", device.SerialNumber, bad, raw.Id);
+        }
+        else if (kind == "OPERLOG")
+        {
+            log.LogInformation("Device {Serial}: OPERLOG upload with {Lines} line(s) stored", device.SerialNumber, lines);
+            await enrollments.HandleOperLogAsync(device, body, ct);
         }
         else
         {
@@ -258,7 +264,9 @@ public sealed partial class DeviceIngestService(MiddlewareDbContext db, Notifica
         var now = DateTime.UtcNow;
         foreach (var cmd in commands) { cmd.Status = CommandStatus.Sent; cmd.SentUtc = now; }
         await db.SaveChangesAsync(ct);
-        log.LogInformation("Device {Serial}: sent {Count} command(s): {Commands}", device.SerialNumber, commands.Count, string.Join(", ", commands.Select(x => x.Command)));
+        await UserSyncService.MarkSentAsync(db, commands.Select(x => x.Id).ToList(), ct);
+        log.LogInformation("Device {Serial}: sent {Count} command(s): {Commands}", device.SerialNumber, commands.Count,
+            string.Join(", ", commands.Select(x => x.Command.Length > 40 ? x.Command[..40] + "…" : x.Command)));
         return ZkPushProtocol.FormatCommands(commands.Select(x => (x.Id, x.Command)));
     }
 
@@ -284,6 +292,7 @@ public sealed partial class DeviceIngestService(MiddlewareDbContext db, Notifica
                 ApplyInfo(device, ZkPushProtocol.FromInfoReply(r.Data));
                 ApplyReportedDetails(device, r.Data);
             }
+            await UserSyncService.ApplyResultAsync(db, cmd, ct);
             if (cmd.Status == CommandStatus.Failed)
                 log.LogWarning("Device {Serial}: command {Command} (#{Id}) failed with Return={Return}", device.SerialNumber, cmd.Command, cmd.Id, r.Return);
         }

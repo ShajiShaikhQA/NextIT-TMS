@@ -1,0 +1,37 @@
+@model EnrollmentListViewModel
+@using NextIT.Middleware.Core.Entities
+@{
+    ViewData["Title"] = "Enrollment requests";
+}
+<div class="card">
+    <div class="card-body pb-2 d-flex gap-2">
+        <a href="?status=pending" class="btn btn-sm @(Model.Status == "pending" ? "btn-primary" : "btn-light-secondary")">Waiting for approval</a>
+        <a href="?status=done" class="btn btn-sm @(Model.Status == "done" ? "btn-primary" : "btn-light-secondary")">Handled</a>
+        <a href="?status=all" class="btn btn-sm @(Model.Status == "all" ? "btn-primary" : "btn-light-secondary")">All</a>
+    </div>
+    <div class="card-body p-0 border-top">
+        @if (Model.Items.Count == 0)
+        {
+            <div class="p-4 text-center text-muted"><i class="feather icon-user-check fs-3 d-block mb-2"></i>No enrollment requests here. When a new user is enrolled on a device, it appears here for approval.</div>
+        }
+        else
+        {
+            <table class="table table-hover mb-0 align-middle">
+                <thead><tr><th class="ps-4">User</th><th>Device</th><th>Templates</th><th>Received</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var r in Model.Items)
+                {
+                    <tr>
+                        <td class="ps-4"><span class="fw-semibold">@(r.Request.Name ?? "(no name)")</span><div class="small text-muted">User ID @r.Request.Pin</div></td>
+                        <td>@r.DeviceName</td>
+                        <td>@r.Credentials</td>
+                        <td class="small text-muted">@Display.Ago(r.Request.CreatedUtc)</td>
+                        <td><span class="badge @(r.Request.Status == EnrollmentStatus.Pending ? "bg-light-warning" : r.Request.Status == EnrollmentStatus.Rejected ? "bg-light-danger" : "bg-light-success")">@(r.Request.Status == EnrollmentStatus.Pending ? "Waiting for approval" : r.Request.Status.ToString())</span></td>
+                        <td class="text-end pe-4"><a href="/users/enrollments/@r.Request.Id" class="btn btn-sm btn-light-primary">Open</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

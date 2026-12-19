@@ -118,6 +118,8 @@ public sealed class DashboardViewModel
     public int DevicesOnline { get; set; }
     public int DevicesPending { get; set; }
     public int PunchesToday { get; set; }
+    public int Users { get; set; }
+    public int PendingEnrollments { get; set; }
     public int PendingOutbox { get; set; }
     public int OpenErrors { get; set; }
     public List<ServiceStatus> Services { get; set; } = [];

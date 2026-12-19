@@ -10,6 +10,14 @@
         <a href="/monitoring/errors" class="btn btn-sm btn-danger">Review errors</a>
     </div>
 }
+@if (Model.PendingEnrollments > 0)
+{
+    <div class="alert alert-warning d-flex align-items-center">
+        <i class="feather icon-user-plus me-2"></i>
+        <div class="flex-grow-1"><strong>@Model.PendingEnrollments</strong> new user(s) enrolled on devices, waiting for approval.</div>
+        <a href="/users/enrollments" class="btn btn-sm btn-warning">Review users</a>
+    </div>
+}
 @if (Model.DevicesPending > 0)
 {
     <div class="alert alert-warning d-flex align-items-center">
@@ -32,6 +40,11 @@
     <div class="col-md-6 col-xl-3">
         <a href="/devices/logs?from=@DateTime.Today.ToString("yyyy-MM-dd")" class="card text-reset"><div class="card-body">
             <h6 class="mb-2 text-muted">Punches today</h6><h3 class="mb-0">@Model.PunchesToday</h3>
+        </div></a>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <a href="/users" class="card text-reset"><div class="card-body">
+            <h6 class="mb-2 text-muted">Users</h6><h3 class="mb-0">@Model.Users @if (Model.PendingEnrollments > 0) { <small class="text-warning">+@Model.PendingEnrollments waiting</small> }</h3>
         </div></a>
     </div>
     <div class="col-md-6 col-xl-3">

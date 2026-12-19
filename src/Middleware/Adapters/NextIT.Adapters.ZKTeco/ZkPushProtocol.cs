@@ -21,6 +21,15 @@ public sealed record DeviceInfo(string? Firmware, int? Users, int? Fingerprints,
 /// <summary>An operation an Admin can start from the device page, and the command text it sends.</summary>
 public sealed record DeviceOperation(string Key, string Label, string Help, bool ReadOnly);
 
+/// <summary>A user record from OPERLOG ("USER PIN=…") or for a DATA UPDATE USERINFO command.</summary>
+public sealed record ZkUser(string Pin, string? Name, int Privilege, string? Password, string? Card);
+
+/// <summary>A biometric template: Type "Finger" (Index = finger 0–9), "Face" or "Palm".</summary>
+public sealed record ZkTemplate(string Pin, string Type, int Index, string Template);
+
+/// <summary>Users and templates found in an OPERLOG upload. Operation-log lines ("OPLOG …") are ignored.</summary>
+public sealed record OperLog(IReadOnlyList<ZkUser> Users, IReadOnlyList<ZkTemplate> Templates);
+
 /// <summary>Values Bridge sends back on the handshake.</summary>
 public sealed record PushOptions
 {
@@ -227,4 +236,88 @@ public static class ZkPushProtocol
 
     /// <summary>Commands sent to devices that are still waiting for approval (they only read information).</summary>
     public static bool IsReadOnlyCommand(string command) => command.Equals("INFO", StringComparison.OrdinalIgnoreCase);
+
+    // ---------- users and templates ----------
+
+    /// <summary>ZKTeco privilege 14 = device administrator, 0 = normal user.</summary>
+    public const int AdminPrivilege = 14;
+
+    /// <summary>
+    /// Parses users and templates from OPERLOG:
+    ///   USER PIN=1001\tName=Ali\tPri=0\tPasswd=\tCard=123\tGrp=1
+    ///   FP PIN=1001\tFID=6\tSize=512\tValid=1\tTMP=…
+    ///   FACE PIN=1001\tFID=0\tSIZE=…\tVALID=1\tTMP=…
+    ///   BIODATA Pin=1001\tNo=0\tIndex=0\tType=8\tTmp=…   (Type 1 finger, 2/9 face, 8 palm)
+    /// </summary>
+    public static OperLog ParseOperLog(string body)
+    {
+        var users = new List<ZkUser>();
+        var templates = new List<ZkTemplate>();
+        foreach (var raw in body.Split('\n'))
+        {
+            var line = raw.TrimEnd('\r');
+            var space = line.IndexOf(' ');
+            if (space <= 0) continue;
+            var kind = line[..space].Trim().ToUpperInvariant();
+            var f = Fields(line[(space + 1)..]);
+            var pin = f.GetValueOrDefault("PIN");
+            if (string.IsNullOrWhiteSpace(pin)) continue;
+            switch (kind)
+            {
+                case "USER":
+                    users.Add(new ZkUser(pin, Blank(f.GetValueOrDefault("Name")), Int(f.GetValueOrDefault("Pri")),
+                        Blank(f.GetValueOrDefault("Passwd")), Blank(f.GetValueOrDefault("Card"))));
+                    break;
+                case "FP":
+                    if (f.GetValueOrDefault("TMP") is { Length: > 0 } fp) templates.Add(new ZkTemplate(pin, "Finger", Int(f.GetValueOrDefault("FID")), fp));
+                    break;
+                case "FACE":
+                    if (f.GetValueOrDefault("TMP") is { Length: > 0 } face) templates.Add(new ZkTemplate(pin, "Face", 0, face));
+                    break;
+                case "BIODATA":
+                    if (f.GetValueOrDefault("Tmp") is { Length: > 0 } bio)
+                    {
+                        var type = Int(f.GetValueOrDefault("Type")) switch { 1 => "Finger", 2 or 9 => "Face", 8 => "Palm", _ => null };
+                        if (type is not null) templates.Add(new ZkTemplate(pin, type, type == "Finger" ? Int(f.GetValueOrDefault("No")) : 0, bio));
+                    }
+                    break;
+            }
+        }
+        return new OperLog(users, templates);
+    }
+
+    /// <summary>Command that creates or updates a user on the device.</summary>
+    public static string UserCommand(ZkUser u) =>
+        $"DATA UPDATE USERINFO PIN={Clean(u.Pin)}\tName={Clean(u.Name)}\tPri={u.Privilege}\tPasswd={Clean(u.Password)}\tCard={Clean(u.Card)}\tGrp=1\tTZ=0000000000000000";
+
+    /// <summary>Command that writes a template to the device.</summary>
+    public static string TemplateCommand(ZkTemplate t) => t.Type switch
+    {
+        "Finger" => $"DATA UPDATE FINGERTMP PIN={Clean(t.Pin)}\tFID={t.Index}\tSize={t.Template.Length}\tValid=1\tTMP={t.Template}",
+        "Face" => $"DATA UPDATE FACE PIN={Clean(t.Pin)}\tFID=0\tSize={t.Template.Length}\tValid=1\tTMP={t.Template}",
+        _ => $"DATA UPDATE BIODATA Pin={Clean(t.Pin)}\tNo=0\tIndex=0\tValid=1\tDuress=0\tType=8\tMajorVer=0\tMinorVer=0\tFormat=0\tTmp={t.Template}"
+    };
+
+    /// <summary>Command that removes a user (and the user's templates) from the device.</summary>
+    public static string DeleteUserCommand(string pin) => $"DATA DELETE USERINFO PIN={Clean(pin)}";
+
+    /// <summary>The "PIN=" value of a user command, or null for other commands.</summary>
+    public static string? CommandPin(string command)
+    {
+        if (!command.StartsWith("DATA ", StringComparison.OrdinalIgnoreCase)) return null;
+        var space = command.IndexOf("PIN=", StringComparison.OrdinalIgnoreCase);
+        if (space < 0) return null;
+        var rest = command[(space + 4)..];
+        var tab = rest.IndexOf('\t');
+        return tab < 0 ? rest.Trim() : rest[..tab].Trim();
+    }
+
+    private static Dictionary<string, string> Fields(string text) =>
+        text.Split('\t').Select(p => p.Split('=', 2)).Where(p => p.Length == 2 && p[0].Trim().Length > 0)
+            .GroupBy(p => p[0].Trim(), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First()[1].Trim(), StringComparer.OrdinalIgnoreCase);
+
+    private static int Int(string? s) => int.TryParse(s, out var n) ? n : 0;
+    private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
+    private static string Clean(string? s) => (s ?? "").Replace("\t", " ").Replace("\n", " ").Replace("\r", " ");
 }

@@ -1,0 +1,21 @@
+@model UserForm
+@{
+    ViewData["Title"] = "Add user";
+    ViewData["IsNew"] = true;
+}
+<div class="row"><div class="col-xl-8">
+<div class="card">
+    <div class="card-header"><h5 class="mb-0">New user</h5></div>
+    <div class="card-body">
+        <form method="post" asp-antiforgery="true" action="/users/new">
+            <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+            <partial name="_UserFields" model="Model" />
+            <div class="mt-3 d-flex gap-2">
+                <button class="btn btn-sm btn-primary"><i class="feather icon-save"></i> Add user</button>
+                <a href="/users" class="btn btn-sm btn-light">Cancel</a>
+            </div>
+        </form>
+        <p class="small text-muted mt-3 mb-0">After saving you choose the devices to send the user to. Fingerprints and faces are enrolled on a device afterwards and come back to Bridge by themselves.</p>
+    </div>
+</div>
+</div></div>

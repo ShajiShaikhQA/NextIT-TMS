@@ -3,6 +3,7 @@
   const list = document.getElementById('ntf-list');
   const count = document.getElementById('ntf-count');
   const pending = document.getElementById('nav-pending-devices');
+  const enrollments = document.getElementById('nav-pending-enrollments');
   if (!list || !count) return;
 
   const icon = { critical: 'icon-alert-octagon text-danger', warning: 'icon-alert-triangle text-warning', info: 'icon-info text-info' };
@@ -28,6 +29,10 @@
     if (pending) {
       pending.textContent = String(data.pendingDevices);
       pending.classList.toggle('d-none', data.pendingDevices === 0);
+    }
+    if (enrollments) {
+      enrollments.textContent = String(data.pendingEnrollments || 0);
+      enrollments.classList.toggle('d-none', !data.pendingEnrollments);
     }
     list.replaceChildren();
     if (data.items.length === 0) {

@@ -1,0 +1,147 @@
+@model UserDetailViewModel
+@using NextIT.Middleware.Core.Entities
+@using NextIT.Middleware.Core.Devices
+@{
+    var u = Model.User;
+    ViewData["Title"] = u.Name;
+    var isAdmin = User.IsInRole("Admin");
+}
+<div class="mb-3 d-flex flex-wrap gap-2 align-items-center">
+    <a href="/users" class="btn btn-sm btn-light"><i class="feather icon-arrow-left"></i> All users</a>
+    <span class="badge @(u.Status == UserStatus.Active ? "bg-light-success" : "bg-light-secondary") fs-6">@u.Status</span>
+    <span class="text-muted small">ID @u.EmployeeNo · added @Display.Local(u.CreatedUtc, "yyyy-MM-dd") @(u.Source == UserSource.Device ? "from a device" : $"by {u.CreatedBy}")</span>
+    @if (isAdmin)
+    {
+        <form method="post" asp-antiforgery="true" action="/users/@u.Id/delete" class="ms-auto"
+              onsubmit="return confirm('Delete this user from Bridge and from every device that has the user?');">
+            <button class="btn btn-sm btn-outline-danger"><i class="feather icon-trash-2"></i> Delete user</button>
+        </form>
+    }
+</div>
+
+<div class="row">
+    <div class="col-xl-5">
+        <div class="card">
+            <div class="card-header"><h5 class="mb-0">Details</h5></div>
+            <div class="card-body">
+                <form method="post" asp-antiforgery="true" action="/users/@u.Id">
+                    <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+                    <fieldset disabled="@(!isAdmin)">
+                        <partial name="_UserFields" for="Form" />
+                    </fieldset>
+                    @if (isAdmin)
+                    {
+                        <button class="btn btn-sm btn-primary mt-3"><i class="feather icon-save"></i> Save</button>
+                    }
+                </form>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><h5 class="mb-0">Fingerprints, face, palm</h5></div>
+            <div class="card-body">
+                @if (Model.Credentials.Count == 0)
+                {
+                    <p class="text-muted small mb-0">Nothing enrolled yet. Enroll the user on a device (the simulator: open a device → Enroll); the templates come back here by themselves.</p>
+                }
+                else
+                {
+                    <table class="table table-sm small mb-0">
+                        <thead><tr><th>Template</th><th>Format</th><th>Enrolled</th></tr></thead>
+                        <tbody>
+                        @foreach (var c in Model.Credentials)
+                        {
+                            <tr><td>@UserDisplay.CredentialText(c.Type, c.Index)</td><td>@c.Format</td><td class="text-muted">@Display.Local(c.EnrolledUtc, "yyyy-MM-dd HH:mm")</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-7">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Devices</h5>
+                <small class="text-muted">Tick devices, then push the user (with fingerprints and faces) or remove the user. Devices receive it on their next heartbeat.</small>
+            </div>
+            <div class="card-body p-0">
+                <form method="post" asp-antiforgery="true" id="sync-form">
+                    <table class="table table-sm table-hover mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th class="ps-3" style="width:36px">
+                                    @if (isAdmin) { <input type="checkbox" class="form-check-input" title="All" onclick="document.querySelectorAll('.dev-check:not(:disabled)').forEach(c => c.checked = this.checked)" /> }
+                                </th>
+                                <th>Device</th><th>Location</th><th>User on device</th><th>Updated</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var r in Model.Devices)
+                        {
+                            var approved = r.Device.Status == DeviceStatus.Approved;
+                            <tr>
+                                <td class="ps-3">
+                                    @if (isAdmin) { <input type="checkbox" class="form-check-input dev-check" name="deviceIds" value="@r.Device.Id" disabled="@(!approved)" /> }
+                                </td>
+                                <td><a href="/devices/@r.Device.Id">@r.Device.Name</a>
+                                    @if (!approved) { <span class="badge bg-light-warning ms-1">not approved</span> }
+                                </td>
+                                <td class="small">@(r.Device.Location ?? "–")</td>
+                                <td>
+                                    <span class="badge @UserDisplay.SyncBadge(r.Sync?.State)">@UserDisplay.SyncText(r.Sync?.State)</span>
+                                    @if (r.Sync?.LastError is { } err) { <div class="small text-danger text-break">@err</div> }
+                                </td>
+                                <td class="small text-muted">@(r.Sync is null ? "" : Display.Ago(r.Sync.UpdatedUtc))</td>
+                            </tr>
+                        }
+                        @if (Model.Devices.Count == 0)
+                        {
+                            <tr><td colspan="5" class="ps-3 text-muted">No devices yet.</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                    @if (isAdmin && Model.Devices.Count > 0)
+                    {
+                        <div class="p-3 d-flex gap-2 border-top">
+                            <button class="btn btn-sm btn-primary" formaction="/users/@u.Id/push"><i class="feather icon-upload"></i> Push to selected devices</button>
+                            <button class="btn btn-sm btn-outline-danger" formaction="/users/@u.Id/remove" onclick="return confirm('Remove the user from the selected devices?');"><i class="feather icon-user-x"></i> Remove from selected devices</button>
+                        </div>
+                    }
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header d-flex align-items-center">
+                <h5 class="mb-0 flex-grow-1">Punches</h5>
+                <a href="/devices/logs?user=@Uri.EscapeDataString(u.EmployeeNo)" class="btn btn-sm btn-light-primary">All @Model.TotalPunches</a>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.Punches.Count == 0)
+                {
+                    <p class="text-muted small p-3 mb-0">No punches from this user yet.</p>
+                }
+                else
+                {
+                    <table class="table table-sm mb-0 small">
+                        <thead><tr><th class="ps-3">Device time</th><th>Device</th><th>Punch</th><th>Verified by</th></tr></thead>
+                        <tbody>
+                        @foreach (var p in Model.Punches)
+                        {
+                            <tr><td class="ps-3 text-nowrap">@p.Punch.PunchTimeLocal.ToString("yyyy-MM-dd HH:mm:ss")</td><td>@p.DeviceName</td><td>@ZkCodes.PunchState(p.Punch.PunchState)</td><td>@ZkCodes.VerifyMode(p.Punch.VerifyMode)</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    // Refresh while copies to devices are on their way.
+    @if (Model.Devices.Any(r => r.Sync?.State is UserSyncState.Waiting or UserSyncState.Sent or UserSyncState.Removing))
+    {
+        @:setTimeout(() => { if (!document.querySelector('.dev-check:checked')) location.reload(); }, 5000);
+    }
+</script>

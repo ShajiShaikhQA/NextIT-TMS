@@ -74,6 +74,16 @@ public sealed class DeviceWatchdog(IDatabaseSettingsStore store, DatabaseSetupSe
                 .SetProperty(x => x.Status, CommandStatus.Failed)
                 .SetProperty(x => x.Result, "No answer from the device within 10 minutes")
                 .SetProperty(x => x.CompletedUtc, now), ct);
-        if (failed > 0) log.LogWarning("{Count} device command(s) got no answer within 10 minutes and were marked failed", failed);
+        if (failed > 0)
+        {
+            log.LogWarning("{Count} device command(s) got no answer within 10 minutes and were marked failed", failed);
+            await db.UserDeviceSyncs
+                .Where(x => (x.State == UserSyncState.Sent || x.State == UserSyncState.Waiting || x.State == UserSyncState.Removing) &&
+                            db.DeviceCommands.Any(c => c.Id == x.LastCommandId && c.Status == CommandStatus.Failed))
+                .ExecuteUpdateAsync(u => u
+                    .SetProperty(x => x.State, UserSyncState.Failed)
+                    .SetProperty(x => x.LastError, "No answer from the device within 10 minutes")
+                    .SetProperty(x => x.UpdatedUtc, now), ct);
+        }
     }
 }

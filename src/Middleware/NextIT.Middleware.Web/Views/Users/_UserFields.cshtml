@@ -1,0 +1,51 @@
+@model UserForm
+@using NextIT.Middleware.Core.Entities
+@{
+    var isNew = ViewData["IsNew"] as bool? ?? false;
+}
+<div class="row g-2">
+    <div class="col-md-4">
+        <label class="form-label small" asp-for="EmployeeNo">Employee number (user ID on devices)</label>
+        @if (isNew)
+        {
+            <input asp-for="EmployeeNo" class="form-control form-control-sm" placeholder="e.g. 1001" />
+            <span asp-validation-for="EmployeeNo" class="text-danger small"></span>
+        }
+        else
+        {
+            <input asp-for="EmployeeNo" class="form-control form-control-sm" readonly />
+        }
+    </div>
+    <div class="col-md-8">
+        <label class="form-label small" asp-for="Name">Name</label>
+        <input asp-for="Name" class="form-control form-control-sm" />
+        <span asp-validation-for="Name" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label small" asp-for="Department">Department</label>
+        <input asp-for="Department" class="form-control form-control-sm" />
+    </div>
+    <div class="col-md-6">
+        <label class="form-label small" asp-for="CardNo">Card number</label>
+        <input asp-for="CardNo" class="form-control form-control-sm" />
+        <span asp-validation-for="CardNo" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label small" asp-for="Password">Device password (keypad PIN)</label>
+        <input asp-for="Password" type="password" autocomplete="new-password" class="form-control form-control-sm"
+               placeholder="@(Model.HasPassword ? "Set – leave empty to keep" : "Not set")" />
+        <span asp-validation-for="Password" class="text-danger small"></span>
+        @if (Model.HasPassword)
+        {
+            <div class="form-check mt-1"><input asp-for="ClearPassword" class="form-check-input" /><label class="form-check-label small" asp-for="ClearPassword">Remove the password</label></div>
+        }
+    </div>
+    <div class="col-md-3">
+        <label class="form-label small" asp-for="Privilege">Role on devices</label>
+        <select asp-for="Privilege" class="form-select form-select-sm"><option value="User">User</option><option value="Admin">Device admin</option></select>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label small" asp-for="Status">Status</label>
+        <select asp-for="Status" class="form-select form-select-sm"><option value="@UserStatus.Active">Active</option><option value="@UserStatus.Disabled">Disabled</option></select>
+    </div>
+</div>

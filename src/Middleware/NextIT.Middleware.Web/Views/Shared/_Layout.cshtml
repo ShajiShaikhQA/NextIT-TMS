@@ -33,6 +33,10 @@
                         <li class="pc-item @Active("/devices/discover")"><a href="/devices/discover" class="pc-link"><span class="pc-micon"><i class="feather icon-radio"></i></span><span class="pc-mtext">Discover devices</span></a></li>
                     }
                     <li class="pc-item @Active("/devices/logs")"><a href="/devices/logs" class="pc-link"><span class="pc-micon"><i class="feather icon-list"></i></span><span class="pc-mtext">Device logs</span></a></li>
+                    <li class="pc-item pc-caption"><label>Users</label></li>
+                    <li class="pc-item @(path.StartsWith("/users", StringComparison.OrdinalIgnoreCase) && !path.StartsWith("/users/enrollments", StringComparison.OrdinalIgnoreCase) ? "active" : "")"><a href="/users" class="pc-link"><span class="pc-micon"><i class="feather icon-users"></i></span><span class="pc-mtext">Users</span></a></li>
+                    <li class="pc-item @Active("/users/enrollments")"><a href="/users/enrollments" class="pc-link"><span class="pc-micon"><i class="feather icon-user-plus"></i></span><span class="pc-mtext">Enrollment requests</span><span class="badge bg-warning ms-auto d-none" id="nav-pending-enrollments" title="Waiting for approval"></span></a></li>
+
                     <li class="pc-item @Active("/notifications")"><a href="/notifications" class="pc-link"><span class="pc-micon"><i class="feather icon-bell"></i></span><span class="pc-mtext">Notifications</span></a></li>
 
                     @if (isAdmin)

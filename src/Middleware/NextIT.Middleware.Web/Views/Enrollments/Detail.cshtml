@@ -1,0 +1,109 @@
+@model EnrollmentDetailViewModel
+@using NextIT.Middleware.Core.Entities
+@using NextIT.Middleware.Core.Devices
+@{
+    var r = Model.Request;
+    ViewData["Title"] = $"Enrollment: {r.Name ?? r.Pin}";
+    var isAdmin = User.IsInRole("Admin");
+    var pending = r.Status == EnrollmentStatus.Pending;
+}
+<div class="mb-3"><a href="/users/enrollments" class="btn btn-sm btn-light"><i class="feather icon-arrow-left"></i> Enrollment requests</a></div>
+<div class="row">
+    <div class="col-xl-6">
+        <div class="card">
+            <div class="card-header d-flex align-items-center">
+                <h5 class="mb-0 flex-grow-1">Enrolled on @Model.Device.Name</h5>
+                <span class="badge @(pending ? "bg-warning" : r.Status == EnrollmentStatus.Rejected ? "bg-danger" : "bg-success")">@(pending ? "Waiting for approval" : r.Status.ToString())</span>
+            </div>
+            <div class="card-body">
+                <dl class="row small">
+                    <dt class="col-5">User ID on device</dt><dd class="col-7">@r.Pin</dd>
+                    <dt class="col-5">Name on device</dt><dd class="col-7">@(r.Name ?? "–")</dd>
+                    <dt class="col-5">Card number</dt><dd class="col-7">@(r.CardNo ?? "–")</dd>
+                    <dt class="col-5">Device password</dt><dd class="col-7">@(r.PasswordProtected is null ? "not set" : "set")</dd>
+                    <dt class="col-5">Role on device</dt><dd class="col-7">@(r.Privilege == "Admin" ? "Device admin" : "User")</dd>
+                    <dt class="col-5">Device</dt><dd class="col-7"><a href="/devices/@Model.Device.Id">@Model.Device.Name</a> · @(Model.Device.Location ?? "")</dd>
+                    <dt class="col-5">Received</dt><dd class="col-7">@Display.Local(r.CreatedUtc) (last update @Display.Ago(r.UpdatedUtc))</dd>
+                    @if (!pending)
+                    {
+                        <dt class="col-5">Handled</dt><dd class="col-7">@Display.Local(r.ReviewedUtc, "yyyy-MM-dd HH:mm") by @r.ReviewedBy</dd>
+                    }
+                </dl>
+                <h6>Templates</h6>
+                @if (Model.Credentials.Count == 0)
+                {
+                    <p class="small text-muted">None yet (card or password only, or templates still uploading).</p>
+                }
+                else
+                {
+                    <div class="mb-2">
+                        @foreach (var c in Model.Credentials)
+                        {
+                            <span class="badge bg-light-primary me-1">@UserDisplay.CredentialText(c.Type, c.Index)</span>
+                        }
+                    </div>
+                }
+                @if (Model.LinkedUser is { } lu)
+                {
+                    <p class="mb-0">Bridge user: <a href="/users/@lu.Id">@lu.Name (ID @lu.EmployeeNo)</a></p>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-6">
+        @if (pending && isAdmin)
+        {
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0">Decide</h5></div>
+                <div class="card-body">
+                    @if (Model.ExistingUser is { } existing)
+                    {
+                        <div class="alert alert-info small">User ID @r.Pin already belongs to <a href="/users/@existing.Id">@existing.Name</a> in Bridge. Merge adds these templates to that user.</div>
+                        <form method="post" asp-antiforgery="true" action="/users/enrollments/@r.Id/merge" class="mb-3">
+                            <button class="btn btn-sm btn-primary"><i class="feather icon-git-merge"></i> Merge into @existing.Name</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form method="post" asp-antiforgery="true" action="/users/enrollments/@r.Id/approve" class="mb-3">
+                            <div class="row g-2 mb-2">
+                                <div class="col-md-7"><label class="form-label small" for="name">Name</label><input id="name" name="name" value="@r.Name" maxlength="100" class="form-control form-control-sm" /></div>
+                                <div class="col-md-5"><label class="form-label small" for="department">Department</label><input id="department" name="department" maxlength="100" class="form-control form-control-sm" /></div>
+                            </div>
+                            <button class="btn btn-sm btn-success"><i class="feather icon-check"></i> Approve as new user</button>
+                        </form>
+                    }
+                    <hr />
+                    <form method="post" asp-antiforgery="true" action="/users/enrollments/@r.Id/reject" onsubmit="return confirm('Reject this enrollment?');">
+                        <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="deleteFromDevice" value="true" id="del" checked /><label class="form-check-label small" for="del">Also delete the user from @Model.Device.Name</label></div>
+                        <button class="btn btn-sm btn-outline-danger"><i class="feather icon-x"></i> Reject</button>
+                    </form>
+                </div>
+            </div>
+        }
+        <div class="card">
+            <div class="card-header d-flex align-items-center">
+                <h5 class="mb-0 flex-grow-1">Punches by user ID @r.Pin</h5>
+                <a href="/devices/logs?user=@Uri.EscapeDataString(r.Pin)" class="btn btn-sm btn-light-primary">Device logs</a>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.Punches.Count == 0)
+                {
+                    <p class="text-muted small p-3 mb-0">No punches yet.</p>
+                }
+                else
+                {
+                    <table class="table table-sm mb-0 small">
+                        <thead><tr><th class="ps-3">Device time</th><th>Device</th><th>Punch</th><th>Verified by</th></tr></thead>
+                        <tbody>
+                        @foreach (var p in Model.Punches)
+                        {
+                            <tr><td class="ps-3 text-nowrap">@p.Punch.PunchTimeLocal.ToString("yyyy-MM-dd HH:mm:ss")</td><td>@p.DeviceName</td><td>@ZkCodes.PunchState(p.Punch.PunchState)</td><td>@ZkCodes.VerifyMode(p.Punch.VerifyMode)</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+</div>

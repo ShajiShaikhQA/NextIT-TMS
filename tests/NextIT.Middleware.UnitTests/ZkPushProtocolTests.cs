@@ -133,3 +133,37 @@ public sealed class ZkDeviceInfoTests
         Assert.False(ZkPushProtocol.IsReadOnlyCommand("REBOOT"));
     }
 }
+
+public sealed class ZkUserProtocolTests
+{
+    [Fact]
+    public void Operlog_users_and_templates_are_parsed()
+    {
+        var body = "USER PIN=1001\tName=Ali Hassan\tPri=0\tPasswd=1234\tCard=998877\tGrp=1\n" +
+                   "FP PIN=1001\tFID=6\tSize=8\tValid=1\tTMP=QUJDREVGR0g=\n" +
+                   "FACE PIN=1001\tFID=0\tSIZE=4\tVALID=1\tTMP=RkFDRQ==\n" +
+                   "BIODATA Pin=1001\tNo=0\tIndex=0\tValid=1\tType=8\tTmp=UEFMTQ==\n" +
+                   "OPLOG 4\t0\t2026-12-19 10:00:00\t0\t0\t0\t0\n";
+        var op = ZkPushProtocol.ParseOperLog(body);
+
+        var u = Assert.Single(op.Users);
+        Assert.Equal(new ZkUser("1001", "Ali Hassan", 0, "1234", "998877"), u);
+        Assert.Equal(3, op.Templates.Count);
+        Assert.Contains(op.Templates, t => t is { Type: "Finger", Index: 6, Template: "QUJDREVGR0g=" });
+        Assert.Contains(op.Templates, t => t is { Type: "Face", Index: 0 });
+        Assert.Contains(op.Templates, t => t is { Type: "Palm", Template: "UEFMTQ==" });
+    }
+
+    [Fact]
+    public void User_commands_are_built_and_read_back()
+    {
+        var cmd = ZkPushProtocol.UserCommand(new ZkUser("1001", "Ali\tHassan", ZkPushProtocol.AdminPrivilege, null, "55"));
+        Assert.StartsWith("DATA UPDATE USERINFO PIN=1001\tName=Ali Hassan\tPri=14\tPasswd=\tCard=55", cmd);
+        Assert.Equal("1001", ZkPushProtocol.CommandPin(cmd));
+        Assert.Equal("DATA DELETE USERINFO PIN=1001", ZkPushProtocol.DeleteUserCommand("1001"));
+        Assert.StartsWith("DATA UPDATE FINGERTMP PIN=1001\tFID=3", ZkPushProtocol.TemplateCommand(new ZkTemplate("1001", "Finger", 3, "AAAA")));
+        Assert.StartsWith("DATA UPDATE FACE PIN=1001", ZkPushProtocol.TemplateCommand(new ZkTemplate("1001", "Face", 0, "AAAA")));
+        Assert.Contains("Type=8", ZkPushProtocol.TemplateCommand(new ZkTemplate("1001", "Palm", 0, "AAAA")));
+        Assert.Null(ZkPushProtocol.CommandPin("REBOOT"));
+    }
+}
