@@ -5,6 +5,7 @@
 <div class="d-flex flex-wrap gap-2 mb-3">
     <a href="/access" class="btn btn-sm @Cls(path.TrimEnd('/') == "/access")"><i class="feather icon-lock"></i> Doors</a>
     <a href="/access/groups" class="btn btn-sm @Cls(path.StartsWith("/access/groups"))"><i class="feather icon-users"></i> Access groups</a>
+    <a href="/access/users" class="btn btn-sm @Cls(path.StartsWith("/access/users"))"><i class="feather icon-user-check"></i> User access</a>
     <a href="/access/schedule" class="btn btn-sm @Cls(path.StartsWith("/access/schedule"))"><i class="feather icon-clock"></i> Time zones &amp; holidays</a>
     <a href="/access/events" class="btn btn-sm @Cls(path.StartsWith("/access/events"))"><i class="feather icon-list"></i> Door events</a>
 </div>

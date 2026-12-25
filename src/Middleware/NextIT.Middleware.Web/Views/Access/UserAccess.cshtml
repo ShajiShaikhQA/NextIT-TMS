@@ -1,0 +1,161 @@
+@model UserAccessViewModel
+@using NextIT.Middleware.Core.Entities
+@{
+    ViewData["Title"] = $"Door access: {Model.User.Name}";
+    var u = Model.User;
+    var allowed = Model.Doors.Count(d => d.Allowed);
+    var canManage = User.CanManage();
+}
+<partial name="_Nav" />
+
+<div class="card">
+    <div class="card-body d-flex flex-wrap align-items-center gap-3">
+        <div class="me-auto">
+            <h5 class="mb-1">@u.Name <code class="small">@u.EmployeeNo</code></h5>
+            <div class="small text-muted">@(u.Department ?? "No department") · <a href="/users/@u.Id">user page</a> · <a href="/access/events?user=@Uri.EscapeDataString(u.EmployeeNo)">all door events</a></div>
+        </div>
+        <div class="text-center px-3">
+            <div class="h3 mb-0">@allowed <span class="text-muted fs-6">/ @Model.Doors.Count</span></div>
+            <div class="small text-muted">doors allowed</div>
+        </div>
+        <div class="text-center px-3">
+            <div class="h3 mb-0">@Model.MemberOf.Count</div>
+            <div class="small text-muted">access groups</div>
+        </div>
+    </div>
+    @if (u.Status != UserStatus.Active)
+    {
+        <div class="alert alert-warning m-3 mt-0">This user is <strong>disabled</strong>, so no door is allowed (the access groups below don't apply).</div>
+    }
+</div>
+
+<div class="row">
+    <div class="col-xl-8">
+        <div class="card">
+            <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                <h5 class="mb-0 me-auto">Doors</h5>
+                <div class="btn-group btn-group-sm" id="door-filter">
+                    <button type="button" class="btn btn-primary" data-show="all">All</button>
+                    <button type="button" class="btn btn-light-primary" data-show="yes">Allowed</button>
+                    <button type="button" class="btn btn-light-primary" data-show="no">No access</button>
+                </div>
+            </div>
+            <div class="card-body p-0 table-responsive">
+                <table class="table table-sm table-hover mb-0 align-middle">
+                    <thead><tr><th class="ps-3">Door</th><th>Access</th><th>Through group · when</th><th>On the device</th><th class="pe-3">Last event</th></tr></thead>
+                    <tbody>
+                    @foreach (var d in Model.Doors)
+                    {
+                        <tr data-allowed="@(d.Allowed ? "yes" : "no")">
+                            <td class="ps-3">
+                                <div class="fw-semibold">@d.Door.Name</div>
+                                <small class="text-muted">@d.Device.Name · door @d.Door.Number</small>
+                                @if (d.Door.Mode != DoorMode.Normal) { <span class="badge @AccessDisplay.ModeBadge(d.Door.Mode) ms-1">@AccessDisplay.ModeText(d.Door.Mode)</span> }
+                            </td>
+                            <td>
+                                @if (d.Allowed) { <span class="badge bg-success">Allowed</span> }
+                                else { <span class="badge bg-light-secondary text-dark">No access</span> }
+                            </td>
+                            <td class="small">
+                                @foreach (var g in d.Grants)
+                                {
+                                    <div><a href="/access/groups/@g.GroupId">@g.Group</a>@(g.ViaAllUsers ? " (all users)" : "") · @AccessDisplay.ZoneSummary(g.TimeZone)</div>
+                                }
+                                @if (!d.Allowed) { <span class="text-muted">–</span> }
+                            </td>
+                            <td class="small">
+                                @if (d.UserOnDevice) { <span class="text-success"><i class="feather icon-check"></i> user</span> }
+                                else { <span class="text-warning" title="The user must be on the device to show a card, finger or face. Push the user from the user page.">user not on device</span> }
+                                <div><span class="badge @AccessDisplay.SyncBadge(d.Rules)">@AccessDisplay.SyncText(d.Rules)</span></div>
+                            </td>
+                            <td class="pe-3 small">
+                                @if (d.LastEvent is { } e)
+                                {
+                                    <span class="badge @AccessDisplay.EventBadge(e)">@AccessDisplay.EventName(e)</span>
+                                    <div class="text-muted">@e.TimeLocal.ToString("yyyy-MM-dd HH:mm")</div>
+                                }
+                                else { <span class="text-muted">–</span> }
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.Doors.Count == 0) { <tr><td colspan="5" class="text-center text-muted py-4">No doors yet: approve an access device (Device type = Access Control).</td></tr> }
+                    </tbody>
+                </table>
+            </div>
+            @if (Model.Doors.Any(d => d.Allowed && !d.UserOnDevice))
+            {
+                <div class="card-footer small text-warning">
+                    Some allowed doors are on devices that don't have this user yet, so the user can't be recognised there.
+                    Open the <a href="/users/@u.Id">user page</a> and push the user to those devices.
+                </div>
+            }
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="card">
+            <div class="card-header"><h5 class="mb-0">Access groups</h5></div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0 align-middle">
+                    <tbody>
+                    @foreach (var g in Model.MemberOf)
+                    {
+                        <tr>
+                            <td class="ps-3">
+                                <a href="/access/groups/@g.Id">@g.Name</a>
+                                <div class="small text-muted">@(g.TimeZone is null ? "" : AccessDisplay.ZoneSummary(g.TimeZone))@(g.AllDoors ? " · all doors" : "")</div>
+                            </td>
+                            <td class="pe-3 text-end">
+                                @if (g.AllUsers) { <small class="text-muted" title="This group is for every active user">all users</small> }
+                                else if (canManage)
+                                {
+                                    <form method="post" asp-antiforgery="true" action="/access/users/@u.Id/groups/@g.Id/leave" class="d-inline" onsubmit="return confirm('Remove @u.Name from this access group?');">
+                                        <button class="btn btn-sm btn-light-danger py-0" title="Remove from group"><i class="feather icon-x"></i></button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.MemberOf.Count == 0) { <tr><td class="ps-3 text-muted small">Not in any access group.</td></tr> }
+                    </tbody>
+                </table>
+                @if (canManage && Model.CanJoin.Count > 0 && u.Status == UserStatus.Active)
+                {
+                    <form method="post" asp-antiforgery="true" action="/access/users/@u.Id/groups" class="p-3 border-top d-flex gap-2">
+                        <select name="groupId" class="form-select form-select-sm">
+                            @foreach (var g in Model.CanJoin) { <option value="@g.Id">@g.Name</option> }
+                        </select>
+                        <button class="btn btn-sm btn-primary text-nowrap"><i class="feather icon-plus"></i> Add</button>
+                    </form>
+                }
+                else if (canManage && Model.CanJoin.Count == 0)
+                {
+                    <div class="p-3 border-top small text-muted">No other group to add. <a href="/access/groups/new">Make an access group</a>.</div>
+                }
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><h5 class="mb-0">Last door events</h5></div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0 small">
+                    <tbody>
+                    @foreach (var e in Model.Events)
+                    {
+                        <tr>
+                            <td class="ps-3 font-monospace text-nowrap">@e.TimeLocal.ToString("MM-dd HH:mm")</td>
+                            <td>@Model.DeviceNames.GetValueOrDefault(e.DeviceId) @(e.DoorNumber > 0 ? $"· {e.DoorNumber}" : "")</td>
+                            <td class="pe-3"><span class="badge @AccessDisplay.EventBadge(e)">@AccessDisplay.EventName(e)</span></td>
+                        </tr>
+                    }
+                    @if (Model.Events.Count == 0) { <tr><td class="ps-3 text-muted">No door events yet.</td></tr> }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    document.querySelectorAll('#door-filter [data-show]').forEach(b => b.addEventListener('click', () => {
+        document.querySelectorAll('#door-filter [data-show]').forEach(x => { x.classList.toggle('btn-primary', x === b); x.classList.toggle('btn-light-primary', x !== b); });
+        document.querySelectorAll('tr[data-allowed]').forEach(tr => tr.style.display = b.dataset.show === 'all' || tr.dataset.allowed === b.dataset.show ? '' : 'none');
+    }));
+</script>

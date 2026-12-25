@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [middleware-v0.7.1] - 2026-12-25
+
+### NextIT Bridge (middleware)
+- Added
+  - **Access control → User access**: every user with the number of doors they may open and their access groups (search by name, ID or department).
+  - **Door access page per user** (also the *Door access* button on the user page): each door with **Allowed / No access**, the access group(s) that allow it and **when** (time zone, e.g. "Sun–Thu 07:00–19:00 · closed on holidays"), whether the user is on the door's device and whether the device has the rules, and the user's last event at that door. Filter All / Allowed / No access. Add the user to an access group or remove them (sent to the devices at once), and see their last door events. Disabled users are shown with no access.
+
 ## [middleware-v0.7.0] / [simulator-v0.11.2] - 2026-12-20
 
 ### NextIT Bridge (middleware)

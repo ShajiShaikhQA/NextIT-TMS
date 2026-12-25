@@ -10,9 +10,10 @@
     <a href="/users" class="btn btn-sm btn-light"><i class="feather icon-arrow-left"></i> All users</a>
     <span class="badge @(u.Status == UserStatus.Active ? "bg-light-success" : "bg-light-secondary") fs-6">@u.Status</span>
     <span class="text-muted small">ID @u.EmployeeNo · added @Display.Local(u.CreatedUtc, "yyyy-MM-dd") @(u.Source == UserSource.Device ? "from a device" : $"by {u.CreatedBy}")</span>
+    <a href="/access/users/@u.Id" class="btn btn-sm btn-light-primary ms-auto"><i class="feather icon-lock"></i> Door access</a>
     @if (isAdmin)
     {
-        <form method="post" asp-antiforgery="true" action="/users/@u.Id/delete" class="ms-auto"
+        <form method="post" asp-antiforgery="true" action="/users/@u.Id/delete"
               onsubmit="return confirm('Delete this user from Bridge and from every device that has the user?');">
             <button class="btn btn-sm btn-outline-danger"><i class="feather icon-trash-2"></i> Delete user</button>
         </form>

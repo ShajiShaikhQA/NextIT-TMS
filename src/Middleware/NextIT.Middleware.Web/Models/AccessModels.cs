@@ -57,6 +57,16 @@ public sealed class AccessTimeZoneForm
     public bool HolidaysApply { get; set; }
 }
 
+public sealed class UserAccessViewModel
+{
+    public BridgeUser User { get; set; } = new();
+    public List<NextIT.Middleware.Infrastructure.Access.UserDoorAccess> Doors { get; set; } = [];
+    public List<AccessGroup> MemberOf { get; set; } = [];
+    public List<AccessGroup> CanJoin { get; set; } = [];
+    public List<AccessEvent> Events { get; set; } = [];
+    public Dictionary<long, string> DeviceNames { get; set; } = [];
+}
+
 public sealed record AccessEventRow(AccessEvent Event, string Device, string? Door, string? UserName, long? UserId);
 
 public sealed class AccessEventsViewModel
@@ -99,6 +109,24 @@ public static class AccessDisplay
     };
 
     public static string Window((string From, string To) d) => d.From.Length == 0 ? "—" : $"{d.From}–{d.To}";
+
+    /// <summary>Short text for a time zone: "Sun–Thu 07:00–19:00", "Every day 00:00–23:59", or day by day.</summary>
+    public static string ZoneSummary(AccessTimeZone z)
+    {
+        var days = NextIT.Middleware.Infrastructure.Access.AccessRuleService.ParseDays(z.Days);
+        var open = days.Select((d, i) => (d, i)).Where(x => x.d.From.Length > 0).ToList();
+        string text;
+        if (open.Count == 0) text = "never";
+        else if (open.Select(x => x.d).Distinct().Count() == 1)
+        {
+            var w = Window(open[0].d);
+            var idx = open.Select(x => x.i).ToList();
+            var run = idx.Last() - idx.First() + 1 == idx.Count;
+            text = open.Count == 7 ? $"Every day {w}" : run ? $"{Weekdays[idx.First()]}–{Weekdays[idx.Last()]} {w}" : $"{string.Join(", ", idx.Select(i => Weekdays[i]))} {w}";
+        }
+        else text = string.Join(", ", open.Select(x => $"{Weekdays[x.i]} {Window(x.d)}"));
+        return z.HolidaysApply ? text + " · closed on holidays" : text;
+    }
 
     public static string EventName(AccessEvent e) => ZkAccessProtocol.EventName(e.EventCode);
 

@@ -15,7 +15,7 @@ namespace NextIT.Middleware.Web.Controllers;
 /// holidays, anti-passback and door events. Bridge is the master: every rule change is sent to the access devices.
 /// </summary>
 [Route("access")]
-public sealed class AccessController(MiddlewareDbContext db, AccessRuleService rules, AuditService audit) : Controller
+public sealed class AccessController(MiddlewareDbContext db, AccessRuleService rules, UserAccessService userAccess, AuditService audit) : Controller
 {
     private string Me => User.Identity!.Name!;
     private string? Ip() => HttpContext.Connection.RemoteIpAddress?.ToString();
@@ -284,6 +284,72 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         await audit.WriteAsync(Me, "Holiday deleted", $"ACC_Holidays #{id}", $"{h.Date:yyyy-MM-dd} {h.Name}", Ip(), ct);
         await SendAsync(null, $"Holiday {h.Date:yyyy-MM-dd} deleted", ct);
         return RedirectToAction(nameof(Schedule));
+    }
+
+    // ---------- user access ----------
+
+    /// <summary>Every user with how many doors they may open.</summary>
+    [HttpGet("users")]
+    public async Task<IActionResult> Users(string? q, CancellationToken ct)
+    {
+        await rules.EnsureDoorsAsync(ct);
+        ViewData["Q"] = q;
+        return View(await userAccess.SummaryAsync(q, ct));
+    }
+
+    /// <summary>One user: each door, allowed or not, through which group and when, and whether the device has it.</summary>
+    [HttpGet("users/{id:long}")]
+    public async Task<IActionResult> UserAccess(long id, CancellationToken ct)
+    {
+        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, ct);
+        if (user is null) return NotFound();
+        await rules.EnsureDoorsAsync(ct);
+        var groups = await db.AccessGroups.AsNoTracking().Include(g => g.TimeZone).Include(g => g.Users).OrderBy(g => g.Name).ToListAsync(ct);
+        return View(new UserAccessViewModel
+        {
+            User = user,
+            Doors = await userAccess.ForUserAsync(user, ct),
+            MemberOf = groups.Where(g => g.AllUsers || g.Users.Any(x => x.UserId == id)).ToList(),
+            CanJoin = groups.Where(g => !g.AllUsers && g.Users.All(x => x.UserId != id)).ToList(),
+            Events = await db.AccessEvents.AsNoTracking().Where(e => e.UserPin == user.EmployeeNo)
+                .OrderByDescending(e => e.TimeUtc).Take(15).ToListAsync(ct),
+            DeviceNames = await db.Devices.AsNoTracking().ToDictionaryAsync(d => d.Id, d => d.Name, ct)
+        });
+    }
+
+    [HttpPost("users/{id:long}/groups"), Authorize(Policy = "Manage")]
+    public async Task<IActionResult> JoinGroup(long id, int groupId, CancellationToken ct)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id, ct);
+        var g = await db.AccessGroups.Include(x => x.Users).FirstOrDefaultAsync(x => x.Id == groupId, ct);
+        if (user is null || g is null) return NotFound();
+        if (!g.AllUsers && g.Users.All(x => x.UserId != id))
+        {
+            g.Users.Add(new AccessGroupUser { UserId = id });
+            g.UpdatedUtc = DateTime.UtcNow;
+            await db.SaveChangesAsync(ct);
+            await audit.WriteAsync(Me, "User added to access group", $"ACC_Groups #{g.Id} {g.Name}", $"{user.EmployeeNo} {user.Name}", Ip(), ct);
+            await SendAsync(null, $"{user.Name} added to \"{g.Name}\"", ct);
+        }
+        return Redirect($"/access/users/{id}");
+    }
+
+    [HttpPost("users/{id:long}/groups/{groupId:int}/leave"), Authorize(Policy = "Manage")]
+    public async Task<IActionResult> LeaveGroup(long id, int groupId, CancellationToken ct)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id, ct);
+        var link = await db.AccessGroupUsers.FirstOrDefaultAsync(x => x.GroupId == groupId && x.UserId == id, ct);
+        var g = await db.AccessGroups.FirstOrDefaultAsync(x => x.Id == groupId, ct);
+        if (user is null || g is null) return NotFound();
+        if (link is not null)
+        {
+            db.AccessGroupUsers.Remove(link);
+            await db.SaveChangesAsync(ct);
+            await audit.WriteAsync(Me, "User removed from access group", $"ACC_Groups #{g.Id} {g.Name}", $"{user.EmployeeNo} {user.Name}", Ip(), ct);
+            await SendAsync(null, $"{user.Name} removed from \"{g.Name}\"", ct);
+        }
+        else if (g.AllUsers) TempData["Error"] = $"\"{g.Name}\" is for all active users. Change the group, or disable the user.";
+        return Redirect($"/access/users/{id}");
     }
 
     // ---------- events ----------

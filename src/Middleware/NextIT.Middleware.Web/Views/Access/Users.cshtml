@@ -1,0 +1,40 @@
+@model List<NextIT.Middleware.Infrastructure.Access.UserAccessSummary>
+@using NextIT.Middleware.Core.Entities
+@{
+    ViewData["Title"] = "User access";
+}
+<partial name="_Nav" />
+<div class="card">
+    <div class="card-body pb-2">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-6"><input name="q" value="@ViewData["Q"]" class="form-control form-control-sm" placeholder="Search name, user ID or department" /></div>
+            <div class="col-md-2 d-grid"><button class="btn btn-sm btn-primary"><i class="feather icon-search"></i> Search</button></div>
+            <div class="col-md-4 text-md-end small text-muted">Who may open which door, from the access groups.</div>
+        </form>
+    </div>
+    <div class="card-body p-0 border-top table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead><tr><th class="ps-3">User</th><th>Department</th><th>Doors allowed</th><th>Access groups</th><th>Status</th><th class="pe-3"></th></tr></thead>
+            <tbody>
+            @foreach (var r in Model)
+            {
+                var pct = r.DoorsTotal == 0 ? 0 : (int)Math.Round(100.0 * r.DoorsAllowed / r.DoorsTotal);
+                <tr>
+                    <td class="ps-3"><a href="/access/users/@r.User.Id" class="fw-semibold">@r.User.Name</a> <code class="small">@r.User.EmployeeNo</code></td>
+                    <td class="small">@(r.User.Department ?? "–")</td>
+                    <td style="min-width: 180px">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="progress flex-grow-1" style="height: 6px"><div class="progress-bar @(r.DoorsAllowed == 0 ? "bg-secondary" : "")" style="width: @pct%"></div></div>
+                            <span class="small text-nowrap">@r.DoorsAllowed / @r.DoorsTotal</span>
+                        </div>
+                    </td>
+                    <td>@r.Groups</td>
+                    <td><span class="badge @(r.User.Status == UserStatus.Active ? "bg-success" : "bg-secondary")">@r.User.Status</span></td>
+                    <td class="pe-3 text-end"><a href="/access/users/@r.User.Id" class="btn btn-sm btn-light-primary">Door access</a></td>
+                </tr>
+            }
+            @if (Model.Count == 0) { <tr><td colspan="6" class="text-center text-muted py-4">No users match. Users are added under <a href="/users">Users</a>.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>
