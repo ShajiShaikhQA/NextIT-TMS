@@ -30,7 +30,7 @@ export class Dashboard {
   private readonly access = inject(AccessService);
 
   protected readonly cards = computed<StatCard[]>(() => [
-    { title: 'Virtual devices', value: String(this.store.count()), icon: 'icon-tablet', background: 'bg-c-blue', text: 'Created in this browser' },
+    { title: 'Virtual devices', value: String(this.store.count()), icon: 'icon-tablet', background: 'bg-c-blue', text: 'Stored in NextIT Bridge' },
     { title: 'Online', value: String(this.store.onlineCount()), icon: 'icon-wifi', background: 'bg-c-green', text: 'Sending heartbeats' },
     { title: 'Punches today', value: String(this.attendance.punchesToday()), icon: 'icon-clock', background: 'bg-c-yellow', text: 'All devices' },
     { title: 'Alerts', value: String(this.store.offlineCount() + this.store.bufferFullCount() + this.access.activeAlarms().length), icon: 'icon-alert-triangle', background: 'bg-c-red', text: 'Network lost, buffer full, door alarms' }

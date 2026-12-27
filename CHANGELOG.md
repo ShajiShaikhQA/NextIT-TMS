@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [simulator-v0.11.3] - 2026-12-28
+
+### Simulator
+- Fixed
+  - Dashboard: the Virtual devices card says "Stored in NextIT Bridge" (devices are no longer kept in the browser).
+
 ## [middleware-v0.7.1] - 2026-12-25
 
 ### NextIT Bridge (middleware)
