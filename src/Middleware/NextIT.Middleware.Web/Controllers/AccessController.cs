@@ -8,6 +8,8 @@ using NextIT.Middleware.Infrastructure.Persistence;
 using NextIT.Middleware.Infrastructure.Security;
 using NextIT.Middleware.Web.Models;
 
+using static NextIT.Middleware.Web.Localization.Texts;
+
 namespace NextIT.Middleware.Web.Controllers;
 
 /// <summary>
@@ -47,7 +49,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
     {
         var error = await rules.OpenDoorAsync(id, Me, ct);
         if (error is null) await audit.WriteAsync(Me, "Door opened remotely", $"ACC_Doors #{id}", ip: Ip(), ct: ct);
-        Flash(error, "Open command queued. The door opens on the device's next heartbeat.");
+        Flash(error, T("Open command queued. The door opens on the device's next heartbeat."));
         return RedirectToAction(nameof(Index));
     }
 
@@ -56,7 +58,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
     {
         var n = await rules.SetModeAsync(id, mode, Me, ct);
         await audit.WriteAsync(Me, $"Door mode set to {mode}", id is null ? "all doors" : $"ACC_Doors #{id}", $"{n} door(s)", Ip(), ct);
-        TempData["Info"] = $"{n} door(s) set to {AccessDisplay.ModeText(mode)}.";
+        TempData["Info"] = T("{0} door(s) set to {1}.", n, AccessDisplay.ModeText(mode));
         return RedirectToAction(nameof(Index));
     }
 
@@ -73,7 +75,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         door.UpdatedUtc = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(Me, "Door changed", $"ACC_Doors #{id}", $"{door.Name}, unlock {door.UnlockSeconds}s, held open {door.HeldOpenSeconds}s", Ip(), ct);
-        await SendAsync([door.DeviceId], "Door saved", ct);
+        await SendAsync([door.DeviceId], T("Door saved"), ct);
         return RedirectToAction(nameof(Index));
     }
 
@@ -85,14 +87,14 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         d.AntiPassback = on;
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(Me, on ? "Anti-passback on" : "Anti-passback off", $"DEV_Devices #{id} {d.SerialNumber}", ip: Ip(), ct: ct);
-        await SendAsync([id], $"Anti-passback {(on ? "on" : "off")} for {d.Name}", ct);
+        await SendAsync([id], T("Anti-passback {0} for {1}", T(on ? "on" : "off"), d.Name), ct);
         return RedirectToAction(nameof(Index));
     }
 
     [HttpPost("send"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> Send(long? deviceId, CancellationToken ct)
     {
-        await SendAsync(deviceId is { } id ? [id] : null, "Rules sent", ct);
+        await SendAsync(deviceId is { } id ? [id] : null, T("Rules sent"), ct);
         return RedirectToAction(nameof(Index));
     }
 
@@ -127,8 +129,8 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
     [HttpPost("groups/save"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> SaveGroup(AccessGroupForm form, CancellationToken ct)
     {
-        if (!await db.AccessTimeZones.AnyAsync(z => z.Id == form.TimeZoneId, ct)) ModelState.AddModelError(nameof(form.TimeZoneId), "Choose a time zone.");
-        if (!form.AllDoors && form.DoorIds.Count == 0) ModelState.AddModelError(nameof(form.DoorIds), "Choose at least one door, or All doors.");
+        if (!await db.AccessTimeZones.AnyAsync(z => z.Id == form.TimeZoneId, ct)) ModelState.AddModelError(nameof(form.TimeZoneId), T("Choose a time zone."));
+        if (!form.AllDoors && form.DoorIds.Count == 0) ModelState.AddModelError(nameof(form.DoorIds), T("Choose at least one door, or All doors."));
         if (!ModelState.IsValid) return View("GroupEdit", await FillAsync(form, ct));
 
         var g = form.Id is { } id ? await db.AccessGroups.Include(x => x.Doors).Include(x => x.Users).FirstOrDefaultAsync(x => x.Id == id, ct) : null;
@@ -145,7 +147,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         if (!g.AllUsers) g.Users.AddRange(form.UserIds.Distinct().Select(u => new AccessGroupUser { UserId = u }));
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(Me, form.Id is null ? "Access group added" : "Access group changed", $"ACC_Groups #{g.Id}", g.Name, Ip(), ct);
-        await SendAsync(null, $"Access group \"{g.Name}\" saved", ct);
+        await SendAsync(null, T("Access group \"{0}\" saved", g.Name), ct);
         return RedirectToAction(nameof(Groups));
     }
 
@@ -157,7 +159,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         db.AccessGroups.Remove(g);
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(Me, "Access group deleted", $"ACC_Groups #{id}", g.Name, Ip(), ct);
-        await SendAsync(null, $"Access group \"{g.Name}\" deleted", ct);
+        await SendAsync(null, T("Access group \"{0}\" deleted", g.Name), ct);
         return RedirectToAction(nameof(Groups));
     }
 
@@ -216,12 +218,12 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
             if (from.Length == 0 && to.Length == 0) { days.Add(""); continue; }
             if (!TimeOnly.TryParse(from, out var f) || !TimeOnly.TryParse(to, out var t) || t <= f)
             {
-                ModelState.AddModelError("", $"{AccessDisplay.Weekdays[i]}: enter a start and an end time (end after start), or leave both empty for no access.");
+                ModelState.AddModelError("", T("{0}: enter a start and an end time (end after start), or leave both empty for no access.", AccessDisplay.Day(i)));
                 continue;
             }
             days.Add($"{f:HH\\:mm}-{t:HH\\:mm}");
         }
-        if (form.Id is null && await db.AccessTimeZones.CountAsync(ct) >= 50) ModelState.AddModelError("", "Devices hold up to 50 time zones.");
+        if (form.Id is null && await db.AccessTimeZones.CountAsync(ct) >= 50) ModelState.AddModelError("", T("Devices hold up to 50 time zones."));
         if (!ModelState.IsValid) return View("TimeZoneEdit", form);
 
         var z = form.Id is { } id ? await db.AccessTimeZones.FirstOrDefaultAsync(x => x.Id == id, ct) : null;
@@ -237,7 +239,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         z.UpdatedUtc = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(Me, form.Id is null ? "Time zone added" : "Time zone changed", $"ACC_TimeZones #{z.Id}", $"{z.Name}: {z.Days}", Ip(), ct);
-        await SendAsync(null, $"Time zone \"{z.Name}\" saved", ct);
+        await SendAsync(null, T("Time zone \"{0}\" saved", z.Name), ct);
         return RedirectToAction(nameof(Schedule));
     }
 
@@ -246,7 +248,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
     {
         if (await db.AccessGroups.AnyAsync(g => g.TimeZoneId == id, ct))
         {
-            TempData["Error"] = "This time zone is used by an access group. Change the group first.";
+            TempData["Error"] = T("This time zone is used by an access group. Change the group first.");
             return RedirectToAction(nameof(Schedule));
         }
         var z = await db.AccessTimeZones.FirstOrDefaultAsync(x => x.Id == id, ct);
@@ -254,22 +256,22 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         db.AccessTimeZones.Remove(z);
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(Me, "Time zone deleted", $"ACC_TimeZones #{id}", z.Name, Ip(), ct);
-        await SendAsync(null, $"Time zone \"{z.Name}\" deleted", ct);
+        await SendAsync(null, T("Time zone \"{0}\" deleted", z.Name), ct);
         return RedirectToAction(nameof(Schedule));
     }
 
     [HttpPost("schedule/holidays"), Authorize(Policy = "Manage")]
     public async Task<IActionResult> AddHoliday(DateOnly date, string? name, CancellationToken ct)
     {
-        if (date == default || string.IsNullOrWhiteSpace(name)) TempData["Error"] = "Enter a date and a name.";
-        else if (await db.AccessHolidays.AnyAsync(h => h.Date == date, ct)) TempData["Error"] = $"{date:yyyy-MM-dd} is already a holiday.";
+        if (date == default || string.IsNullOrWhiteSpace(name)) TempData["Error"] = T("Enter a date and a name.");
+        else if (await db.AccessHolidays.AnyAsync(h => h.Date == date, ct)) TempData["Error"] = T("{0:yyyy-MM-dd} is already a holiday.", date);
         else
         {
             var n = name.Trim();
             db.AccessHolidays.Add(new AccessHoliday { Date = date, Name = n.Length > 100 ? n[..100] : n });
             await db.SaveChangesAsync(ct);
             await audit.WriteAsync(Me, "Holiday added", "ACC_Holidays", $"{date:yyyy-MM-dd} {n}", Ip(), ct);
-            await SendAsync(null, $"Holiday {date:yyyy-MM-dd} added", ct);
+            await SendAsync(null, T("Holiday {0:yyyy-MM-dd} added", date), ct);
         }
         return RedirectToAction(nameof(Schedule));
     }
@@ -282,7 +284,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         db.AccessHolidays.Remove(h);
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(Me, "Holiday deleted", $"ACC_Holidays #{id}", $"{h.Date:yyyy-MM-dd} {h.Name}", Ip(), ct);
-        await SendAsync(null, $"Holiday {h.Date:yyyy-MM-dd} deleted", ct);
+        await SendAsync(null, T("Holiday {0:yyyy-MM-dd} deleted", h.Date), ct);
         return RedirectToAction(nameof(Schedule));
     }
 
@@ -329,7 +331,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
             g.UpdatedUtc = DateTime.UtcNow;
             await db.SaveChangesAsync(ct);
             await audit.WriteAsync(Me, "User added to access group", $"ACC_Groups #{g.Id} {g.Name}", $"{user.EmployeeNo} {user.Name}", Ip(), ct);
-            await SendAsync(null, $"{user.Name} added to \"{g.Name}\"", ct);
+            await SendAsync(null, T("{0} added to \"{1}\"", user.Name, g.Name), ct);
         }
         return Redirect($"/access/users/{id}");
     }
@@ -346,9 +348,9 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
             db.AccessGroupUsers.Remove(link);
             await db.SaveChangesAsync(ct);
             await audit.WriteAsync(Me, "User removed from access group", $"ACC_Groups #{g.Id} {g.Name}", $"{user.EmployeeNo} {user.Name}", Ip(), ct);
-            await SendAsync(null, $"{user.Name} removed from \"{g.Name}\"", ct);
+            await SendAsync(null, T("{0} removed from \"{1}\"", user.Name, g.Name), ct);
         }
-        else if (g.AllUsers) TempData["Error"] = $"\"{g.Name}\" is for all active users. Change the group, or disable the user.";
+        else if (g.AllUsers) TempData["Error"] = T("\"{0}\" is for all active users. Change the group, or disable the user.", g.Name);
         return Redirect($"/access/users/{id}");
     }
 
@@ -395,7 +397,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         // The bell notifications of these alarms are done too.
         foreach (var eid in ids) await db.Notifications.Where(n => n.Key == $"access-alarm:{eid}" && n.ResolvedUtc == null)
             .ExecuteUpdateAsync(u => u.SetProperty(n => n.ResolvedUtc, now), ct);
-        TempData["Info"] = $"{ids.Count} alarm(s) acknowledged.";
+        TempData["Info"] = T("{0} alarm(s) acknowledged.", ids.Count);
         return Redirect(Request.Headers.Referer.ToString() is { Length: > 0 } back ? back : "/access/events?alarms=true");
     }
 
@@ -406,9 +408,9 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         await rules.MarkOutdatedAsync(ct);
         var r = await rules.SendAsync(deviceIds, Me, ct);
         TempData["Info"] = r.Devices == 0
-            ? $"{what}. No approved access device to send the rules to yet."
-            : $"{what}. Rules queued for {r.Devices} access device(s); they get them on their next heartbeat.";
-        if (r.Skipped.Count > 0) TempData["Error"] = "Not sent to: " + string.Join(", ", r.Skipped);
+            ? T("{0}. No approved access device to send the rules to yet.", what)
+            : T("{0}. Rules queued for {1} access device(s); they get them on their next heartbeat.", what, r.Devices);
+        if (r.Skipped.Count > 0) TempData["Error"] = T("Not sent to:") + " " + string.Join(", ", r.Skipped);
     }
 
     private void Flash(string? error, string ok)

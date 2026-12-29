@@ -5,6 +5,9 @@ using Microsoft.AspNetCore.Authorization;
 using NextIT.Middleware.Core.Entities;
 using NextIT.Middleware.Infrastructure;
 using NextIT.Middleware.Web.Infrastructure;
+using NextIT.Middleware.Web.Localization;
+using Microsoft.AspNetCore.Localization;
+using System.Globalization;
 
 const string ServiceName = "Web";
 
@@ -39,10 +42,33 @@ builder.Services.AddControllersWithViews(o =>
 {
     o.Filters.Add(new AuthorizeFilter(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build()));
     o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
-});
+    // Validation messages in English or Arabic (Resources/i18n/*.json).
+    o.ModelMetadataDetailsProviders.Add(new DefaultValidationMessages());
+    var m = o.ModelBindingMessageProvider;
+    m.SetValueMustNotBeNullAccessor(v => Texts.T("A value is required."));
+    m.SetMissingBindRequiredValueAccessor(v => Texts.T("A value is required."));
+    m.SetAttemptedValueIsInvalidAccessor((v, f) => Texts.T("The value \"{0}\" is not valid.", v));
+    m.SetUnknownValueIsInvalidAccessor(f => Texts.T("The value is not valid."));
+    m.SetValueIsInvalidAccessor(v => Texts.T("The value \"{0}\" is not valid.", v));
+    m.SetValueMustBeANumberAccessor(f => Texts.T("Enter a number."));
+})
+.AddDataAnnotationsLocalization(o => o.DataAnnotationLocalizerProvider = (_, _) => TextsLocalizer.Instance);
+builder.Services.AddSingleton<Microsoft.Extensions.Localization.IStringLocalizerFactory>(TextsLocalizer.Instance);
 
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 builder.Services.AddHttpClient();
+
+// English / Arabic: texts in Resources/i18n/*.json (see Localization/Texts.cs). The language is kept in a cookie;
+// dates and numbers keep the English format in both languages.
+Texts.Configure(builder.Environment.ContentRootPath);
+builder.Services.Configure<RequestLocalizationOptions>(o =>
+{
+    var format = new CultureInfo("en-GB");
+    o.DefaultRequestCulture = new RequestCulture(format, new CultureInfo(Texts.English));
+    o.SupportedCultures = [format];
+    o.SupportedUICultures = [new CultureInfo(Texts.English), new CultureInfo(Texts.Arabic)];
+    o.RequestCultureProviders = [new CookieRequestCultureProvider { CookieName = Texts.CookieName }];
+});
 
 var app = builder.Build();
 
@@ -54,6 +80,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+app.UseRequestLocalization();
 app.UseRouting();
 
 // Until setup is complete, every page goes to the Setup wizard (only from this machine).

@@ -1,16 +1,16 @@
 <div class="modal-header">
-  <h5 class="modal-title">{{ group ? 'Edit access group' : 'New access group' }}</h5>
-  <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+  <h5 class="modal-title">{{ (group ? 'Edit access group' : 'New access group') | t }}</h5>
+  <button type="button" class="btn-close" [aria-label]="'Close' | t" (click)="modal.dismiss()"></button>
 </div>
 <div class="modal-body">
   <div class="row g-3">
     <div class="col-md-7">
-      <label class="form-label" for="gname">Name *</label>
+      <label class="form-label" for="gname">{{ 'Name *' | t }}</label>
       <input id="gname" class="form-control" [ngModel]="g().name" (ngModelChange)="patch({ name: $event })" [class.is-invalid]="submitted && !g().name.trim()" />
-      <div class="invalid-feedback">Name is required.</div>
+      <div class="invalid-feedback">{{ 'Name is required.' | t }}</div>
     </div>
     <div class="col-md-5">
-      <label class="form-label" for="gtz">Time zone</label>
+      <label class="form-label" for="gtz">{{ 'Time zone' | t }}</label>
       <select id="gtz" class="form-select" [ngModel]="g().timeZoneId" (ngModelChange)="patch({ timeZoneId: $event })">
         @for (tz of access.state().timeZones; track tz.id) {
           <option [value]="tz.id">{{ tz.name }}</option>
@@ -19,10 +19,10 @@
     </div>
 
     <div class="col-md-5">
-      <label class="form-label d-block">Doors</label>
+      <label class="form-label d-block">{{ 'Doors' | t }}</label>
       <div class="form-check mb-2">
         <input class="form-check-input" type="checkbox" id="alldoors" [ngModel]="g().allDoors" (ngModelChange)="patch({ allDoors: $event })" />
-        <label class="form-check-label" for="alldoors">All doors</label>
+        <label class="form-check-label" for="alldoors">{{ 'All doors' | t }}</label>
       </div>
       @if (!g().allDoors) {
         <div class="border rounded p-2" style="max-height: 220px; overflow: auto">
@@ -32,20 +32,20 @@
               <label class="form-check-label small" [for]="'door-' + d.id">{{ d.name }}</label>
             </div>
           } @empty {
-            <small class="text-muted">No doors. Add an Access-type device first.</small>
+            <small class="text-muted">{{ 'No doors. Add an Access-type device first.' | t }}</small>
           }
         </div>
       }
     </div>
 
     <div class="col-md-7">
-      <label class="form-label d-block">Members</label>
+      <label class="form-label d-block">{{ 'Members' | t }}</label>
       <div class="form-check mb-2">
         <input class="form-check-input" type="checkbox" id="allusers" [ngModel]="g().allUsers" (ngModelChange)="patch({ allUsers: $event })" />
-        <label class="form-check-label" for="allusers">All users</label>
+        <label class="form-check-label" for="allusers">{{ 'All users' | t }}</label>
       </div>
       @if (!g().allUsers) {
-        <input class="form-control form-control-sm mb-2" placeholder="Search name or ID…" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+        <input class="form-control form-control-sm mb-2" [placeholder]="'Search name or ID…' | t" [ngModel]="search()" (ngModelChange)="search.set($event)" />
         <div class="border rounded p-2" style="max-height: 220px; overflow: auto">
           @for (u of matches(); track u.id) {
             <div class="form-check">
@@ -54,12 +54,12 @@
             </div>
           }
         </div>
-        <small class="text-muted">{{ g().userIds.length }} selected</small>
+        <small class="text-muted">{{ '{count} selected' | t: { count: g().userIds.length } }}</small>
       }
     </div>
   </div>
 </div>
 <div class="modal-footer">
-  <button type="button" class="btn btn-light" (click)="modal.dismiss()">Cancel</button>
-  <button type="button" class="btn btn-primary" (click)="save()">Save</button>
+  <button type="button" class="btn btn-light" (click)="modal.dismiss()">{{ 'Cancel' | t }}</button>
+  <button type="button" class="btn btn-primary" (click)="save()">{{ 'Save' | t }}</button>
 </div>

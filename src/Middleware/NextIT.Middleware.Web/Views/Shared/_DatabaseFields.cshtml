@@ -3,9 +3,9 @@
 <div class="row g-3 db-form">
     <div class="col-md-7">
         <label asp-for="Server" class="form-label"></label>
-        <input asp-for="Server" class="form-control" placeholder="localhost\SQLEXPRESS" />
+        <input asp-for="Server" class="form-control" placeholder="@T("localhost\\SQLEXPRESS")" />
         <span asp-validation-for="Server" class="text-danger small"></span>
-        <div class="form-text">e.g. <code>localhost\SQLEXPRESS</code>, <code>localhost</code>, <code>DBSERVER01,1433</code></div>
+        <div class="form-text">e.g. <code>@T("localhost\\SQLEXPRESS")</code>, <code>@T("localhost")</code>, <code>@T("DBSERVER01,1433")</code></div>
     </div>
     <div class="col-md-5">
         <label asp-for="Database" class="form-label"></label>
@@ -14,16 +14,16 @@
     </div>
 
     <div class="col-12">
-        <label class="form-label d-block">Authentication</label>
+        <label class="form-label d-block">@T("Authentication")</label>
         <div class="form-check form-check-inline">
             <input class="form-check-input auth-radio" type="radio" asp-for="Authentication" value="Windows" id="@Html.IdFor(m => m.Authentication)_win" />
-            <label class="form-check-label" for="@Html.IdFor(m => m.Authentication)_win">Windows authentication</label>
+            <label class="form-check-label" for="@Html.IdFor(m => m.Authentication)_win">@T("Windows authentication")</label>
         </div>
         <div class="form-check form-check-inline">
             <input class="form-check-input auth-radio" type="radio" asp-for="Authentication" value="SqlServer" id="@Html.IdFor(m => m.Authentication)_sql" />
-            <label class="form-check-label" for="@Html.IdFor(m => m.Authentication)_sql">SQL Server authentication</label>
+            <label class="form-check-label" for="@Html.IdFor(m => m.Authentication)_sql">@T("SQL Server authentication")</label>
         </div>
-        <div class="form-text win-only">Uses the Windows account the application runs as (in Visual Studio: your own account; in IIS: the app pool identity).</div>
+        <div class="form-text win-only">@T("Uses the Windows account the application runs as (in Visual Studio: your own account; in IIS: the app pool identity).")</div>
     </div>
 
     <div class="col-md-6 sql-only">
@@ -49,7 +49,7 @@
             <input class="form-check-input" asp-for="TrustServerCertificate" />
             <label class="form-check-label" asp-for="TrustServerCertificate"></label>
         </div>
-        <div class="form-text">Needed for local SQL Server without a trusted certificate.</div>
+        <div class="form-text">@T("Needed for local SQL Server without a trusted certificate.")</div>
     </div>
     <div class="col-md-4">
         <label asp-for="ConnectTimeoutSeconds" class="form-label"></label>

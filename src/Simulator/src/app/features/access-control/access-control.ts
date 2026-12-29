@@ -11,6 +11,7 @@ import { DeviceStore } from 'src/app/core/services/device-store.service';
 import { GroupForm } from './group-form/group-form';
 import { DeviceForm } from '../devices/device-form/device-form';
 import { ConfirmDelete } from '../devices/confirm-delete/confirm-delete';
+import { t } from 'src/app/core/i18n/i18n';
 
 type Tab = 'doors' | 'groups' | 'zones' | 'events';
 
@@ -92,14 +93,14 @@ export class AccessControl {
   }
 
   protected doorNames(g: AccessGroup): string {
-    if (g.allDoors) return 'All doors';
+    if (g.allDoors) return t('All doors');
     const names = this.access.doors().filter((d) => g.doorIds.includes(d.id)).map((d) => d.name);
-    return names.length ? names.join(', ') : 'No doors';
+    return names.length ? names.join(', ') : t('No doors');
   }
 
   // ---- time zones ----
   protected newTz(): void {
-    this.editingTz.set({ id: '', name: 'New time zone', days: Array.from({ length: 7 }, () => ({ from: '08:00', to: '17:00' })), holidaysApply: true });
+    this.editingTz.set({ id: '', name: t('New time zone'), days: Array.from({ length: 7 }, () => ({ from: '08:00', to: '17:00' })), holidaysApply: true });
   }
 
   protected editTz(tz: AccessTimeZone): void {
@@ -114,22 +115,22 @@ export class AccessControl {
 
   protected saveTz(): void {
     const tz = this.editingTz()!;
-    this.access.saveTimeZone({ ...tz, id: tz.id || crypto.randomUUID(), name: tz.name.trim() || 'Time zone' });
+    this.access.saveTimeZone({ ...tz, id: tz.id || crypto.randomUUID(), name: tz.name.trim() || t('Time zone') });
     this.editingTz.set(null);
   }
 
   protected removeTz(tz: AccessTimeZone): void {
-    this.tzError.set(this.access.removeTimeZone(tz.id) ? '' : `"${tz.name}" is used by an access group.`);
+    this.tzError.set(this.access.removeTimeZone(tz.id) ? '' : t('"{name}" is used by an access group.', { name: tz.name }));
   }
 
   protected daySummary(tz: AccessTimeZone): string {
-    return tz.days.map((d, i) => `${WEEKDAYS[i]} ${d.from && d.to ? d.from + '–' + d.to : 'closed'}`).join(' · ');
+    return tz.days.map((d, i) => `${t(WEEKDAYS[i])} ${d.from && d.to ? d.from + '–' + d.to : t('closed')}`).join(' · ');
   }
 
   protected addHoliday(): void {
     const h = this.newHoliday();
     if (!h.date) return;
-    this.access.addHoliday({ date: h.date, name: h.name.trim() || 'Holiday' });
+    this.access.addHoliday({ date: h.date, name: h.name.trim() || t('Holiday') });
     this.newHoliday.set({ date: '', name: '' });
   }
 }

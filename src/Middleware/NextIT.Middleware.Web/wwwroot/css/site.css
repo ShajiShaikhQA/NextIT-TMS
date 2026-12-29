@@ -2,7 +2,7 @@
 :root { --nextit-maroon: #640434; --nextit-maroon-2: #8f1b4f; --pc-header-background: linear-gradient(to right, var(--nextit-maroon), var(--nextit-maroon-2)); }
 [data-pc-preset=preset-1] { --pc-header-background: linear-gradient(to right, var(--nextit-maroon), var(--nextit-maroon-2)); }
 .pc-header { background: var(--pc-header-background); }
-.header-app-name { color: #fff; font-weight: 600; font-size: 18px; letter-spacing: .3px; margin-left: 6px; white-space: nowrap; }
+.header-app-name { color: #fff; font-weight: 600; font-size: 18px; letter-spacing: .3px; margin-inline-start: 6px; white-space: nowrap; }
 .header-app-name:hover { color: #fff; opacity: .9; }
 .nextit-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 18px; color: #fff; }
 .nextit-brand img { width: 30px; height: 30px; background: #fff; border-radius: 6px; padding: 2px; object-fit: contain; }
@@ -16,12 +16,12 @@
 .setup-steps .step { flex: 1; padding: 8px 10px; border-radius: 8px; background: #f3f5f7; font-size: 13px; color: #6c757d; }
 .setup-steps .step.done { background: #e7faf5; color: #13a383; }
 .setup-steps .step.current { background: #fbf0f5; color: #7b1744; font-weight: 600; }
-.svc-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: #ff5370; }
+.svc-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-inline-end: 6px; background: #ff5370; }
 .svc-dot.on { background: #2ed8b6; }
 .svc-dot.never { background: #c4cbd2; }
 .punch-photo { width: 36px; height: 36px; object-fit: cover; border-radius: 6px; }
 #ntf-bell .pc-head-link { position: relative; }
-.ntf-count { position: absolute; top: 6px; right: 4px; font-size: 10px; padding: 2px 5px; border-radius: 10px; }
+.ntf-count { position: absolute; top: 6px; inset-inline-end: 4px; font-size: 10px; padding: 2px 5px; border-radius: 10px; }
 .ntf-menu { width: 340px; }
 .ntf-list { max-height: 380px; overflow-y: auto; }
 .ntf-item { display: flex; gap: 10px; padding: 10px 16px; border-bottom: 1px solid #f1f1f1; color: inherit; }
@@ -32,3 +32,8 @@
 .ntf-unread { background: #fbf0f5; }
 .ntf-item.ntf-resolved .ntf-title { color: #6c757d; }
 a.card.text-reset:hover { box-shadow: 0 4px 14px rgba(0, 0, 0, .08); }
+/* Arabic (right-to-left): the theme switches to theme/css/*.rtl.css (made with rtlcss from the LTR files);
+   these lines add the Arabic font and keep codes, serial numbers and times reading left-to-right. */
+[dir=rtl] body, [dir=rtl] .btn, [dir=rtl] .form-control, [dir=rtl] .form-select, [dir=rtl] h1, [dir=rtl] h2, [dir=rtl] h3, [dir=rtl] h4, [dir=rtl] h5, [dir=rtl] h6 { font-family: 'Noto Sans Arabic', 'Poppins', sans-serif; }
+[dir=rtl] code, [dir=rtl] .font-monospace, [dir=rtl] .ltr, [dir=rtl] input[type=time], [dir=rtl] input[type=date], [dir=rtl] input[type=number] { direction: ltr; unicode-bidi: isolate; }
+.lang-menu .dropdown-item.active { background: #fbf0f5; color: #7b1744; font-weight: 600; }

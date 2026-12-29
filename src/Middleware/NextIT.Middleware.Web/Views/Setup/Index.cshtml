@@ -2,7 +2,7 @@
 @model SetupViewModel
 @{
     Layout = "_AuthLayout";
-    ViewData["Title"] = "Setup";
+    ViewData["Title"] = T("Setup");
     ViewData["Wide"] = true;
     string StepClass(int step)
     {
@@ -16,12 +16,12 @@
     }
 }
 
-<p class="text-center text-muted mb-4">First-time setup. These settings are saved on this server only — never in source control.</p>
+<p class="text-center text-muted mb-4">@T("First-time setup. These settings are saved on this server only — never in source control.")</p>
 
 <div class="setup-steps">
-    <div class="@StepClass(1)">1 · Database</div>
-    <div class="@StepClass(2)">2 · Administrator</div>
-    <div class="@StepClass(3)">3 · Sign in</div>
+    <div class="@StepClass(1)">@T("1 · Database")</div>
+    <div class="@StepClass(2)">@T("2 · Administrator")</div>
+    <div class="@StepClass(3)">@T("3 · Sign in")</div>
 </div>
 
 @if (!string.IsNullOrEmpty(Model.Message))
@@ -31,24 +31,24 @@
 
 @if (Model.Stage is SetupStage.NeedsDatabase or SetupStage.NeedsDatabaseUpgrade)
 {
-    <h5 class="mb-3">Database connection</h5>
+    <h5 class="mb-3">@T("Database connection")</h5>
     @if (Model.Stage == SetupStage.NeedsDatabaseUpgrade)
     {
-        <div class="alert alert-warning">Settings are saved, but the database is missing, unreachable or needs an upgrade. Check the details and click <strong>Save &amp; prepare database</strong>.</div>
+        <div class="alert alert-warning">@T("Settings are saved, but the database is missing, unreachable or needs an upgrade. Check the details and click Save & prepare database.")</div>
     }
     <form method="post" asp-antiforgery="true" action="/setup/database" class="db-form-host">
         <partial name="_DatabaseFields" for="Database" />
         <div class="test-result"></div>
         <div class="d-flex gap-2 mt-4">
-            <button type="button" class="btn btn-outline-primary" data-test-url="/setup/test"><i class="feather icon-zap"></i> Test connection</button>
-            <button type="submit" class="btn btn-primary ms-auto"><i class="feather icon-database"></i> Save &amp; prepare database</button>
+            <button type="button" class="btn btn-outline-primary" data-test-url="/setup/test"><i class="feather icon-zap"></i> @T("Test connection")</button>
+            <button type="submit" class="btn btn-primary ms-auto"><i class="feather icon-database"></i> @T("Save & prepare database")</button>
         </div>
     </form>
 }
 else if (Model.Stage == SetupStage.NeedsAdmin)
 {
-    <h5 class="mb-3">First administrator</h5>
-    <p class="text-muted small">This account manages NextIT Bridge. You can add more users later.</p>
+    <h5 class="mb-3">@T("First administrator")</h5>
+    <p class="text-muted small">@T("This account manages NextIT Bridge. You can add more users later.")</p>
     <form method="post" asp-antiforgery="true" action="/setup/admin">
         <div class="row g-3">
             <div class="col-md-6">
@@ -65,7 +65,7 @@ else if (Model.Stage == SetupStage.NeedsAdmin)
                 <label asp-for="Admin.Password" class="form-label"></label>
                 <input asp-for="Admin.Password" class="form-control" autocomplete="new-password" />
                 <span asp-validation-for="Admin.Password" class="text-danger small"></span>
-                <div class="form-text">At least 8 characters, with letters and digits.</div>
+                <div class="form-text">@T("At least 8 characters, with letters and digits.")</div>
             </div>
             <div class="col-md-6">
                 <label asp-for="Admin.ConfirmPassword" class="form-label"></label>
@@ -74,14 +74,14 @@ else if (Model.Stage == SetupStage.NeedsAdmin)
             </div>
         </div>
         <div class="d-flex mt-4">
-            <button type="submit" class="btn btn-primary ms-auto"><i class="feather icon-user-check"></i> Create administrator</button>
+            <button type="submit" class="btn btn-primary ms-auto"><i class="feather icon-user-check"></i> @T("Create administrator")</button>
         </div>
     </form>
 }
 else
 {
-    <div class="alert alert-success">Setup is complete.</div>
-    <a href="/account/login" class="btn btn-primary w-100">Sign in</a>
+    <div class="alert alert-success">@T("Setup is complete.")</div>
+    <a href="/account/login" class="btn btn-primary w-100">@T("Sign in")</a>
 }
 
 @section Scripts {

@@ -3,6 +3,7 @@ import { REBOOT_SECONDS, VirtualDevice, isBufferFull } from '../models/device';
 import { ActivityLog } from './activity-log.service';
 import { AttendanceService } from './attendance.service';
 import { DeviceStore } from './device-store.service';
+import { t } from 'src/app/core/i18n/i18n';
 
 /**
  * Fleet Control: power, network, clock and buffer operations on virtual devices,
@@ -27,20 +28,20 @@ export class FleetService {
   powerOn(d: VirtualDevice): void {
     if (d.status !== 'Stopped') return;
     this.store.patch(d.id, { status: 'Running', lastHeartbeatAt: new Date().toISOString() });
-    this.log.add('Device started', 'success', d);
+    this.log.add(t('Device started'), 'success', d);
   }
 
   powerOff(d: VirtualDevice): void {
     if (d.status === 'Stopped') return;
     this.store.patch(d.id, { status: 'Stopped', rebootUntil: undefined });
-    this.log.add('Device stopped', 'info', d);
+    this.log.add(t('Device stopped'), 'info', d);
   }
 
   reboot(d: VirtualDevice): void {
     if (d.status === 'Stopped') return;
     const until = new Date(Date.now() + REBOOT_SECONDS * 1000).toISOString();
     this.store.patch(d.id, { status: 'Rebooting', rebootUntil: until });
-    this.log.add(`Reboot started (${REBOOT_SECONDS}s)`, 'warning', d);
+    this.log.add(t('Reboot started ({seconds}s)', { seconds: REBOOT_SECONDS }), 'warning', d);
   }
 
   // ---------- network ----------
@@ -48,10 +49,10 @@ export class FleetService {
   toggleNetwork(d: VirtualDevice): void {
     if (d.network === 'Connected') {
       this.store.patch(d.id, { network: 'Lost' });
-      this.log.add('Network lost — logs will queue in the device buffer', 'danger', d);
+      this.log.add(t('Network lost — logs will queue in the device buffer'), 'danger', d);
     } else {
       this.store.patch(d.id, { network: 'Connected', lastHeartbeatAt: d.status === 'Running' ? new Date().toISOString() : d.lastHeartbeatAt });
-      this.log.add('Network restored', 'success', d);
+      this.log.add(t('Network restored'), 'success', d);
     }
   }
 
@@ -66,20 +67,20 @@ export class FleetService {
   resetClock(d: VirtualDevice): void {
     if (d.clockOffsetSeconds === 0) return;
     this.store.patch(d.id, { clockOffsetSeconds: 0 });
-    this.log.add('Clock synced (drift 0s)', 'success', d);
+    this.log.add(t('Clock synced (drift 0s)'), 'success', d);
   }
 
   // ---------- buffer ----------
 
   fillBuffer(d: VirtualDevice): void {
     this.store.patch(d.id, { bufferUsed: d.bufferCapacity });
-    this.log.add('Log buffer full — device will stop accepting punches', 'danger', d);
+    this.log.add(t('Log buffer full — device will stop accepting punches'), 'danger', d);
   }
 
   clearBuffer(d: VirtualDevice): void {
     this.store.patch(d.id, { bufferUsed: 0 });
     this.attendance.clearDevice(d.id);
-    this.log.add('Attendance logs deleted on the device', 'info', d);
+    this.log.add(t('Attendance logs deleted on the device'), 'info', d);
   }
 
   // ---------- bulk ----------
@@ -105,7 +106,7 @@ export class FleetService {
     for (const d of this.store.devices()) {
       if (d.status === 'Rebooting' && d.rebootUntil && Date.parse(d.rebootUntil) <= now) {
         changes.set(d.id, { status: 'Running', rebootUntil: undefined, lastHeartbeatAt: nowIso });
-        this.log.add('Reboot finished — device running', 'success', d);
+        this.log.add(t('Reboot finished — device running'), 'success', d);
       }
       // Heartbeats are real requests now: see PushService (Push devices). Pull devices are polled by the middleware.
     }

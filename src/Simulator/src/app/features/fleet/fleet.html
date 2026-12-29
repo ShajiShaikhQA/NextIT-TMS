@@ -12,7 +12,7 @@
           <i class="feather {{ s.icon }} f-30 {{ s.color }} me-3"></i>
           <div>
             <h3 class="mb-0">{{ s.value }}</h3>
-            <span class="text-muted">{{ s.label }}</span>
+            <span class="text-muted">{{ s.label | t }}</span>
           </div>
         </div>
       </app-card>
@@ -23,22 +23,22 @@
   <div class="col-sm-12">
     <app-card [customHeader]="true" blockClass="p-0">
       <div class="app-card-header d-flex flex-wrap align-items-center gap-2 w-100">
-        <h5 class="mb-0 me-auto">Fleet</h5>
+        <h5 class="mb-0 me-auto">{{ 'Fleet' | t }}</h5>
         @if (selectedCount() > 0) {
-          <span class="text-muted me-1">{{ selectedCount() }} selected</span>
-          <button type="button" class="btn btn-sm btn-light-success m-0" (click)="startSelected()"><i class="feather icon-play"></i> Start</button>
-          <button type="button" class="btn btn-sm btn-light-secondary m-0" (click)="stopSelected()"><i class="feather icon-square"></i> Stop</button>
-          <button type="button" class="btn btn-sm btn-light-warning m-0" (click)="rebootSelected()"><i class="feather icon-rotate-cw"></i> Reboot</button>
+          <span class="text-muted me-1">{{ '{count} selected' | t: { count: selectedCount() } }}</span>
+          <button type="button" class="btn btn-sm btn-light-success m-0" (click)="startSelected()"><i class="feather icon-play"></i> {{ 'Start' | t }}</button>
+          <button type="button" class="btn btn-sm btn-light-secondary m-0" (click)="stopSelected()"><i class="feather icon-square"></i> {{ 'Stop' | t }}</button>
+          <button type="button" class="btn btn-sm btn-light-warning m-0" (click)="rebootSelected()"><i class="feather icon-rotate-cw"></i> {{ 'Reboot' | t }}</button>
         }
-        <button type="button" class="btn btn-sm btn-primary m-0" (click)="bulkCreate()"><i class="feather icon-copy"></i> Bulk create</button>
+        <button type="button" class="btn btn-sm btn-primary m-0" (click)="bulkCreate()"><i class="feather icon-copy"></i> {{ 'Bulk create' | t }}</button>
       </div>
 
       @if (store.count() === 0) {
         <div class="text-center py-5">
           <i class="feather icon-sliders f-40 text-muted"></i>
-          <h5 class="mt-3">No devices in the fleet</h5>
-          <p class="text-muted">Bulk-create devices here, or add them one by one on the Devices page.</p>
-          <button type="button" class="btn btn-primary" (click)="bulkCreate()"><i class="feather icon-copy"></i> Bulk create</button>
+          <h5 class="mt-3">{{ 'No devices in the fleet' | t }}</h5>
+          <p class="text-muted">{{ 'Bulk-create devices here, or add them one by one on the Devices page.' | t }}</p>
+          <button type="button" class="btn btn-primary" (click)="bulkCreate()"><i class="feather icon-copy"></i> {{ 'Bulk create' | t }}</button>
         </div>
       } @else {
         <div class="table-responsive">
@@ -46,15 +46,15 @@
             <thead>
               <tr>
                 <th style="width: 36px">
-                  <input type="checkbox" class="form-check-input" [checked]="allSelected()" (change)="toggleAll()" title="Select all" />
+                  <input type="checkbox" class="form-check-input" [checked]="allSelected()" (change)="toggleAll()" [title]="'Select all' | t" />
                 </th>
-                <th>Device</th>
-                <th>State</th>
-                <th>Power</th>
-                <th>Network</th>
-                <th>Device clock</th>
-                <th>Log buffer</th>
-                <th>Heartbeat</th>
+                <th>{{ 'Device' | t }}</th>
+                <th>{{ 'State' | t }}</th>
+                <th>{{ 'Power' | t }}</th>
+                <th>{{ 'Network' | t }}</th>
+                <th>{{ 'Device clock' | t }}</th>
+                <th>{{ 'Log buffer' | t }}</th>
+                <th>{{ 'Heartbeat' | t }}</th>
               </tr>
             </thead>
             <tbody>
@@ -62,25 +62,25 @@
                 <tr [class.table-active]="isSelected(d.id)">
                   <td><input type="checkbox" class="form-check-input" [checked]="isSelected(d.id)" (change)="toggle(d.id)" /></td>
                   <td style="min-width: 190px">
-                    <button type="button" class="btn btn-sm btn-light-primary float-end ms-2" title="Open device" (click)="openDevice(d)">
+                    <button type="button" class="btn btn-sm btn-light-primary float-end ms-2" [title]="'Open device' | t" (click)="openDevice(d)">
                       <i class="feather icon-monitor"></i>
                     </button>
                     <h6 class="mb-0">{{ d.name }}</h6>
                     <small class="text-muted"><code>{{ d.serialNumber }}</code> · {{ d.protocol }}</small>
                   </td>
                   <td>
-                    <span class="badge {{ stateBadge[state(d)] }}">{{ state(d) }}</span>
+                    <span class="badge {{ stateBadge[state(d)] }}">{{ state(d) | t }}</span>
                     @if (d.status === 'Rebooting') {
-                      <br /><small class="text-muted">{{ rebootLeft(d) }}s left</small>
+                      <br /><small class="text-muted">{{ '{seconds}s left' | t: { seconds: rebootLeft(d) } }}</small>
                     }
                   </td>
                   <td class="text-nowrap">
                     @if (d.status === 'Stopped') {
-                      <button type="button" class="btn btn-sm btn-light-success me-1" title="Start" (click)="fleet.powerOn(d)"><i class="feather icon-play"></i></button>
+                      <button type="button" class="btn btn-sm btn-light-success me-1" [title]="'Start' | t" (click)="fleet.powerOn(d)"><i class="feather icon-play"></i></button>
                     } @else {
-                      <button type="button" class="btn btn-sm btn-light-secondary me-1" title="Stop" (click)="fleet.powerOff(d)"><i class="feather icon-square"></i></button>
+                      <button type="button" class="btn btn-sm btn-light-secondary me-1" [title]="'Stop' | t" (click)="fleet.powerOff(d)"><i class="feather icon-square"></i></button>
                     }
-                    <button type="button" class="btn btn-sm btn-light-warning" title="Reboot" [disabled]="d.status !== 'Running'" (click)="fleet.reboot(d)">
+                    <button type="button" class="btn btn-sm btn-light-warning" [title]="'Reboot' | t" [disabled]="d.status !== 'Running'" (click)="fleet.reboot(d)">
                       <i class="feather icon-rotate-cw"></i>
                     </button>
                   </td>
@@ -90,11 +90,11 @@
                       class="btn btn-sm text-nowrap"
                       [class.btn-light-success]="d.network === 'Connected'"
                       [class.btn-light-danger]="d.network === 'Lost'"
-                      [title]="d.network === 'Connected' ? 'Simulate network loss' : 'Restore network'"
+                      [title]="(d.network === 'Connected' ? 'Simulate network loss' : 'Restore network') | t"
                       (click)="fleet.toggleNetwork(d)"
                     >
                       <i class="feather me-1" [class.icon-wifi]="d.network === 'Connected'" [class.icon-wifi-off]="d.network === 'Lost'"></i>
-                      {{ d.network }}
+                      {{ d.network | t }}
                     </button>
                   </td>
                   <td class="text-nowrap">
@@ -104,31 +104,31 @@
                         <span class="badge bg-danger-subtle text-danger ms-1">{{ d.clockOffsetSeconds > 0 ? '+' : '' }}{{ d.clockOffsetSeconds }}s</span>
                       }
                     </div>
-                    <div class="btn-group btn-group-sm mt-1" role="group" aria-label="Clock drift">
-                      <button type="button" class="btn btn-light-secondary" title="Clock 5 minutes behind" (click)="fleet.adjustClock(d, -300)">−5m</button>
-                      <button type="button" class="btn btn-light-secondary" title="Clock 1 minute behind" (click)="fleet.adjustClock(d, -60)">−1m</button>
-                      <button type="button" class="btn btn-light-primary" title="Sync clock (drift 0)" (click)="fleet.resetClock(d)">Sync</button>
-                      <button type="button" class="btn btn-light-secondary" title="Clock 1 minute ahead" (click)="fleet.adjustClock(d, 60)">+1m</button>
-                      <button type="button" class="btn btn-light-secondary" title="Clock 5 minutes ahead" (click)="fleet.adjustClock(d, 300)">+5m</button>
+                    <div class="btn-group btn-group-sm mt-1" dir="ltr" role="group" [aria-label]="'Clock drift' | t">
+                      <button type="button" class="btn btn-light-secondary" [title]="'Clock 5 minutes behind' | t" (click)="fleet.adjustClock(d, -300)">−5m</button>
+                      <button type="button" class="btn btn-light-secondary" [title]="'Clock 1 minute behind' | t" (click)="fleet.adjustClock(d, -60)">−1m</button>
+                      <button type="button" class="btn btn-light-primary" [title]="'Sync clock (drift 0)' | t" (click)="fleet.resetClock(d)">{{ 'Sync' | t }}</button>
+                      <button type="button" class="btn btn-light-secondary" [title]="'Clock 1 minute ahead' | t" (click)="fleet.adjustClock(d, 60)">+1m</button>
+                      <button type="button" class="btn btn-light-secondary" [title]="'Clock 5 minutes ahead' | t" (click)="fleet.adjustClock(d, 300)">+5m</button>
                     </div>
                   </td>
                   <td style="min-width: 160px">
                     <small [class.text-danger]="bufferFull(d)">
                       {{ d.bufferUsed | number }} / {{ d.bufferCapacity | number }}
-                      @if (bufferFull(d)) { · FULL }
+                      @if (bufferFull(d)) { · {{ 'FULL' | t }} }
                     </small>
                     @if (attendance.queuedCount(d.id) > 0) {
-                      <small class="text-warning ms-1">({{ attendance.queuedCount(d.id) }} queued)</small>
+                      <small class="text-warning ms-1">({{ '{count} queued' | t: { count: attendance.queuedCount(d.id) } }})</small>
                     }
                     <div class="progress my-1" style="height: 5px">
                       <div class="progress-bar" [class.bg-danger]="bufferPercent(d) >= 90" [style.width.%]="bufferPercent(d)"></div>
                     </div>
-                    <button type="button" class="btn btn-sm btn-light-danger me-1 py-0" (click)="fleet.fillBuffer(d)" [disabled]="bufferFull(d)">Fill</button>
-                    <button type="button" class="btn btn-sm btn-light-secondary py-0" (click)="fleet.clearBuffer(d)" [disabled]="d.bufferUsed === 0" title="Delete all logs on the device">Clear</button>
+                    <button type="button" class="btn btn-sm btn-light-danger me-1 py-0" (click)="fleet.fillBuffer(d)" [disabled]="bufferFull(d)">{{ 'Fill' | t }}</button>
+                    <button type="button" class="btn btn-sm btn-light-secondary py-0" (click)="fleet.clearBuffer(d)" [disabled]="d.bufferUsed === 0" [title]="'Delete all logs on the device' | t">{{ 'Clear' | t }}</button>
                   </td>
                   <td class="text-nowrap">
                     @if (d.protocol === 'Pull') {
-                      <span class="text-warning" title="NextIT Bridge does not poll Pull devices yet. Edit the device and choose Push.">Pull · not connected</span>
+                      <span class="text-warning" [title]="'NextIT Bridge does not poll Pull devices yet. Edit the device and choose Push.' | t">{{ 'Pull · not connected' | t }}</span>
                     } @else if (state(d) === 'Online') {
                       <i class="feather icon-heart text-c-green me-1"></i>{{ ago(d.lastHeartbeatAt) }}
                     } @else {
@@ -148,11 +148,11 @@
   <div class="col-sm-12">
     <app-card [customHeader]="true" blockClass="p-0">
       <div class="app-card-header d-flex align-items-center w-100">
-        <h5 class="mb-0 me-auto">Activity log</h5>
-        <button type="button" class="btn btn-sm btn-light-secondary m-0" (click)="activity.clear()" [disabled]="activity.entries().length === 0">Clear</button>
+        <h5 class="mb-0 me-auto">{{ 'Activity log' | t }}</h5>
+        <button type="button" class="btn btn-sm btn-light-secondary m-0" (click)="activity.clear()" [disabled]="activity.entries().length === 0">{{ 'Clear' | t }}</button>
       </div>
       @if (activity.entries().length === 0) {
-        <p class="text-center text-muted py-4 mb-0">Nothing yet. Start, stop or reboot a device to see events here.</p>
+        <p class="text-center text-muted py-4 mb-0">{{ 'Nothing yet. Start, stop or reboot a device to see events here.' | t }}</p>
       } @else {
         <div class="table-responsive">
           <table class="table table-sm mb-0">
@@ -164,7 +164,7 @@
                     @if (e.deviceName) {
                       {{ e.deviceName }} <small class="text-muted">{{ e.serialNumber }}</small>
                     } @else {
-                      <span class="text-muted">Fleet</span>
+                      <span class="text-muted">{{ 'Fleet' | t }}</span>
                     }
                   </td>
                   <td>
@@ -177,7 +177,7 @@
         </div>
         @if (activity.entries().length > logLimit()) {
           <div class="text-center py-2">
-            <button type="button" class="btn btn-sm btn-link" (click)="logLimit.set(logLimit() + 25)">Show more</button>
+            <button type="button" class="btn btn-sm btn-link" (click)="logLimit.set(logLimit() + 25)">{{ 'Show more' | t }}</button>
           </div>
         }
       }

@@ -1,0 +1,15 @@
+@* Texts used by wwwroot/js (notifications bell, database form) in the page language. *@
+@{
+    var texts = new Dictionary<string, string>
+    {
+        ["justNow"] = T("just now"),
+        ["minAgo"] = T("{0} min ago"),
+        ["hAgo"] = T("{0} h ago"),
+        ["dAgo"] = T("{0} d ago"),
+        ["noNotifications"] = T("No notifications yet."),
+        ["resolved"] = T("resolved"),
+        ["testingConnection"] = T("Testing connection…"),
+        ["requestFailed"] = T("Request failed:")
+    };
+}
+<script>window.nextitText = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(texts));</script>

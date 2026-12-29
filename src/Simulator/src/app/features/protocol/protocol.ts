@@ -11,6 +11,7 @@ import { AttendanceService } from 'src/app/core/services/attendance.service';
 import { DeviceStore } from 'src/app/core/services/device-store.service';
 import { ProtocolSettingsStore } from 'src/app/core/services/protocol-settings.service';
 import { PushService } from 'src/app/core/services/push.service';
+import { t } from 'src/app/core/i18n/i18n';
 
 @Component({
   selector: 'app-protocol',
@@ -30,6 +31,7 @@ export class Protocol {
 
   protected readonly now = signal(Date.now());
   protected readonly testResult = signal('');
+  protected readonly testOk = signal(false);
   protected readonly testing = signal(false);
   protected readonly expanded = signal<string | null>(null);
   protected readonly kindFilter = signal<'' | TrafficEntry['kind']>('');
@@ -59,7 +61,9 @@ export class Protocol {
   protected async test(): Promise<void> {
     this.saveUrl();
     this.testing.set(true);
-    this.testResult.set(await this.push.testConnection());
+    const r = await this.push.testConnection();
+    this.testOk.set(r.ok);
+    this.testResult.set(r.text);
     this.testing.set(false);
   }
 
@@ -69,16 +73,16 @@ export class Protocol {
 
   /** Why a Push device has no session. */
   protected reason(d: VirtualDevice): string {
-    if (!this.settings().enabled) return 'Push is disabled above';
+    if (!this.settings().enabled) return t('Push is disabled above');
     switch (deviceState(d)) {
       case 'Stopped':
-        return 'Device stopped — start it in Fleet Control';
+        return t('Device stopped — start it in Fleet Control');
       case 'Rebooting':
-        return 'Rebooting…';
+        return t('Rebooting…');
       case 'Offline':
-        return 'Network lost — restore it in Fleet Control';
+        return t('Network lost — restore it in Fleet Control');
       default:
-        return this.session(d).lastError ? 'Retrying after error' : 'Connecting…';
+        return this.session(d).lastError ? t('Retrying after error') : t('Connecting…');
     }
   }
 

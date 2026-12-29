@@ -2,6 +2,8 @@ using System.ComponentModel.DataAnnotations;
 using NextIT.Middleware.Core.Entities;
 using NextIT.Middleware.Infrastructure.Users;
 
+using static NextIT.Middleware.Web.Localization.Texts;
+
 namespace NextIT.Middleware.Web.Models;
 
 public sealed record UserListRow(BridgeUser User, int Fingers, bool Face, bool Palm, int OnDevices);
@@ -86,14 +88,14 @@ public static class UserDisplay
 
     public static string SyncText(UserSyncState? s) => s switch
     {
-        UserSyncState.Waiting => "Waiting for device",
-        UserSyncState.Sent => "Sent, waiting for answer",
-        UserSyncState.Confirmed => "On device",
-        UserSyncState.Failed => "Failed",
-        UserSyncState.Removing => "Removing…",
-        UserSyncState.Removed => "Removed",
-        _ => "Not on device"
+        UserSyncState.Waiting => T("Waiting for device"),
+        UserSyncState.Sent => T("Sent, waiting for answer"),
+        UserSyncState.Confirmed => T("On device"),
+        UserSyncState.Failed => T("Failed"),
+        UserSyncState.Removing => T("Removing…"),
+        UserSyncState.Removed => T("Removed"),
+        _ => T("Not on device")
     };
 
-    public static string CredentialText(string type, int index) => type == "Finger" ? $"Finger {index}" : type;
+    public static string CredentialText(string type, int index) => type == "Finger" ? T("Finger {0}", index) : T(type);
 }

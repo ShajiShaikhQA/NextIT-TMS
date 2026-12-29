@@ -1,6 +1,6 @@
 @model AccessGroupForm
 @{
-    ViewData["Title"] = Model.Id is null ? "New access group" : $"Access group: {Model.Name}";
+    ViewData["Title"] = Model.Id is null ? T("New access group") : T("Access group: {0}", Model.Name);
 }
 <partial name="_Nav" />
 <form method="post" asp-antiforgery="true" action="/access/groups/save">
@@ -9,32 +9,32 @@
     <div class="row">
         <div class="col-xl-4">
             <div class="card">
-                <div class="card-header"><h5 class="mb-0">Group</h5></div>
+                <div class="card-header"><h5 class="mb-0">@T("Group")</h5></div>
                 <div class="card-body">
-                    <label class="form-label" asp-for="Name">Name</label>
-                    <input asp-for="Name" class="form-control mb-3" maxlength="100" placeholder="e.g. IT staff – server room" />
-                    <label class="form-label" asp-for="TimeZoneId">When</label>
+                    <label class="form-label" asp-for="Name">@T("Name")</label>
+                    <input asp-for="Name" class="form-control mb-3" maxlength="100" placeholder="@T("e.g. IT staff – server room")" />
+                    <label class="form-label" asp-for="TimeZoneId">@T("When")</label>
                     <select asp-for="TimeZoneId" class="form-select mb-1">
                         @foreach (var z in Model.Zones)
                         {
                             <option value="@z.Id" selected="@(z.Id == Model.TimeZoneId)">@z.Name</option>
                         }
                     </select>
-                    <small class="text-muted"><a href="/access/schedule">Time zones &amp; holidays</a></small>
+                    <small class="text-muted"><a href="/access/schedule">@T("Time zones & holidays")</a></small>
                     <div class="mt-4 d-flex gap-2">
-                        <button class="btn btn-primary"><i class="feather icon-save"></i> Save and send to devices</button>
-                        <a href="/access/groups" class="btn btn-light">Cancel</a>
+                        <button class="btn btn-primary"><i class="feather icon-save"></i> @T("Save and send to devices")</button>
+                        <a href="/access/groups" class="btn btn-light">@T("Cancel")</a>
                     </div>
                 </div>
             </div>
         </div>
         <div class="col-xl-4">
             <div class="card">
-                <div class="card-header"><h5 class="mb-0">Doors</h5></div>
+                <div class="card-header"><h5 class="mb-0">@T("Doors")</h5></div>
                 <div class="card-body">
                     <div class="form-check form-switch mb-2">
                         <input class="form-check-input" type="checkbox" asp-for="AllDoors" id="all-doors" onchange="document.getElementById('door-list').classList.toggle('d-none', this.checked)" />
-                        <label class="form-check-label" for="all-doors">All doors (also doors added later)</label>
+                        <label class="form-check-label" for="all-doors">@T("All doors (also doors added later)")</label>
                     </div>
                     <div id="door-list" class="@(Model.AllDoors ? "d-none" : "")" style="max-height: 420px; overflow: auto">
                         @foreach (var (door, device) in Model.Doors)
@@ -44,21 +44,21 @@
                                 <label class="form-check-label" for="door-@door.Id">@door.Name <small class="text-muted">(@device)</small></label>
                             </div>
                         }
-                        @if (Model.Doors.Count == 0) { <p class="text-muted small mb-0">No doors yet: approve an access device first.</p> }
+                        @if (Model.Doors.Count == 0) { <p class="text-muted small mb-0">@T("No doors yet: approve an access device first.")</p> }
                     </div>
                 </div>
             </div>
         </div>
         <div class="col-xl-4">
             <div class="card">
-                <div class="card-header"><h5 class="mb-0">Users</h5></div>
+                <div class="card-header"><h5 class="mb-0">@T("Users")</h5></div>
                 <div class="card-body">
                     <div class="form-check form-switch mb-2">
                         <input class="form-check-input" type="checkbox" asp-for="AllUsers" id="all-users" onchange="document.getElementById('user-list').classList.toggle('d-none', this.checked)" />
-                        <label class="form-check-label" for="all-users">All active users (also users added later)</label>
+                        <label class="form-check-label" for="all-users">@T("All active users (also users added later)")</label>
                     </div>
                     <div id="user-list" class="@(Model.AllUsers ? "d-none" : "")">
-                        <input class="form-control form-control-sm mb-2" placeholder="Search name or ID…" oninput="const q=this.value.toLowerCase();document.querySelectorAll('#user-list .form-check').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'':'none')" />
+                        <input class="form-control form-control-sm mb-2" placeholder="@T("Search name or ID…")" oninput="const q=this.value.toLowerCase();document.querySelectorAll('#user-list .form-check').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'':'none')" />
                         <div style="max-height: 380px; overflow: auto">
                             @foreach (var u in Model.Users)
                             {
@@ -67,7 +67,7 @@
                                     <label class="form-check-label" for="user-@u.Id">@u.Name <small class="text-muted">@u.EmployeeNo</small></label>
                                 </div>
                             }
-                            @if (Model.Users.Count == 0) { <p class="text-muted small mb-0">No users yet. Add users under <a href="/users">Users</a>.</p> }
+                            @if (Model.Users.Count == 0) { <p class="text-muted small mb-0">@T("No users yet. Add users under Users.") <a href="/users">@T("Users")</a></p> }
                         </div>
                     </div>
                 </div>

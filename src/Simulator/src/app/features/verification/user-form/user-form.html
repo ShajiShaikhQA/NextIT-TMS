@@ -1,80 +1,80 @@
 <form [formGroup]="form" (ngSubmit)="save()" novalidate>
   <div class="modal-header">
-    <h5 class="modal-title">{{ user ? 'Edit user' : 'Enroll user' }}</h5>
-    <button type="button" class="btn-close" aria-label="Close" (click)="close()"></button>
+    <h5 class="modal-title">{{ (user ? 'Edit user' : 'Enroll user') | t }}</h5>
+    <button type="button" class="btn-close" [aria-label]="'Close' | t" (click)="close()"></button>
   </div>
   <div class="modal-body">
     <div class="d-flex align-items-center gap-3 mb-3 pb-3 border-bottom">
       @if (cameraOn()) {
         <video #video class="user-photo" muted playsinline></video>
       } @else {
-        <img [src]="photo()" class="user-photo" alt="User photo" />
+        <img [src]="photo()" class="user-photo" [alt]="'User photo' | t" />
       }
       <div>
-        <label class="form-label d-block">Photo</label>
+        <label class="form-label d-block">{{ 'Photo' | t }}</label>
         @if (cameraOn()) {
-          <button type="button" class="btn btn-sm btn-success me-1" (click)="capture()"><i class="feather icon-camera"></i> Capture</button>
-          <button type="button" class="btn btn-sm btn-light" (click)="stopCamera()">Cancel</button>
+          <button type="button" class="btn btn-sm btn-success me-1" (click)="capture()"><i class="feather icon-camera"></i> {{ 'Capture' | t }}</button>
+          <button type="button" class="btn btn-sm btn-light" (click)="stopCamera()">{{ 'Cancel' | t }}</button>
         } @else {
-          <button type="button" class="btn btn-sm btn-light-primary me-1" (click)="newAvatar()"><i class="feather icon-refresh-cw"></i> New avatar</button>
+          <button type="button" class="btn btn-sm btn-light-primary me-1" (click)="newAvatar()"><i class="feather icon-refresh-cw"></i> {{ 'New avatar' | t }}</button>
           <label class="btn btn-sm btn-light-primary me-1 mb-0">
-            <i class="feather icon-upload"></i> Upload
+            <i class="feather icon-upload"></i> {{ 'Upload' | t }}
             <input type="file" accept="image/*" hidden (change)="upload($event)" />
           </label>
-          <button type="button" class="btn btn-sm btn-light-primary" (click)="startCamera()"><i class="feather icon-camera"></i> Take photo</button>
+          <button type="button" class="btn btn-sm btn-light-primary" (click)="startCamera()"><i class="feather icon-camera"></i> {{ 'Take photo' | t }}</button>
         }
         @if (photoError()) {
           <div class="text-danger small mt-1">{{ photoError() }}</div>
         }
-        <div class="form-text">The terminal attaches this photo to each punch (attendance photo).</div>
+        <div class="form-text">{{ 'The terminal attaches this photo to each punch (attendance photo).' | t }}</div>
       </div>
       <div class="ms-auto form-check form-switch">
         <input class="form-check-input" type="checkbox" id="active" formControlName="active" />
-        <label class="form-check-label" for="active">Active</label>
+        <label class="form-check-label" for="active">{{ 'Active' | t }}</label>
       </div>
     </div>
     <div class="row">
       <div class="col-md-4 mb-3">
-        <label class="form-label" for="userId">User ID *</label>
+        <label class="form-label" for="userId">{{ 'User ID *' | t }}</label>
         <input id="userId" class="form-control" formControlName="userId" placeholder="1001" [class.is-invalid]="invalid('userId')" />
         <div class="invalid-feedback">
-          @if (form.controls.userId.hasError('taken')) { This user ID is already enrolled. } @else { Digits only, up to 9. }
+          @if (form.controls.userId.hasError('taken')) { {{ 'This user ID is already enrolled.' | t }} } @else { {{ 'Digits only, up to 9.' | t }} }
         </div>
       </div>
       <div class="col-md-8 mb-3">
-        <label class="form-label" for="name">Name *</label>
+        <label class="form-label" for="name">{{ 'Name *' | t }}</label>
         <input id="name" class="form-control" formControlName="name" [class.is-invalid]="invalid('name')" />
-        <div class="invalid-feedback">Name is required.</div>
+        <div class="invalid-feedback">{{ 'Name is required.' | t }}</div>
       </div>
       <div class="col-md-4 mb-3">
-        <label class="form-label" for="cardNumber">Card number</label>
+        <label class="form-label" for="cardNumber">{{ 'Card number' | t }}</label>
         <input id="cardNumber" class="form-control" formControlName="cardNumber" [class.is-invalid]="invalid('cardNumber')" />
-        <div class="invalid-feedback">Digits only.</div>
+        <div class="invalid-feedback">{{ 'Digits only.' | t }}</div>
       </div>
       <div class="col-md-4 mb-3">
-        <label class="form-label" for="password">Password / PIN</label>
+        <label class="form-label" for="password">{{ 'Password / PIN' | t }}</label>
         <input id="password" class="form-control" formControlName="password" [class.is-invalid]="invalid('password')" />
-        <div class="invalid-feedback">Up to 8 digits.</div>
+        <div class="invalid-feedback">{{ 'Up to 8 digits.' | t }}</div>
       </div>
       <div class="col-md-4 mb-3">
-        <label class="form-label" for="validUntil">Valid until</label>
+        <label class="form-label" for="validUntil">{{ 'Valid until' | t }}</label>
         <input id="validUntil" type="date" class="form-control" formControlName="validUntil" />
-        <div class="form-text">Empty = no expiry</div>
+        <div class="form-text">{{ 'Empty = no expiry' | t }}</div>
       </div>
       <div class="col-12">
-        <label class="form-label d-block">Biometrics enrolled</label>
+        <label class="form-label d-block">{{ 'Biometrics enrolled' | t }}</label>
         @for (b of biometrics; track b) {
           <div class="form-check form-check-inline">
             <input class="form-check-input" type="checkbox" [id]="'bio-' + b" [formControlName]="b" />
-            <label class="form-check-label" [for]="'bio-' + b">{{ b }}</label>
+            <label class="form-check-label" [for]="'bio-' + b">{{ b | t }}</label>
           </div>
         }
-        <div class="form-text">Card and Password count as enrolled when a value is entered above.</div>
+        <div class="form-text">{{ 'Card and Password count as enrolled when a value is entered above.' | t }}</div>
       </div>
     </div>
   </div>
   <div class="modal-footer">
-    <button type="button" class="btn btn-light" (click)="close()">Cancel</button>
-    <button type="submit" class="btn btn-primary">{{ user ? 'Save changes' : 'Enroll user' }}</button>
+    <button type="button" class="btn btn-light" (click)="close()">{{ 'Cancel' | t }}</button>
+    <button type="submit" class="btn btn-primary">{{ (user ? 'Save changes' : 'Enroll user') | t }}</button>
   </div>
 </form>

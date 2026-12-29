@@ -1,7 +1,7 @@
 @model DeviceListViewModel
 @using NextIT.Middleware.Core.Entities
 @{
-    ViewData["Title"] = "Devices";
+    ViewData["Title"] = T("Devices");
     var tabs = new[] { ("all", "All"), ("pending", "Waiting for approval"), ("approved", "Approved"), ("blocked", "Blocked"), ("online", "Online"), ("offline", "Offline") };
 }
 <div class="card">
@@ -11,19 +11,19 @@
             {
                 var active = Model.Status == key;
                 <a href="?status=@key&q=@Uri.EscapeDataString(Model.Q ?? "")" class="btn btn-sm @(active ? "btn-primary" : "btn-light-secondary")">
-                    @label
+                    @T(label)
                     <span class="badge @(active ? "bg-light text-dark" : key == "pending" && Model.Counts[key] > 0 ? "bg-warning" : "bg-white text-dark") ms-1">@Model.Counts[key]</span>
                 </a>
             }
         </div>
         <form method="get" class="row g-2 align-items-center">
             <input type="hidden" name="status" value="@Model.Status" />
-            <div class="col-md-6"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search name, serial number, location or IP address" /></div>
-            <div class="col-md-2 d-grid"><button class="btn btn-sm btn-primary"><i class="feather icon-search"></i> Search</button></div>
+            <div class="col-md-6"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="@T("Search name, serial number, location or IP address")" /></div>
+            <div class="col-md-2 d-grid"><button class="btn btn-sm btn-primary"><i class="feather icon-search"></i> @T("Search")</button></div>
             <div class="col-md-4 text-md-end">
                 @if (User.CanManage())
                 {
-                    <a href="/devices/discover" class="btn btn-sm btn-light-primary"><i class="feather icon-radio"></i> Discover / add devices</a>
+                    <a href="/devices/discover" class="btn btn-sm btn-light-primary"><i class="feather icon-radio"></i> @T("Discover / add devices")</a>
                 }
             </div>
         </form>
@@ -33,14 +33,14 @@
         {
             <div class="p-4 text-center text-muted">
                 <i class="feather icon-tablet fs-3 d-block mb-2"></i>
-                No devices here. Point a device or the simulator (Integration → Protocol → HTTP server) at the Gateway address shown on the dashboard.
+                @T("No devices here. Point a device or the simulator (Integration → Protocol → HTTP server) at the Gateway address shown on the dashboard.")
             </div>
         }
         else
         {
             <div class="table-responsive">
                 <table class="table table-hover mb-0 align-middle">
-                    <thead><tr><th class="ps-4">Device</th><th>Status</th><th>Connection</th><th>Location</th><th>Use</th><th>IP address</th><th class="text-end">Users</th><th class="text-end">Punches today</th><th></th></tr></thead>
+                    <thead><tr><th class="ps-4">@T("Device")</th><th>@T("Status")</th><th>@T("Connection")</th><th>@T("Location")</th><th>@T("Use")</th><th>@T("IP address")</th><th class="text-end">@T("Users")</th><th class="text-end">@T("Punches today")</th><th></th></tr></thead>
                     <tbody>
                     @foreach (var d in Model.Items)
                     {
@@ -50,30 +50,30 @@
                                 <a href="/devices/@d.Id" class="fw-semibold">@d.Name</a>
                                 @if (d.IsSimulated)
                                 {
-                                    <span class="badge bg-light-info ms-1">simulator</span>
+                                    <span class="badge bg-light-info ms-1">@T("simulator")</span>
                                 }
                                 <div class="small text-muted">@d.SerialNumber · @d.Vendor @(d.Model ?? "")</div>
                             </td>
-                            <td><span class="badge @Display.StatusBadge(d.Status)">@(d.Status == DeviceStatus.Pending ? "Waiting for approval" : d.Status.ToString())</span></td>
+                            <td><span class="badge @Display.StatusBadge(d.Status)">@T(d.Status == DeviceStatus.Pending ? "Waiting for approval" : d.Status.ToString())</span></td>
                             <td class="text-nowrap"><span class="svc-dot @Display.ConnectionDot(conn)"></span>@Display.ConnectionText(conn)<div class="small text-muted">@Display.Ago(d.LastSeenUtc)</div></td>
                             <td>@(d.Location ?? "–")</td>
-                            <td class="small">@NextIT.Middleware.Core.Devices.DeviceKinds.LabelOf(d.DeviceType, d.Direction)@if (d.DeviceType == "Access") { <div class="text-muted">@Display.DirectionText(d.Direction) readers</div> }</td>
+                            <td class="small">@T(NextIT.Middleware.Core.Devices.DeviceKinds.LabelOf(d.DeviceType, d.Direction))@if (d.DeviceType == "Access") { <div class="text-muted">@T("{0} readers", Display.DirectionText(d.Direction))</div> }</td>
                             <td class="small">@(d.IpAddress ?? "–")</td>
-                            <td class="text-end" title="In Bridge / reported by the device">@Model.UsersOnDevice.GetValueOrDefault(d.Id)@(d.UserCount is { } uc ? $" / {uc}" : "")</td>
+                            <td class="text-end" title="@T("In Bridge / reported by the device")">@Model.UsersOnDevice.GetValueOrDefault(d.Id)@(d.UserCount is { } uc ? $" / {uc}" : "")</td>
                             <td class="text-end">@Model.PunchesToday.GetValueOrDefault(d.Id)</td>
                             <td class="text-end pe-4 text-nowrap">
                                 @if (d.Status == DeviceStatus.Pending && User.CanManage())
                                 {
                                     <form method="post" asp-antiforgery="true" action="/devices/@d.Id/approve" class="d-inline">
-                                        <button class="btn btn-sm btn-success"><i class="feather icon-check"></i> Approve</button>
+                                        <button class="btn btn-sm btn-success"><i class="feather icon-check"></i> @T("Approve")</button>
                                     </form>
                                 }
-                                <a href="/devices/@d.Id" class="btn btn-sm btn-light-primary">Open</a>
+                                <a href="/devices/@d.Id" class="btn btn-sm btn-light-primary">@T("Open")</a>
                                 @if (User.CanManage())
                                 {
                                     <form method="post" asp-antiforgery="true" action="/devices/@d.Id/delete" class="d-inline"
-                                          onsubmit="return confirm('Delete this device and all its punches, photos and history from Bridge?');">
-                                        <button class="btn btn-sm btn-light-danger" title="Delete"><i class="feather icon-trash-2"></i></button>
+                                          onsubmit="return confirm('@Js("Delete this device and all its punches, photos and history from Bridge?")');">
+                                        <button class="btn btn-sm btn-light-danger" title="@T("Delete")"><i class="feather icon-trash-2"></i></button>
                                     </form>
                                 }
                             </td>

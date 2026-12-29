@@ -6,14 +6,18 @@
   const enrollments = document.getElementById('nav-pending-enrollments');
   if (!list || !count) return;
 
+  // Texts in the page language, written by _Layout.cshtml (Resources/i18n/*.json).
+  const tx = window.nextitText || {};
+  const fmt = (s, n) => String(s).replace('{0}', n);
+
   const icon = { critical: 'icon-alert-octagon text-danger', warning: 'icon-alert-triangle text-warning', info: 'icon-info text-info' };
 
   function ago(iso) {
     const s = (Date.now() - Date.parse(iso)) / 1000;
-    if (s < 45) return 'just now';
-    if (s < 3600) return Math.floor(s / 60) + ' min ago';
-    if (s < 86400) return Math.floor(s / 3600) + ' h ago';
-    return Math.floor(s / 86400) + ' d ago';
+    if (s < 45) return tx.justNow || 'just now';
+    if (s < 3600) return fmt(tx.minAgo || '{0} min ago', Math.floor(s / 60));
+    if (s < 86400) return fmt(tx.hAgo || '{0} h ago', Math.floor(s / 3600));
+    return fmt(tx.dAgo || '{0} d ago', Math.floor(s / 86400));
   }
 
   function el(tag, cls, text) {
@@ -41,7 +45,7 @@
     }
     list.replaceChildren();
     if (data.items.length === 0) {
-      list.appendChild(el('div', 'p-3 text-muted small', 'No notifications yet.'));
+      list.appendChild(el('div', 'p-3 text-muted small', tx.noNotifications || 'No notifications yet.'));
       return;
     }
     for (const n of data.items) {
@@ -49,7 +53,7 @@
       a.href = '/notifications/' + n.id + '/open';
       a.appendChild(el('i', 'feather ' + (icon[n.severity] || icon.info)));
       const body = el('div', 'flex-grow-1');
-      body.appendChild(el('div', 'ntf-title', n.title + (n.resolved ? ' (resolved)' : '')));
+      body.appendChild(el('div', 'ntf-title', n.title + (n.resolved ? ' (' + (tx.resolved || 'resolved') + ')' : '')));
       if (n.message) body.appendChild(el('div', 'ntf-msg', n.message));
       body.appendChild(el('div', 'ntf-time', ago(n.created)));
       a.appendChild(body);

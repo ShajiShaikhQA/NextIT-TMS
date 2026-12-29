@@ -5,6 +5,25 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [middleware-v0.8.0] / [simulator-v0.12.0] - 2026-12-29
+
+### Both apps
+- Added
+  - **English and Arabic.** A language menu (globe icon in the header, and on the Bridge sign-in page) switches every page between English and Arabic; Arabic shows right-to-left with an Arabic font. The choice is remembered (Bridge: cookie for a year; simulator: this browser).
+  - **Texts are kept in plain JSON files** you can edit in Visual Studio or Notepad, one line per text (`"English text": "Arabic text"`). A text without Arabic is shown in English.
+    - Bridge: `src/Middleware/NextIT.Middleware.Web/Resources/i18n/ar.json` (and `en.json` to reword English). Saved changes show on the next page load, no restart. **Settings → Languages** shows the file paths on the server and lists texts that still need Arabic.
+    - Simulator: `src/Simulator/src/assets/i18n/ar.json` (and `en.json`); reload the browser after saving. The language menu shows the folder.
+  - Checks that list texts without Arabic: `node tools/i18n/bridge-i18n-check.mjs` (Bridge) and `npm run i18n:check` in `src/Simulator` (`--write` / `npm run i18n:update` refreshes `en.json`).
+- Notes
+  - Dates, times and numbers keep the English format (Western digits, Gregorian dates) in both languages.
+  - Texts written earlier into the database or activity log by the devices and background services (notifications, device activity, error and system logs) stay in the language they were written in.
+
+### NextIT Bridge (middleware)
+- Added: right-to-left theme files `wwwroot/theme/css/style.rtl.css` and `style-preset.rtl.css` (made with rtlcss from the theme); validation messages and confirmations in both languages.
+
+### Simulator
+- Added: right-to-left layout built in (postcss-rtlcss, `.postcssrc.json`), so the theme mirrors when Arabic is chosen.
+
 ## [simulator-v0.11.3] - 2026-12-28
 
 ### Simulator

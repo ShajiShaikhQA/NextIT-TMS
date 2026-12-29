@@ -20,6 +20,7 @@ import { deviceTimestamp } from '../models/device-clock';
 import { ActivityLog } from './activity-log.service';
 import { SimApi } from './sim-api.service';
 import { DeviceStore } from './device-store.service';
+import { t, t as translate } from 'src/app/core/i18n/i18n';
 
 const MAX_EVENTS = 1000;
 
@@ -63,7 +64,7 @@ export class AccessService {
   decide(device: VirtualDevice, user: SimUser, deviceTime: string, reader: 'In' | 'Out', doorNumber = 1, duress = false): AccessDecision {
     this.syncDoors();
     const door = this._state().doors.find((d) => d.deviceId === device.id && d.number === doorNumber) ?? this._state().doors.find((d) => d.deviceId === device.id);
-    if (!door) return { granted: false, denial: 'No Access', note: 'Device has no door' };
+    if (!door) return { granted: false, denial: 'No Access', note: t('Device has no door') };
 
     const result = this.evaluate(device, door, user, deviceTime, reader);
     const key = `${device.id}:${user.userId}`;
@@ -76,22 +77,22 @@ export class AccessService {
       door,
       device,
       user,
-      event: result.granted ? `Access granted (${reader})` : `Access denied: ${result.note}`,
+      event: result.granted ? t('Access granted ({reader})', { reader: t(reader) }) : t('Access denied: {reason}', { reason: result.note }),
       granted: result.granted,
       alarm: result.denial === 'Anti-passback' ? 'Anti-passback' : undefined,
       code: result.granted ? 0 : DENIAL_CODE[result.denial ?? 'No Access'],
       direction: reader
     });
     if (result.granted && duress) {
-      this.addEvent({ deviceTime, door, device, user, event: 'Duress verification — silent alarm', granted: true, alarm: 'Duress', code: 103, direction: reader });
-      this.activity.add(`Duress alarm at ${door.name} (${user.name})`, 'danger', device);
+      this.addEvent({ deviceTime, door, device, user, event: t('Duress verification — silent alarm'), granted: true, alarm: 'Duress', code: 103, direction: reader });
+      this.activity.add(t('Duress alarm at {door} ({name})', { door: door.name, name: user.name }), 'danger', device);
     }
     return { ...result, door };
   }
 
   private evaluate(device: VirtualDevice, door: Door, user: SimUser, deviceTime: string, reader: 'In' | 'Out'): Omit<AccessDecision, 'door'> {
-    if (door.mode === 'Emergency open') return { granted: true, note: 'Emergency open — free passage' };
-    if (door.mode === 'Locked down') return { granted: false, denial: 'Door Locked', note: 'Door is locked down' };
+    if (door.mode === 'Emergency open') return { granted: true, note: t('Emergency open — free passage') };
+    if (door.mode === 'Locked down') return { granted: false, denial: 'Door Locked', note: t('Door is locked down') };
 
     const s = this._state();
     // Doors of a device managed by NextIT Bridge follow only Bridge's authorizations for that device.
@@ -99,7 +100,7 @@ export class AccessService {
     const groups = s.groups
       .filter((g) => (managed ? g.source === 'bridge' && g.deviceId === device.id : g.source !== 'bridge'))
       .filter((g) => (g.allDoors || g.doorIds.includes(door.id)) && (g.allUsers || g.userIds.includes(user.userId)));
-    if (groups.length === 0) return { granted: false, denial: 'No Access', note: 'Not in an access group for this door' };
+    if (groups.length === 0) return { granted: false, denial: 'No Access', note: t('Not in an access group for this door') };
 
     const date = deviceTime.slice(0, 10);
     const hhmm = deviceTime.slice(11, 16);
@@ -119,8 +120,8 @@ export class AccessService {
     });
     if (!inTime) {
       return holidayBlocked
-        ? { granted: false, denial: 'Holiday', note: 'Holiday — access not allowed' }
-        : { granted: false, denial: 'Outside Time Zone', note: `Outside allowed time (${WEEKDAYS[weekday]} ${hhmm})` };
+        ? { granted: false, denial: 'Holiday', note: t('Holiday — access not allowed') }
+        : { granted: false, denial: 'Outside Time Zone', note: t('Outside allowed time ({day} {time})', { day: t(WEEKDAYS[weekday]), time: hhmm }) };
     }
 
     if (s.antiPassback.includes(device.id) && s.lastDirection[`${device.id}:${user.userId}`] === reader) {
@@ -133,12 +134,12 @@ export class AccessService {
 
   remoteOpen(door: Door): void {
     this.release(door, 'remote');
-    this.addEvent({ door, event: 'Remote open', code: 8 });
+    this.addEvent({ door, event: t('Remote open'), code: 8 });
   }
 
   exitButton(door: Door): void {
     this.release(door, 'exit');
-    this.addEvent({ door, event: 'Exit button pressed', code: 202 });
+    this.addEvent({ door, event: t('Exit button pressed'), code: 202 });
   }
 
   /** Someone opens the door. Without a released lock this is a forced entry. */
@@ -147,27 +148,27 @@ export class AccessService {
     const unlocked = d.mode === 'Emergency open' || (d.unlockedUntil && Date.parse(d.unlockedUntil) > Date.now());
     this.patchDoor(d.id, { sensor: 'Open', openedAt: new Date().toISOString() });
     if (unlocked) {
-      this.addEvent({ door: d, event: 'Door opened', code: 200 });
+      this.addEvent({ door: d, event: t('Door opened'), code: 200 });
     } else {
-      this.addEvent({ door: d, event: 'Door forced open', alarm: 'Door forced open', code: 102 });
-      this.activity.add(`ALARM: ${d.name} forced open`, 'danger', this.devices.getById(d.deviceId));
+      this.addEvent({ door: d, event: t('Door forced open'), alarm: 'Door forced open', code: 102 });
+      this.activity.add(t('ALARM: {door} forced open', { door: d.name }), 'danger', this.devices.getById(d.deviceId));
     }
   }
 
   closeDoor(door: Door): void {
     this.patchDoor(door.id, { sensor: 'Closed', openedAt: undefined });
-    this.addEvent({ door, event: 'Door closed', code: 201 });
+    this.addEvent({ door, event: t('Door closed'), code: 201 });
   }
 
   setMode(door: Door, mode: DoorMode): void {
     this.patchDoor(door.id, { mode, unlockedUntil: undefined });
     const alarm: AlarmKind | undefined = mode === 'Emergency open' ? 'Emergency open' : mode === 'Locked down' ? 'Lock down' : undefined;
-    this.addEvent({ door, event: `Door mode: ${mode}`, alarm, code: mode === 'Emergency open' ? 205 : mode === 'Locked down' ? 9 : 7 });
+    this.addEvent({ door, event: t('Door mode: {mode}', { mode: t(mode) }), alarm, code: mode === 'Emergency open' ? 205 : mode === 'Locked down' ? 9 : 7 });
   }
 
   setAllModes(mode: DoorMode): void {
     this._state().doors.forEach((d) => this.setMode(d, mode));
-    this.activity.add(`All doors set to ${mode}`, mode === 'Normal' ? 'info' : 'danger');
+    this.activity.add(t('All doors set to {mode}', { mode: t(mode) }), mode === 'Normal' ? 'info' : 'danger');
   }
 
   toggleAntiPassback(device: VirtualDevice): void {
@@ -239,7 +240,7 @@ export class AccessService {
         if (!id) return -1;
         const tz: AccessTimeZone = {
           id: `bridge-tz-${id}`,
-          name: `Time zone ${id} (NextIT Bridge)`,
+          name: translate('Time zone {id} (NextIT Bridge)', { id }),
           days: WEEKDAYS.map((d) => decodeWindow(Number(f[`${d.toUpperCase()}TIME1`] ?? 0))),
           holidaysApply: Number(f['HOL1TIME1'] ?? 0) === 0,
           source: 'bridge'
@@ -254,7 +255,7 @@ export class AccessService {
         this.mutate((s) =>
           s.holidays.some((h) => h.source === 'bridge' && h.date === date)
             ? s
-            : { ...s, holidays: [...s.holidays, { id: crypto.randomUUID(), date, name: 'Holiday (NextIT Bridge)', source: 'bridge' as const }].sort((a, b) => a.date.localeCompare(b.date)) }
+            : { ...s, holidays: [...s.holidays, { id: crypto.randomUUID(), date, name: translate('Holiday (NextIT Bridge)'), source: 'bridge' as const }].sort((a, b) => a.date.localeCompare(b.date)) }
         );
         return 0;
       }
@@ -420,8 +421,8 @@ export class AccessService {
       if (d.sensor === 'Open' && d.openedAt && d.mode !== 'Emergency open' && now - Date.parse(d.openedAt) > d.heldOpenSeconds * 1000) {
         const already = this._state().events.some((e) => e.doorId === d.id && e.alarm === 'Door held open' && e.at >= d.openedAt!);
         if (!already) {
-          this.addEvent({ door: d, event: `Door held open more than ${d.heldOpenSeconds}s`, alarm: 'Door held open', code: 28 });
-          this.activity.add(`ALARM: ${d.name} held open`, 'danger', this.devices.getById(d.deviceId));
+          this.addEvent({ door: d, event: t('Door held open more than {seconds}s', { seconds: d.heldOpenSeconds }), alarm: 'Door held open', code: 28 });
+          this.activity.add(t('ALARM: {door} held open', { door: d.name }), 'danger', this.devices.getById(d.deviceId));
         }
       }
     }

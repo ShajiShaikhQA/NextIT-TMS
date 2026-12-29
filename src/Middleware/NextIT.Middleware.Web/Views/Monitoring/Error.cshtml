@@ -1,6 +1,6 @@
 @model NextIT.Middleware.Core.Entities.SysErrorLog
 @{
-    ViewData["Title"] = $"Error #{Model.Id}";
+    ViewData["Title"] = T("Error #{0}", Model.Id);
 }
 @{
     var full = string.Join("\n", new[]
@@ -17,10 +17,10 @@
     var search = Model.ExceptionType is null ? Model.Message : $"{Model.ExceptionType}: {Model.ExceptionMessage}";
 }
 <div class="mb-3 d-flex flex-wrap gap-2 align-items-center">
-    <a href="/monitoring/errors" class="btn btn-sm btn-light"><i class="feather icon-arrow-left"></i> Back to error logs</a>
+    <a href="/monitoring/errors" class="btn btn-sm btn-light"><i class="feather icon-arrow-left"></i> @T("Back to error logs")</a>
     <span class="flex-grow-1"></span>
-    <button type="button" class="btn btn-sm btn-light-primary" data-copy="@search" title="Exception type and message: paste it into a search engine"><i class="feather icon-search"></i> Copy for search</button>
-    <button type="button" class="btn btn-sm btn-primary" data-copy="@full" title="Everything on this page: message, details, stack trace and properties"><i class="feather icon-copy"></i> Copy full error</button>
+    <button type="button" class="btn btn-sm btn-light-primary" data-copy="@search" title="@T("Exception type and message: paste it into a search engine")"><i class="feather icon-search"></i> @T("Copy for search")</button>
+    <button type="button" class="btn btn-sm btn-primary" data-copy="@full" title="@T("Everything on this page: message, details, stack trace and properties")"><i class="feather icon-copy"></i> @T("Copy full error")</button>
 </div>
 <div class="row">
     <div class="col-xl-8">
@@ -37,57 +37,57 @@
                 }
                 @if (Model.Exception is not null)
                 {
-                    <label class="form-label small text-muted">Exception and stack trace</label>
+                    <label class="form-label small text-muted">@T("Exception and stack trace")</label>
                     <pre class="bg-light p-3 rounded small mb-0" style="max-height: 480px; overflow: auto; white-space: pre-wrap">@Model.Exception</pre>
                 }
                 else
                 {
-                    <p class="text-muted mb-0">No exception was attached to this entry.</p>
+                    <p class="text-muted mb-0">@T("No exception was attached to this entry.")</p>
                 }
             </div>
         </div>
         @if (Model.Properties is not null)
         {
             <div class="card">
-                <div class="card-header"><h6 class="mb-0">Properties</h6></div>
+                <div class="card-header"><h6 class="mb-0">@T("Properties")</h6></div>
                 <div class="card-body"><pre class="small mb-0" style="white-space: pre-wrap">@Model.Properties</pre></div>
             </div>
         }
     </div>
     <div class="col-xl-4">
         <div class="card">
-            <div class="card-header"><h6 class="mb-0">Details</h6></div>
+            <div class="card-header"><h6 class="mb-0">@T("Details")</h6></div>
             <div class="card-body">
                 <dl class="row small mb-0">
-                    <dt class="col-5">Time</dt><dd class="col-7">@Model.TimestampUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")</dd>
-                    <dt class="col-5">Service</dt><dd class="col-7">@Model.Service</dd>
-                    <dt class="col-5">Machine</dt><dd class="col-7">@Model.MachineName</dd>
-                    <dt class="col-5">Source</dt><dd class="col-7 text-break">@Model.Source</dd>
-                    <dt class="col-5">Request</dt><dd class="col-7 text-break">@(Model.RequestPath ?? "–")</dd>
-                    <dt class="col-5">User</dt><dd class="col-7">@(Model.UserName ?? "–")</dd>
+                    <dt class="col-5">@T("Time")</dt><dd class="col-7">@Model.TimestampUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")</dd>
+                    <dt class="col-5">@T("Service")</dt><dd class="col-7">@Model.Service</dd>
+                    <dt class="col-5">@T("Machine")</dt><dd class="col-7">@Model.MachineName</dd>
+                    <dt class="col-5">@T("Source")</dt><dd class="col-7 text-break">@Model.Source</dd>
+                    <dt class="col-5">@T("Request")</dt><dd class="col-7 text-break">@(Model.RequestPath ?? "–")</dd>
+                    <dt class="col-5">@T("User")</dt><dd class="col-7">@(Model.UserName ?? "–")</dd>
                 </dl>
             </div>
         </div>
         <div class="card">
-            <div class="card-header"><h6 class="mb-0">Status</h6></div>
+            <div class="card-header"><h6 class="mb-0">@T("Status")</h6></div>
             <div class="card-body">
                 @if (Model.IsResolved)
                 {
-                    <p class="mb-2"><span class="badge bg-success">Resolved</span> by <strong>@Model.ResolvedBy</strong> on @(Model.ResolvedUtc?.ToLocalTime().ToString("g"))</p>
+                    <p class="mb-2"><span class="badge bg-success">@T("Resolved")</span> @T("by {0} on {1}", Model.ResolvedBy, Model.ResolvedUtc?.ToLocalTime().ToString("g"))</p>
                     @if (Model.ResolutionNote is not null)
                     {
                         <p class="small text-muted">@Model.ResolutionNote</p>
                     }
                     <form method="post" asp-antiforgery="true" action="/monitoring/errors/@Model.Id/reopen">
-                        <button class="btn btn-sm btn-outline-secondary"><i class="feather icon-rotate-ccw"></i> Reopen</button>
+                        <button class="btn btn-sm btn-outline-secondary"><i class="feather icon-rotate-ccw"></i> @T("Reopen")</button>
                     </form>
                 }
                 else
                 {
                     <form method="post" asp-antiforgery="true" action="/monitoring/errors/@Model.Id/resolve">
-                        <label class="form-label small">Note (optional)</label>
-                        <textarea name="note" rows="3" maxlength="1000" class="form-control form-control-sm mb-2" placeholder="What was done to fix it?"></textarea>
-                        <button class="btn btn-sm btn-success w-100"><i class="feather icon-check"></i> Mark as resolved</button>
+                        <label class="form-label small">@T("Note (optional)")</label>
+                        <textarea name="note" rows="3" maxlength="1000" class="form-control form-control-sm mb-2" placeholder="@T("What was done to fix it?")"></textarea>
+                        <button class="btn btn-sm btn-success w-100"><i class="feather icon-check"></i> @T("Mark as resolved")</button>
                     </form>
                 }
             </div>

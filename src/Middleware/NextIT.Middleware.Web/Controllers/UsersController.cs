@@ -8,6 +8,8 @@ using NextIT.Middleware.Infrastructure.Security;
 using NextIT.Middleware.Infrastructure.Users;
 using NextIT.Middleware.Web.Models;
 
+using static NextIT.Middleware.Web.Localization.Texts;
+
 namespace NextIT.Middleware.Web.Controllers;
 
 /// <summary>Users: the master list, add / edit, templates, copying users to devices, and each user's punches.</summary>
@@ -45,8 +47,8 @@ public sealed class UsersController(MiddlewareDbContext db, UserSyncService sync
     public async Task<IActionResult> Create(UserForm form, CancellationToken ct)
     {
         form.EmployeeNo = form.EmployeeNo?.Trim() ?? "";
-        if (await db.Users.AnyAsync(u => u.EmployeeNo == form.EmployeeNo, ct)) ModelState.AddModelError(nameof(form.EmployeeNo), "This employee number is already used.");
-        if (form.Privilege is not ("User" or "Admin")) ModelState.AddModelError(nameof(form.Privilege), "Choose User or Admin.");
+        if (await db.Users.AnyAsync(u => u.EmployeeNo == form.EmployeeNo, ct)) ModelState.AddModelError(nameof(form.EmployeeNo), T("This employee number is already used."));
+        if (form.Privilege is not ("User" or "Admin")) ModelState.AddModelError(nameof(form.Privilege), T("Choose User or Admin."));
         if (!ModelState.IsValid) return View("New", form);
 
         var user = new BridgeUser
@@ -60,7 +62,7 @@ public sealed class UsersController(MiddlewareDbContext db, UserSyncService sync
         await audit.WriteAsync(User.Identity!.Name!, "User added", $"USR_Users #{user.Id} {user.EmployeeNo}", user.Name, Ip(), ct);
         await accessRules.UsersChangedAsync(User.Identity!.Name!, ct);
         log.LogInformation("User {EmployeeNo} ({Name}) added by {By}", user.EmployeeNo, user.Name, User.Identity!.Name);
-        TempData["Info"] = $"{user.Name} added. Tick the devices below and press \"Push to selected devices\".";
+        TempData["Info"] = T("{0} added. Tick the devices below and press \"Push to selected devices\".", user.Name);
         return RedirectToAction(nameof(Detail), new { id = user.Id });
     }
 
@@ -94,7 +96,7 @@ public sealed class UsersController(MiddlewareDbContext db, UserSyncService sync
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(User.Identity!.Name!, "User updated", $"USR_Users #{id} {user.EmployeeNo}", user.Name, Ip(), ct);
         await accessRules.UsersChangedAsync(User.Identity!.Name!, ct);
-        TempData["Info"] = "Saved. Push the user to the devices again so they get the change.";
+        TempData["Info"] = T("Saved. Push the user to the devices again so they get the change.");
         return RedirectToAction(nameof(Detail), new { id });
     }
 
@@ -103,12 +105,12 @@ public sealed class UsersController(MiddlewareDbContext db, UserSyncService sync
     {
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, ct);
         if (user is null) return NotFound();
-        if (deviceIds.Length == 0) { TempData["Error"] = "Tick at least one device."; return RedirectToAction(nameof(Detail), new { id }); }
-        if (user.Status == UserStatus.Disabled) { TempData["Error"] = "The user is disabled. Enable the user first."; return RedirectToAction(nameof(Detail), new { id }); }
+        if (deviceIds.Length == 0) { TempData["Error"] = T("Tick at least one device."); return RedirectToAction(nameof(Detail), new { id }); }
+        if (user.Status == UserStatus.Disabled) { TempData["Error"] = T("The user is disabled. Enable the user first."); return RedirectToAction(nameof(Detail), new { id }); }
         var r = await sync.PushAsync(user, deviceIds, User.Identity!.Name!, ct);
         await audit.WriteAsync(User.Identity!.Name!, "User pushed to devices", $"USR_Users #{id} {user.EmployeeNo}", $"{r.Queued} device(s)", Ip(), ct);
-        TempData["Info"] = $"Sending {user.Name} to {r.Queued} device(s); each device receives it on its next heartbeat (about 10 seconds)."
-            + (r.Skipped.Count > 0 ? $" Skipped: {string.Join(", ", r.Skipped)}." : "");
+        TempData["Info"] = T("Sending {0} to {1} device(s); each device receives it on its next heartbeat (about 10 seconds).", user.Name, r.Queued)
+            + (r.Skipped.Count > 0 ? " " + T("Skipped: {0}.", string.Join(", ", r.Skipped)) : "");
         return RedirectToAction(nameof(Detail), new { id });
     }
 
@@ -117,10 +119,10 @@ public sealed class UsersController(MiddlewareDbContext db, UserSyncService sync
     {
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, ct);
         if (user is null) return NotFound();
-        if (deviceIds.Length == 0) { TempData["Error"] = "Tick at least one device."; return RedirectToAction(nameof(Detail), new { id }); }
+        if (deviceIds.Length == 0) { TempData["Error"] = T("Tick at least one device."); return RedirectToAction(nameof(Detail), new { id }); }
         var r = await sync.RemoveAsync(user, deviceIds, User.Identity!.Name!, ct);
         await audit.WriteAsync(User.Identity!.Name!, "User removed from devices", $"USR_Users #{id} {user.EmployeeNo}", $"{r.Queued} device(s)", Ip(), ct);
-        TempData["Info"] = $"Removing {user.Name} from {r.Queued} device(s)." + (r.Skipped.Count > 0 ? $" Skipped: {string.Join(", ", r.Skipped)}." : "");
+        TempData["Info"] = T("Removing {0} from {1} device(s).", user.Name, r.Queued) + (r.Skipped.Count > 0 ? " " + T("Skipped: {0}.", string.Join(", ", r.Skipped)) : "");
         return RedirectToAction(nameof(Detail), new { id });
     }
 
@@ -138,7 +140,7 @@ public sealed class UsersController(MiddlewareDbContext db, UserSyncService sync
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(User.Identity!.Name!, "User deleted", $"USR_Users #{id} {user.EmployeeNo}", $"{user.Name}; removed from {approved.Count} device(s)", Ip(), ct);
         await accessRules.UsersChangedAsync(User.Identity!.Name!, ct);
-        TempData["Info"] = $"{user.Name} deleted and removed from {approved.Count} device(s).";
+        TempData["Info"] = T("{0} deleted and removed from {1} device(s).", user.Name, approved.Count);
         return RedirectToAction(nameof(Index));
     }
 

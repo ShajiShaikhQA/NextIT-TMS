@@ -14,6 +14,7 @@ import { ProtocolSettingsStore } from './protocol-settings.service';
 import { UserStore } from './user-store.service';
 import { AccessService } from './access.service';
 import { AccessEvent } from '../models/access';
+import { t } from 'src/app/core/i18n/i18n';
 
 /**
  * ZKTeco ADMS "Push" client for every online Push device:
@@ -56,7 +57,7 @@ export class PushService {
   }
 
   /** Test the configured server with a handshake from a fake serial. */
-  async testConnection(): Promise<string> {
+  async testConnection(): Promise<{ ok: boolean; text: string }> {
     const r = await this.transport.send({
       serialNumber: 'TEST0000001',
       deviceName: 'Connection test',
@@ -64,7 +65,9 @@ export class PushService {
       url: '/iclock/cdata?SN=TEST0000001&options=all&pushver=2.4.1&language=69',
       kind: 'Test'
     });
-    return r.ok ? `Connected — server replied: ${r.body.split('\n')[0]}` : `Failed (${r.status || 'no response'}): ${r.body}`;
+    return r.ok
+      ? { ok: true, text: t('Connected — server replied: {reply}', { reply: r.body.split('\n')[0] }) }
+      : { ok: false, text: t('Failed ({status}): {reply}', { status: r.status || t('no response'), reply: r.body }) };
   }
 
   // ---------- engine ----------
@@ -76,7 +79,7 @@ export class PushService {
       this.settings.movedToBridge = false;
       const users = this.devices.markEnrollmentsUnsent();
       const logs = this.devices.devices().reduce((n, d) => n + this.attendance.markAllUnsent(d.id), 0);
-      if (users + logs > 0) this.activity.add(`Now sending to NextIT Bridge: ${users} enrolled user(s) and ${logs} punch(es) that went to the test server are sent again`, 'info');
+      if (users + logs > 0) this.activity.add(t('Now sending to NextIT Bridge: {users} enrolled user(s) and {logs} punch(es) that went to the test server are sent again', { users, logs }), 'info');
     }
     const now = Date.now();
 
@@ -127,7 +130,7 @@ export class PushService {
         lastError: undefined,
         nextActionAt: 0
       });
-      this.activity.add('Connected to NextIT Bridge (ADMS handshake)', 'success', d);
+      this.activity.add(t('Connected to NextIT Bridge (ADMS handshake)'), 'success', d);
     } else {
       this.fail(d, `Handshake failed: ${r.status || ''} ${r.body}`.trim());
     }
@@ -158,7 +161,7 @@ export class PushService {
     for (const c of commands) {
       const [, id, ...rest] = c.split(':');
       const text = rest.join(':').trim();
-      this.activity.add(`Command received: ${text}`, 'info', d);
+      this.activity.add(t('Command received: {command}', { command: text }), 'info', d);
       const { ret, data, after } = this.runCommand(d, text);
       await this.transport.send({
         serialNumber: d.serialNumber,
@@ -208,13 +211,13 @@ export class PushService {
     }
     if (upper.startsWith('DATA QUERY ATTLOG')) {
       const n = this.attendance.markAllUnsent(d.id);
-      this.activity.add(`Server asked for all logs again: ${n} record(s) will be re-sent`, 'info', d);
+      this.activity.add(t('Server asked for all logs again: {count} record(s) will be re-sent', { count: n }), 'info', d);
       return { ret: 0, data: [], after: () => this.patch(d.id, { nextUploadAt: 0, nextActionAt: 0 }) };
     }
     // Access rules and door control from NextIT Bridge (time zones, holidays, user authorizations, door options, open door).
     const accessResult = this.access.applyBridgeCommand(this.devices.getById(d.id) ?? d, text);
     if (accessResult !== null) {
-      if (accessResult !== 0) this.activity.add(`Access command not understood: ${text.slice(0, 60)}`, 'warning', d);
+      if (accessResult !== 0) this.activity.add(t('Access command not understood: {command}', { command: text.slice(0, 60) }), 'warning', d);
       return { ret: accessResult, data: [] };
     }
     if (upper.startsWith('DATA UPDATE ') || upper.startsWith('DATA DELETE USERINFO')) {
@@ -262,14 +265,14 @@ export class PushService {
 
     if (upper.startsWith('DATA DELETE USERINFO')) {
       this.devices.removeDeviceUser(d.id, pin);
-      this.activity.add(`NextIT Bridge removed user ${pin} from the device`, 'warning', d);
+      this.activity.add(t('NextIT Bridge removed user {id} from the device', { id: pin }), 'warning', d);
       // Bridge removed the user from their last device (the user was deleted in Bridge, or removed everywhere):
       // the person is gone from the simulator too.
       const stillOnADevice = this.devices.devices().some((x) => (x.users ?? []).some((u) => u.pin === pin));
       const person = this.users.findByUserId(pin);
       if (!stillOnADevice && person) {
         this.users.remove(person.id);
-        this.activity.add(`User ${pin} (${person.name}) is on no device any more and was removed from the simulator`, 'warning', d);
+        this.activity.add(t('User {id} ({name}) is on no device any more and was removed from the simulator', { id: pin, name: person.name }), 'warning', d);
       }
       return 0;
     }
@@ -350,7 +353,7 @@ export class PushService {
     if (r.ok && /^OK/i.test(r.body.trim())) {
       this.devices.markUsersUploaded(d.id, users.map((u) => u.pin));
       this.patch(d.id, { busy: false, lastError: undefined });
-      this.activity.add(`Uploaded ${users.length} enrolled user(s) to NextIT Bridge`, 'success', d);
+      this.activity.add(t('Uploaded {count} enrolled user(s) to NextIT Bridge', { count: users.length }), 'success', d);
       return true;
     }
     this.fail(d, `OPERLOG upload failed: ${r.status || ''} ${r.body}`.trim(), true);
@@ -373,7 +376,7 @@ export class PushService {
     if (r.ok && /^OK/i.test(r.body.trim())) {
       this.access.markEventsSent(events.map((e) => e.id));
       this.patch(d.id, { busy: false, lastError: undefined });
-      this.activity.add(`Sent ${events.length} door event(s) to NextIT Bridge`, 'success', d);
+      this.activity.add(t('Sent {count} door event(s) to NextIT Bridge', { count: events.length }), 'success', d);
       return true;
     }
     this.fail(d, `rtlog upload failed: ${r.status || ''} ${r.body}`.trim(), true);
@@ -413,7 +416,7 @@ export class PushService {
         nextUploadAt: s.realtime ? 0 : Date.now() + (session?.transIntervalMinutes ?? 1) * 60000,
         lastError: undefined
       });
-      this.activity.add(`Uploaded ${batch.length} attendance log(s) to NextIT Bridge`, 'success', d);
+      this.activity.add(t('Uploaded {count} attendance log(s) to NextIT Bridge', { count: batch.length }), 'success', d);
       if (s.uploadPhotos) await this.uploadPhotos(d, batch);
     } else {
       // No OK → keep the records; the device resends after ErrorDelay.

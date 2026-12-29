@@ -3,15 +3,16 @@
     string Active(string prefix) => (prefix == "/" ? path == "/" : path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) ? "active" : "";
     var displayName = User.FindFirst("display_name")?.Value ?? User.Identity?.Name ?? "";
     var isAdmin = User.IsInRole("Admin");
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
 }
 <!doctype html>
-<html lang="en">
+<html lang="@Current" dir="@(IsRtl ? "rtl" : "ltr")">
 <head>
-    <title>NextIT Bridge</title>
+    <title>@T("NextIT Bridge")</title>
     <partial name="_Head" />
     @await RenderSectionAsync("Head", required: false)
 </head>
-<body data-pc-header="header-1" data-pc-preset="preset-1" data-pc-sidebar-theme="light" data-pc-sidebar-caption="true" data-pc-direction="ltr" data-pc-theme="light">
+<body data-pc-header="header-1" data-pc-preset="preset-1" data-pc-sidebar-theme="light" data-pc-sidebar-caption="true" data-pc-direction="@(IsRtl ? "rtl" : "ltr")" data-pc-theme="light">
     <div class="loader-bg"><div class="loader-track"><div class="loader-fill"></div></div></div>
 
     <nav class="pc-sidebar">
@@ -23,39 +24,40 @@
             </div>
             <div class="navbar-content">
                 <ul class="pc-navbar">
-                    <li class="pc-item pc-caption"><label>Overview</label></li>
-                    <li class="pc-item @Active("/")"><a href="/" class="pc-link"><span class="pc-micon"><i class="feather icon-home"></i></span><span class="pc-mtext">Dashboard</span></a></li>
+                    <li class="pc-item pc-caption"><label>@T("Overview")</label></li>
+                    <li class="pc-item @Active("/")"><a href="/" class="pc-link"><span class="pc-micon"><i class="feather icon-home"></i></span><span class="pc-mtext">@T("Dashboard")</span></a></li>
 
-                    <li class="pc-item pc-caption"><label>Devices</label></li>
-                    <li class="pc-item @(path.StartsWith("/devices", StringComparison.OrdinalIgnoreCase) && !path.StartsWith("/devices/logs", StringComparison.OrdinalIgnoreCase) && !path.StartsWith("/devices/discover", StringComparison.OrdinalIgnoreCase) ? "active" : "")"><a href="/devices" class="pc-link"><span class="pc-micon"><i class="feather icon-tablet"></i></span><span class="pc-mtext">Devices</span><span class="badge bg-warning ms-auto d-none" id="nav-pending-devices" title="Waiting for approval"></span></a></li>
+                    <li class="pc-item pc-caption"><label>@T("Devices")</label></li>
+                    <li class="pc-item @(path.StartsWith("/devices", StringComparison.OrdinalIgnoreCase) && !path.StartsWith("/devices/logs", StringComparison.OrdinalIgnoreCase) && !path.StartsWith("/devices/discover", StringComparison.OrdinalIgnoreCase) ? "active" : "")"><a href="/devices" class="pc-link"><span class="pc-micon"><i class="feather icon-tablet"></i></span><span class="pc-mtext">@T("Devices")</span><span class="badge bg-warning ms-auto d-none" id="nav-pending-devices" title="@T("Waiting for approval")"></span></a></li>
                     @if (User.CanManage())
                     {
-                        <li class="pc-item @Active("/devices/discover")"><a href="/devices/discover" class="pc-link"><span class="pc-micon"><i class="feather icon-radio"></i></span><span class="pc-mtext">Discover devices</span></a></li>
+                        <li class="pc-item @Active("/devices/discover")"><a href="/devices/discover" class="pc-link"><span class="pc-micon"><i class="feather icon-radio"></i></span><span class="pc-mtext">@T("Discover devices")</span></a></li>
                     }
-                    <li class="pc-item @Active("/devices/logs")"><a href="/devices/logs" class="pc-link"><span class="pc-micon"><i class="feather icon-list"></i></span><span class="pc-mtext">Device logs</span></a></li>
-                    <li class="pc-item pc-caption"><label>Access control</label></li>
-                    <li class="pc-item @(path.Equals("/access", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/access/doors", StringComparison.OrdinalIgnoreCase) ? "active" : "")"><a href="/access" class="pc-link"><span class="pc-micon"><i class="feather icon-lock"></i></span><span class="pc-mtext">Doors</span></a></li>
-                    <li class="pc-item @Active("/access/groups")"><a href="/access/groups" class="pc-link"><span class="pc-micon"><i class="feather icon-shield"></i></span><span class="pc-mtext">Access groups</span></a></li>
-                    <li class="pc-item @Active("/access/users")"><a href="/access/users" class="pc-link"><span class="pc-micon"><i class="feather icon-user-check"></i></span><span class="pc-mtext">User access</span></a></li>
-                    <li class="pc-item @Active("/access/schedule")"><a href="/access/schedule" class="pc-link"><span class="pc-micon"><i class="feather icon-clock"></i></span><span class="pc-mtext">Time zones &amp; holidays</span></a></li>
-                    <li class="pc-item @Active("/access/events")"><a href="/access/events" class="pc-link"><span class="pc-micon"><i class="feather icon-list"></i></span><span class="pc-mtext">Door events</span><span class="badge bg-danger ms-auto d-none" id="nav-access-alarms" title="Alarms not acknowledged"></span></a></li>
-                    <li class="pc-item pc-caption"><label>Users</label></li>
-                    <li class="pc-item @(path.StartsWith("/users", StringComparison.OrdinalIgnoreCase) && !path.StartsWith("/users/enrollments", StringComparison.OrdinalIgnoreCase) ? "active" : "")"><a href="/users" class="pc-link"><span class="pc-micon"><i class="feather icon-users"></i></span><span class="pc-mtext">Users</span></a></li>
-                    <li class="pc-item @Active("/users/enrollments")"><a href="/users/enrollments" class="pc-link"><span class="pc-micon"><i class="feather icon-user-plus"></i></span><span class="pc-mtext">Enrollment requests</span><span class="badge bg-warning ms-auto d-none" id="nav-pending-enrollments" title="Waiting for approval"></span></a></li>
+                    <li class="pc-item @Active("/devices/logs")"><a href="/devices/logs" class="pc-link"><span class="pc-micon"><i class="feather icon-list"></i></span><span class="pc-mtext">@T("Device logs")</span></a></li>
+                    <li class="pc-item pc-caption"><label>@T("Access control")</label></li>
+                    <li class="pc-item @(path.Equals("/access", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/access/doors", StringComparison.OrdinalIgnoreCase) ? "active" : "")"><a href="/access" class="pc-link"><span class="pc-micon"><i class="feather icon-lock"></i></span><span class="pc-mtext">@T("Doors")</span></a></li>
+                    <li class="pc-item @Active("/access/groups")"><a href="/access/groups" class="pc-link"><span class="pc-micon"><i class="feather icon-shield"></i></span><span class="pc-mtext">@T("Access groups")</span></a></li>
+                    <li class="pc-item @Active("/access/users")"><a href="/access/users" class="pc-link"><span class="pc-micon"><i class="feather icon-user-check"></i></span><span class="pc-mtext">@T("User access")</span></a></li>
+                    <li class="pc-item @Active("/access/schedule")"><a href="/access/schedule" class="pc-link"><span class="pc-micon"><i class="feather icon-clock"></i></span><span class="pc-mtext">@T("Time zones & holidays")</span></a></li>
+                    <li class="pc-item @Active("/access/events")"><a href="/access/events" class="pc-link"><span class="pc-micon"><i class="feather icon-list"></i></span><span class="pc-mtext">@T("Door events")</span><span class="badge bg-danger ms-auto d-none" id="nav-access-alarms" title="@T("Alarms not acknowledged")"></span></a></li>
+                    <li class="pc-item pc-caption"><label>@T("Users")</label></li>
+                    <li class="pc-item @(path.StartsWith("/users", StringComparison.OrdinalIgnoreCase) && !path.StartsWith("/users/enrollments", StringComparison.OrdinalIgnoreCase) ? "active" : "")"><a href="/users" class="pc-link"><span class="pc-micon"><i class="feather icon-users"></i></span><span class="pc-mtext">@T("Users")</span></a></li>
+                    <li class="pc-item @Active("/users/enrollments")"><a href="/users/enrollments" class="pc-link"><span class="pc-micon"><i class="feather icon-user-plus"></i></span><span class="pc-mtext">@T("Enrollment requests")</span><span class="badge bg-warning ms-auto d-none" id="nav-pending-enrollments" title="@T("Waiting for approval")"></span></a></li>
 
-                    <li class="pc-item @Active("/notifications")"><a href="/notifications" class="pc-link"><span class="pc-micon"><i class="feather icon-bell"></i></span><span class="pc-mtext">Notifications</span></a></li>
+                    <li class="pc-item @Active("/notifications")"><a href="/notifications" class="pc-link"><span class="pc-micon"><i class="feather icon-bell"></i></span><span class="pc-mtext">@T("Notifications")</span></a></li>
 
                     @if (isAdmin)
                     {
-                        <li class="pc-item pc-caption"><label>Monitoring</label></li>
-                        <li class="pc-item @Active("/monitoring/errors")"><a href="/monitoring/errors" class="pc-link"><span class="pc-micon"><i class="feather icon-alert-triangle"></i></span><span class="pc-mtext">Error logs</span></a></li>
-                        <li class="pc-item @Active("/monitoring/logs")"><a href="/monitoring/logs" class="pc-link"><span class="pc-micon"><i class="feather icon-file-text"></i></span><span class="pc-mtext">System logs</span></a></li>
-                        <li class="pc-item pc-caption"><label>Settings</label></li>
-                        <li class="pc-item @Active("/configuration/database")"><a href="/configuration/database" class="pc-link"><span class="pc-micon"><i class="feather icon-database"></i></span><span class="pc-mtext">Database</span></a></li>
-                        <li class="pc-item @Active("/configuration/operators")"><a href="/configuration/operators" class="pc-link"><span class="pc-micon"><i class="feather icon-user-check"></i></span><span class="pc-mtext">Operators</span></a></li>
-                        <li class="pc-item @Active("/configuration/simulator")"><a href="/configuration/simulator" class="pc-link"><span class="pc-micon"><i class="feather icon-cpu"></i></span><span class="pc-mtext">Simulator</span></a></li>
+                        <li class="pc-item pc-caption"><label>@T("Monitoring")</label></li>
+                        <li class="pc-item @Active("/monitoring/errors")"><a href="/monitoring/errors" class="pc-link"><span class="pc-micon"><i class="feather icon-alert-triangle"></i></span><span class="pc-mtext">@T("Error logs")</span></a></li>
+                        <li class="pc-item @Active("/monitoring/logs")"><a href="/monitoring/logs" class="pc-link"><span class="pc-micon"><i class="feather icon-file-text"></i></span><span class="pc-mtext">@T("System logs")</span></a></li>
+                        <li class="pc-item pc-caption"><label>@T("Settings")</label></li>
+                        <li class="pc-item @Active("/configuration/database")"><a href="/configuration/database" class="pc-link"><span class="pc-micon"><i class="feather icon-database"></i></span><span class="pc-mtext">@T("Database")</span></a></li>
+                        <li class="pc-item @Active("/configuration/operators")"><a href="/configuration/operators" class="pc-link"><span class="pc-micon"><i class="feather icon-user-check"></i></span><span class="pc-mtext">@T("Operators")</span></a></li>
+                        <li class="pc-item @Active("/configuration/languages")"><a href="/configuration/languages" class="pc-link"><span class="pc-micon"><i class="feather icon-globe"></i></span><span class="pc-mtext">@T("Languages")</span></a></li>
+                        <li class="pc-item @Active("/configuration/simulator")"><a href="/configuration/simulator" class="pc-link"><span class="pc-micon"><i class="feather icon-cpu"></i></span><span class="pc-mtext">@T("Simulator")</span></a></li>
                     }
-                    <li class="pc-item"><a href="/health" target="_blank" class="pc-link"><span class="pc-micon"><i class="feather icon-activity"></i></span><span class="pc-mtext">Health</span></a></li>
+                    <li class="pc-item"><a href="/health" target="_blank" class="pc-link"><span class="pc-micon"><i class="feather icon-activity"></i></span><span class="pc-mtext">@T("Health")</span></a></li>
                 </ul>
                 <div class="version-tag">v@(typeof(Program).Assembly.GetName().Version?.ToString(3))</div>
             </div>
@@ -69,25 +71,40 @@
                     <li class="pc-h-item pc-sidebar-collapse"><a href="#" class="pc-head-link ms-0" id="sidebar-hide"><i class="feather icon-menu"></i></a></li>
                     <li class="pc-h-item pc-sidebar-popup"><a href="#" class="pc-head-link ms-0" id="mobile-collapse"><i class="feather icon-menu"></i></a></li>
                 </ul>
-                <a href="/" class="header-app-name">NextIT Bridge</a>
+                <a href="/" class="header-app-name">@T("NextIT Bridge")</a>
             </div>
             <div class="ms-auto">
                 <ul class="list-unstyled">
+                    <li class="dropdown pc-h-item lang-menu">
+                        <a class="pc-head-link dropdown-toggle arrow-none me-0" data-bs-toggle="dropdown" href="#" role="button" aria-expanded="false" title="@T("Language")">
+                            <i class="feather icon-globe"></i> <span class="d-none d-md-inline small ms-1">@(IsRtl ? "العربية" : "English")</span>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end pc-h-dropdown p-2" style="min-width: 200px">
+                            <h6 class="dropdown-header">@T("Language")</h6>
+                            <a class="dropdown-item @(IsRtl ? "" : "active")" lang="en" href="/language/en?returnUrl=@Uri.EscapeDataString(returnUrl)"><i class="feather @(IsRtl ? "icon-circle" : "icon-check")"></i> English</a>
+                            <a class="dropdown-item @(IsRtl ? "active" : "")" lang="ar" href="/language/ar?returnUrl=@Uri.EscapeDataString(returnUrl)"><i class="feather @(IsRtl ? "icon-check" : "icon-circle")"></i> العربية</a>
+                            @if (isAdmin)
+                            {
+                                <div class="dropdown-divider"></div>
+                                <a class="dropdown-item small" href="/configuration/languages"><i class="feather icon-edit-3"></i> @T("Edit the texts")</a>
+                            }
+                        </div>
+                    </li>
                     <li class="dropdown pc-h-item" id="ntf-bell">
-                        <a class="pc-head-link dropdown-toggle arrow-none me-0 position-relative" data-bs-toggle="dropdown" href="#" role="button" aria-expanded="false" aria-label="Notifications">
+                        <a class="pc-head-link dropdown-toggle arrow-none me-0 position-relative" data-bs-toggle="dropdown" href="#" role="button" aria-expanded="false" aria-label="@T("Notifications")">
                             <i class="feather icon-bell"></i>
                             <span class="badge bg-danger ntf-count d-none" id="ntf-count"></span>
                         </a>
                         <div class="dropdown-menu dropdown-menu-end pc-h-dropdown p-0 ntf-menu">
                             <div class="d-flex align-items-center px-3 py-2 border-bottom">
-                                <h6 class="mb-0 flex-grow-1">Notifications</h6>
+                                <h6 class="mb-0 flex-grow-1">@T("Notifications")</h6>
                                 <form method="post" asp-antiforgery="true" action="/notifications/read-all">
                                     <input type="hidden" name="returnUrl" value="@path" />
-                                    <button type="submit" class="btn btn-link btn-sm p-0">Mark all read</button>
+                                    <button type="submit" class="btn btn-link btn-sm p-0">@T("Mark all read")</button>
                                 </form>
                             </div>
-                            <div id="ntf-list" class="ntf-list"><div class="p-3 text-muted small">Loading…</div></div>
-                            <a href="/notifications" class="d-block text-center py-2 border-top small">See all notifications</a>
+                            <div id="ntf-list" class="ntf-list"><div class="p-3 text-muted small">@T("Loading…")</div></div>
+                            <a href="/notifications" class="d-block text-center py-2 border-top small">@T("See all notifications")</a>
                         </div>
                     </li>
                     <li class="dropdown pc-h-item header-user-profile">
@@ -96,10 +113,10 @@
                         </a>
                         <div class="dropdown-menu dropdown-menu-end pc-h-dropdown p-3" style="min-width: 220px">
                             <div class="fw-semibold">@displayName</div>
-                            <div class="text-muted small mb-2">@User.Identity?.Name · @(isAdmin ? "Admin" : "Operator")</div>
-                            <a href="/account/password" class="btn btn-sm btn-light-primary w-100 mb-2"><i class="feather icon-key"></i> Change my password</a>
+                            <div class="text-muted small mb-2">@User.Identity?.Name · @T(isAdmin ? "Admin" : "Operator")</div>
+                            <a href="/account/password" class="btn btn-sm btn-light-primary w-100 mb-2"><i class="feather icon-key"></i> @T("Change my password")</a>
                             <form method="post" asp-antiforgery="true" action="/account/logout">
-                                <button type="submit" class="btn btn-sm btn-light-danger w-100"><i class="feather icon-log-out"></i> Sign out</button>
+                                <button type="submit" class="btn btn-sm btn-light-danger w-100"><i class="feather icon-log-out"></i> @T("Sign out")</button>
                             </form>
                         </div>
                     </li>
@@ -138,12 +155,13 @@
     <footer class="pc-footer">
         <div class="footer-wrapper container-fluid">
             <div class="row">
-                <div class="col my-1"><p class="m-0">NextIT Bridge · connects devices to NextIT TMS</p></div>
+                <div class="col my-1"><p class="m-0">@T("NextIT Bridge · connects devices to NextIT TMS")</p></div>
             </div>
         </div>
     </footer>
 
     <partial name="_Scripts" />
+    <partial name="_Texts" />
     <script src="~/js/notifications.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

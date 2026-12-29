@@ -5,10 +5,11 @@ import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { AccessGroup } from 'src/app/core/models/access';
 import { AccessService } from 'src/app/core/services/access.service';
 import { UserStore } from 'src/app/core/services/user-store.service';
+import { TranslatePipe } from 'src/app/core/i18n/t.pipe';
 
 @Component({
   selector: 'app-group-form',
-  imports: [FormsModule],
+  imports: [FormsModule, TranslatePipe],
   templateUrl: './group-form.html'
 })
 export class GroupForm implements OnInit {

@@ -1,11 +1,11 @@
 <div class="m-header">
-  <a href="javascript:void(0)" class="mobile-menu" id="mobile-collapse" title="Click to Menu Collapse"
+  <a href="javascript:void(0)" class="mobile-menu" id="mobile-collapse" [title]="'Click to Menu Collapse' | t"
     (click)="navCollapse()"><span></span></a>
   <a href="javascript:void(0)" class="header-mobile-collapse" id="mobile-collapse1" (click)="navCollapseMob()">
     <i class="feather icon-menu"></i>
   </a>
   <a [routerLink]="['/dashboard']" class="b-brand">
-    <span class="logo nextit-brand"><img src="assets/images/nextit-icon.png" class="nextit-logo-img" alt="Next IT" onerror="if (!this.dataset.retry) { this.dataset.retry = '1'; this.src = 'https://nextit.qa/wp-content/uploads/2022/06/icon.png'; } else { this.style.display = 'none'; }" /> NextIT <small>Simulator</small></span>
+    <span class="logo nextit-brand"><img src="assets/images/nextit-icon.png" class="nextit-logo-img" alt="Next IT" onerror="if (!this.dataset.retry) { this.dataset.retry = '1'; this.src = 'https://nextit.qa/wp-content/uploads/2022/06/icon.png'; } else { this.style.display = 'none'; }" /> {{ 'NextIT' | t }} <small>{{ 'Simulator' | t }}</small></span>
     <span class="logo-thumb nextit-brand"><img src="assets/images/nextit-icon.png" class="nextit-logo-img" alt="Next IT" onerror="if (!this.dataset.retry) { this.dataset.retry = '1'; this.src = 'https://nextit.qa/wp-content/uploads/2022/06/icon.png'; } else { this.style.display = 'none'; }" /></span>
   </a>
   <a class="mob-toggler" [ngClass]="{ on: this.menuClass }" href="javascript:void(0)" (click)="toggleMobOption()">
@@ -19,14 +19,14 @@
 
 <ng-template #mainHeader>
   <div class="m-header">
-    <a href="javascript:void(0)" class="mobile-menu" id="mobile-collapse" title="Click to Menu Collapse"
+    <a href="javascript:void(0)" class="mobile-menu" id="mobile-collapse" [title]="'Click to Menu Collapse' | t"
       (click)="navCollapse()"><span></span></a>
     <a href="javascript:void(0)" class="header-mobile-collapse" id="mobile-collapse1"
       (click)="this.NavCollapsedMob.emit()">
       <i class="feather icon-menu"></i>
     </a>
     <a [routerLink]="['/dashboard']" class="b-brand">
-      <span class="logo nextit-brand"><img src="assets/images/nextit-icon.png" class="nextit-logo-img" alt="Next IT" onerror="if (!this.dataset.retry) { this.dataset.retry = '1'; this.src = 'https://nextit.qa/wp-content/uploads/2022/06/icon.png'; } else { this.style.display = 'none'; }" /> NextIT <small>Simulator</small></span>
+      <span class="logo nextit-brand"><img src="assets/images/nextit-icon.png" class="nextit-logo-img" alt="Next IT" onerror="if (!this.dataset.retry) { this.dataset.retry = '1'; this.src = 'https://nextit.qa/wp-content/uploads/2022/06/icon.png'; } else { this.style.display = 'none'; }" /> {{ 'NextIT' | t }} <small>{{ 'Simulator' | t }}</small></span>
     <span class="logo-thumb nextit-brand"><img src="assets/images/nextit-icon.png" class="nextit-logo-img" alt="Next IT" onerror="if (!this.dataset.retry) { this.dataset.retry = '1'; this.src = 'https://nextit.qa/wp-content/uploads/2022/06/icon.png'; } else { this.style.display = 'none'; }" /></span>
     </a>
     <a class="mob-toggler" [ngClass]="{ on: this.menuClass }" href="javascript:void(0)" (click)="toggleMobOption()">

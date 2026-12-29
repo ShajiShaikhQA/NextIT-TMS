@@ -11,10 +11,9 @@ import { UsersTable } from './users-table';
       <div class="col-sm-12">
         <app-card [hidHeader]="true" blockClass="p-0">
           <div class="px-3 pt-3">
-            <h5 class="mb-1">Users</h5>
+            <h5 class="mb-1">{{ 'Users' | t }}</h5>
             <p class="text-muted small mb-0">
-              People who can stand at the devices: users enrolled on a device, users sent by NextIT Bridge, and users added here.
-              The <strong>Devices</strong> column shows which devices each user is stored on.
+              {{ 'People who can stand at the devices: users enrolled on a device, users sent by NextIT Bridge, and users added here. The Devices column shows which devices each user is stored on.' | t }}
             </p>
           </div>
           <app-users-table />

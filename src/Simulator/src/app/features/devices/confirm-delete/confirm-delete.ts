@@ -1,19 +1,21 @@
 import { Component, inject } from '@angular/core';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
+import { TranslatePipe } from 'src/app/core/i18n/t.pipe';
 
 @Component({
   selector: 'app-confirm-delete',
+  imports: [TranslatePipe],
   template: `
     <div class="modal-header">
-      <h5 class="modal-title">Delete device</h5>
-      <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+      <h5 class="modal-title">{{ 'Delete device' | t }}</h5>
+      <button type="button" class="btn-close" [attr.aria-label]="'Close' | t" (click)="modal.dismiss()"></button>
     </div>
     <div class="modal-body">
-      Delete <strong>{{ name }}</strong> (<code>{{ serial }}</code>)? Its buffered logs are deleted too. This can't be undone.
+      {{ 'Delete {name} ({serial})? Its buffered logs are deleted too. This cannot be undone.' | t: { name: name, serial: serial } }}
     </div>
     <div class="modal-footer">
-      <button type="button" class="btn btn-light" (click)="modal.dismiss()">Cancel</button>
-      <button type="button" class="btn btn-danger" (click)="modal.close(true)">Delete</button>
+      <button type="button" class="btn btn-light" (click)="modal.dismiss()">{{ 'Cancel' | t }}</button>
+      <button type="button" class="btn btn-danger" (click)="modal.close(true)">{{ 'Delete' | t }}</button>
     </div>
   `
 })

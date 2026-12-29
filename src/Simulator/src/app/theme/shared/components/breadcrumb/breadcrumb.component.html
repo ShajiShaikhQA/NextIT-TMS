@@ -8,7 +8,7 @@
         <div class="page-header-title">
           @for (breadcrumb of navigationList; track breadcrumb; let last = $last) {
           @if (last) {
-          <h5 class="m-b-10">{{ breadcrumb.title }}</h5>
+          <h5 class="m-b-10">{{ breadcrumb.title | t }}</h5>
           }
           }
         </div>
@@ -19,12 +19,12 @@
           @for (breadcrumb of navigationList; track breadcrumb) {
           @if (breadcrumb.url !== false) {
           <li class="breadcrumb-item">
-            <a [routerLink]="breadcrumb.url">{{ breadcrumb.title }}</a>
+            <a [routerLink]="breadcrumb.url">{{ breadcrumb.title | t }}</a>
           </li>
           }
           @if (breadcrumb.url === false && breadcrumb.type !== 'group') {
           <li class="breadcrumb-item">
-            <a href="javascript:void(0)">{{ breadcrumb.title }}</a>
+            <a href="javascript:void(0)">{{ breadcrumb.title | t }}</a>
           </li>
           }
           }

@@ -3,18 +3,18 @@
   <div class="col-sm-12">
     <app-card [hidHeader]="true" blockClass="p-3">
       @if (devices.count() === 0) {
-        <p class="text-muted mb-0">Add a device on the <a routerLink="/devices">Devices</a> page first.</p>
+        <p class="text-muted mb-0">{{ 'Add a device on the Devices page first.' | t }} <a routerLink="/devices">{{ 'Devices' | t }}</a></p>
       } @else {
         <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-          <label class="mb-0 fw-semibold" for="device">Device</label>
+          <label class="mb-0 fw-semibold" for="device">{{ 'Device' | t }}</label>
           <select id="device" class="form-select form-select-sm" style="max-width: 320px" [ngModel]="deviceId()" (ngModelChange)="selectDevice($event)">
             @for (d of devices.devices(); track d.id) {
-              <option [value]="d.id">{{ d.name }} — {{ devState(d) }}</option>
+              <option [value]="d.id">{{ d.name }} — {{ devState(d) | t }}</option>
             }
           </select>
           @if (device(); as d) {
             @if (d.status !== 'Running') {
-              <small class="text-danger">This device is {{ devState(d) | lowercase }} — start it in <a routerLink="/fleet">Fleet Control</a> (or open it there with the <i class="feather icon-monitor"></i> button).</small>
+              <small class="text-danger">{{ 'This device is {state} — start it in Fleet Control (or open it there with the monitor button).' | t: { state: (devState(d) | t | lowercase) } }} <a routerLink="/fleet">{{ 'Fleet Control' | t }}</a></small>
             }
           }
         </div>
@@ -33,12 +33,12 @@
       <ul class="nav nav-tabs px-3 pt-2">
         <li class="nav-item">
           <a class="nav-link" href="javascript:void(0)" [class.active]="tab() === 'logs'" (click)="tab.set('logs')">
-            Punch log{{ filterDevice() ? ' · ' + deviceName(filterDevice()) : '' }} <span class="badge bg-primary-subtle text-primary">{{ attemptCount() }}</span>
+            {{ 'Punch log' | t }}{{ filterDevice() ? ' · ' + deviceName(filterDevice()) : '' }} <span class="badge bg-primary-subtle text-primary">{{ attemptCount() }}</span>
           </a>
         </li>
         <li class="nav-item">
           <a class="nav-link" href="javascript:void(0)" [class.active]="tab() === 'employees'" (click)="tab.set('employees')">
-            Users{{ device() ? ' · ' + device()!.name : '' }} <span class="badge bg-primary-subtle text-primary">{{ usersOnDevice() }}</span>
+            {{ 'Users' | t }}{{ device() ? ' · ' + device()!.name : '' }} <span class="badge bg-primary-subtle text-primary">{{ usersOnDevice() }}</span>
           </a>
         </li>
       </ul>
@@ -48,18 +48,18 @@
       } @else {
         <div class="d-flex flex-wrap align-items-center gap-2 p-3">
           <select class="form-select form-select-sm" style="max-width: 220px" [ngModel]="filterDevice()" (ngModelChange)="filterDevice.set($event)">
-            <option value="">All devices</option>
+            <option value="">{{ 'All devices' | t }}</option>
             @for (d of devices.devices(); track d.id) {
               <option [value]="d.id">{{ d.name }}</option>
             }
           </select>
           <span class="me-auto"></span>
-          <button type="button" class="btn btn-sm btn-light-secondary m-0" (click)="attendance.clearAll()" [disabled]="attendance.attempts().length === 0">Clear list</button>
+          <button type="button" class="btn btn-sm btn-light-secondary m-0" (click)="attendance.clearAll()" [disabled]="attendance.attempts().length === 0">{{ 'Clear list' | t }}</button>
         </div>
         <div class="table-responsive">
           <table class="table table-sm table-hover mb-0 align-middle">
             <thead>
-              <tr><th class="ps-3">Device time</th><th>Device</th><th>User</th><th>Mode</th><th>Result</th><th>Punch</th><th>Log #</th><th class="pe-3">Sent</th></tr>
+              <tr><th class="ps-3">{{ 'Device time' | t }}</th><th>{{ 'Device' | t }}</th><th>{{ 'User' | t }}</th><th>{{ 'Mode' | t }}</th><th>{{ 'Result' | t }}</th><th>{{ 'Punch' | t }}</th><th>{{ 'Log #' | t }}</th><th class="pe-3">{{ 'Sent' | t }}</th></tr>
             </thead>
             <tbody>
               @for (a of attempts(); track a.id) {
@@ -70,24 +70,24 @@
                     @if (photo(a); as ph) { <img [src]="ph" class="emp-photo-sm me-1" alt="" /> }
                     <code>{{ a.userId }}</code> {{ a.userName }}
                   </td>
-                  <td class="small">{{ a.mode }}</td>
-                  <td><span class="badge {{ resultClass(a.result) }}">{{ a.result }}</span></td>
-                  <td class="small">{{ a.log?.punchState || '—' }}</td>
+                  <td class="small">{{ a.mode | t }}</td>
+                  <td><span class="badge {{ resultClass(a.result) }}">{{ a.result | t }}</span></td>
+                  <td class="small">{{ (a.log?.punchState || '—') | t }}</td>
                   <td class="small">{{ a.log?.logId || '—' }}</td>
                   <td class="small pe-3">
                     @if (a.log) {
-                      <span [class.text-success]="a.log.sent" [class.text-warning]="!a.log.sent">{{ a.log.sent ? 'Sent' : 'Queued' }}</span>
+                      <span [class.text-success]="a.log.sent" [class.text-warning]="!a.log.sent">{{ (a.log.sent ? 'Sent' : 'Queued') | t }}</span>
                     } @else { — }
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="8" class="text-center text-muted py-4">No attempts yet. Use the punch console above.</td></tr>
+                <tr><td colspan="8" class="text-center text-muted py-4">{{ 'No attempts yet. Use the punch console above.' | t }}</td></tr>
               }
             </tbody>
           </table>
         </div>
         @if (attemptCount() > limit()) {
-          <div class="text-center py-2"><button type="button" class="btn btn-sm btn-link" (click)="limit.set(limit() + 50)">Show more</button></div>
+          <div class="text-center py-2"><button type="button" class="btn btn-sm btn-link" (click)="limit.set(limit() + 50)">{{ 'Show more' | t }}</button></div>
         }
       }
     </app-card>

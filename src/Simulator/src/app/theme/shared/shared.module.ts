@@ -6,6 +6,7 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 // project import
 import { BreadcrumbComponent } from './components/breadcrumb/breadcrumb.component';
 import { CardComponent } from './components/card/card.component';
+import { TranslatePipe } from 'src/app/core/i18n/t.pipe';
 
 // third party
 import { NgScrollbarModule } from 'ngx-scrollbar';
@@ -25,7 +26,8 @@ import { NgbDropdownModule, NgbNavModule, NgbModule } from '@ng-bootstrap/ng-boo
     NgbDropdownModule,
     NgbNavModule,
     NgbModule,
-    NgScrollbarModule
+    NgScrollbarModule,
+    TranslatePipe
   ],
   exports: [
     CommonModule,
@@ -36,7 +38,8 @@ import { NgbDropdownModule, NgbNavModule, NgbModule } from '@ng-bootstrap/ng-boo
     NgbModule,
     NgbDropdownModule,
     NgbNavModule,
-    NgScrollbarModule
+    NgScrollbarModule,
+    TranslatePipe
   ],
   declarations: []
 })

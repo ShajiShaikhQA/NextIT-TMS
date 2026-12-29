@@ -11,6 +11,8 @@ using NextIT.Middleware.Infrastructure.Persistence;
 using NextIT.Middleware.Infrastructure.Security;
 using NextIT.Middleware.Web.Models;
 
+using static NextIT.Middleware.Web.Localization.Texts;
+
 namespace NextIT.Middleware.Web.Controllers;
 
 /// <summary>Devices: list, details, approve / block, commands, and the punches they sent (Device logs).</summary>
@@ -75,8 +77,8 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
     {
         var device = await db.Devices.FirstOrDefaultAsync(d => d.Id == id, ct);
         if (device is null) return NotFound();
-        if (!DeviceTime.IsKnown(form.TimeZone)) ModelState.AddModelError("Form.TimeZone", "Unknown time zone. Use an IANA name such as Asia/Qatar.");
-        if (!DeviceKinds.IsValid(form.Kind)) ModelState.AddModelError("Form.Kind", "Choose In, Out, In/Out, Enroll or Access Control.");
+        if (!DeviceTime.IsKnown(form.TimeZone)) ModelState.AddModelError("Form.TimeZone", T("Unknown time zone. Use an IANA name such as Asia/Qatar."));
+        if (!DeviceKinds.IsValid(form.Kind)) ModelState.AddModelError("Form.Kind", T("Choose In, Out, In/Out, Enroll or Access Control."));
         if (!ModelState.IsValid)
         {
             var vm = (await LoadDetailAsync(id, ct))!;
@@ -94,7 +96,7 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(User.Identity!.Name!, "Device updated", $"DEV_Devices #{id} {device.SerialNumber}", $"{device.Name}, {device.Location}, {device.TimeZone}, {device.DeviceType}, {device.Direction}", Ip(), ct);
         await accessRules.DeviceChangedAsync(id, User.Identity!.Name!, ct);
-        TempData["Info"] = "Device details saved.";
+        TempData["Info"] = T("Device details saved.");
         return RedirectToAction(nameof(Detail), new { id });
     }
 
@@ -114,7 +116,7 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
         await audit.WriteAsync(User.Identity!.Name!, "Device approved", $"DEV_Devices #{id} {device.SerialNumber}", ip: Ip(), ct: ct);
         await accessRules.DeviceChangedAsync(id, User.Identity!.Name!, ct);
         log.LogInformation("Device {Serial} ({Name}) approved by {User}", device.SerialNumber, device.Name, User.Identity!.Name);
-        TempData["Info"] = $"{device.Name} is approved. Its punches now count.";
+        TempData["Info"] = T("{0} is approved. Its punches now count.", device.Name);
         return RedirectToAction(nameof(Detail), new { id });
     }
 
@@ -130,7 +132,7 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
         await notifications.ResolveAsync($"device-offline:{id}", ct);
         await audit.WriteAsync(User.Identity!.Name!, "Device blocked", $"DEV_Devices #{id} {device.SerialNumber}", ip: Ip(), ct: ct);
         log.LogInformation("Device {Serial} ({Name}) blocked by {User}", device.SerialNumber, device.Name, User.Identity!.Name);
-        TempData["Info"] = $"{device.Name} is blocked. Bridge now refuses its requests.";
+        TempData["Info"] = T("{0} is blocked. Bridge now refuses its requests.", device.Name);
         return RedirectToAction(nameof(Detail), new { id });
     }
 
@@ -143,7 +145,7 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
         device.UpdatedUtc = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(User.Identity!.Name!, "Device unblocked", $"DEV_Devices #{id} {device.SerialNumber}", ip: Ip(), ct: ct);
-        TempData["Info"] = $"{device.Name} is no longer blocked and waits for approval.";
+        TempData["Info"] = T("{0} is no longer blocked and waits for approval.", device.Name);
         return RedirectToAction(nameof(Detail), new { id });
     }
 
@@ -158,21 +160,21 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
         var command = op is null ? null : ZkPushProtocol.CommandFor(op.Key, deviceNow);
         if (op is null || command is null)
         {
-            TempData["Error"] = "Unknown operation.";
+            TempData["Error"] = T("Unknown operation.");
             return RedirectToAction(nameof(Detail), new { id });
         }
         if (device.Status == DeviceStatus.Blocked || (device.Status == DeviceStatus.Pending && !op.ReadOnly))
         {
             TempData["Error"] = device.Status == DeviceStatus.Blocked
-                ? "The device is blocked; unblock and approve it first."
-                : $"Approve the device first. Only \"{ZkPushProtocol.Operations.First(o => o.ReadOnly).Label}\" works while it waits for approval.";
+                ? T("The device is blocked; unblock and approve it first.")
+                : T("Approve the device first. Only \"{0}\" works while it waits for approval.", T(ZkPushProtocol.Operations.First(o => o.ReadOnly).Label));
             return RedirectToAction(nameof(Detail), new { id });
         }
 
         db.DeviceCommands.Add(new DeviceCommand { DeviceId = id, Command = command, CreatedBy = User.Identity!.Name! });
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(User.Identity!.Name!, "Device operation", $"DEV_Devices #{id} {device.SerialNumber}", $"{op.Label}: {command}", Ip(), ct);
-        TempData["Info"] = $"\"{op.Label}\" sent. The device runs it on its next heartbeat (about 10 seconds).";
+        TempData["Info"] = T("\"{0}\" sent. The device runs it on its next heartbeat (about 10 seconds).", T(op.Label));
         return RedirectToAction(nameof(Detail), new { id });
     }
 
@@ -208,7 +210,7 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
         await audit.WriteAsync(User.Identity!.Name!, "Device deleted", $"DEV_Devices #{id} {device.SerialNumber}",
             $"{device.Name}; {punches} punches, {photos} photos removed", Ip(), ct);
         log.LogInformation("Device {Serial} ({Name}) deleted by {User} with {Punches} punches and {Photos} photos", device.SerialNumber, device.Name, User.Identity!.Name, punches, photos);
-        TempData["Info"] = $"{device.Name} deleted with {punches} punch(es) and {photos} photo(s).";
+        TempData["Info"] = T("{0} deleted with {1} punch(es) and {2} photo(s).", device.Name, punches, photos);
         return RedirectToAction(nameof(Index));
     }
 

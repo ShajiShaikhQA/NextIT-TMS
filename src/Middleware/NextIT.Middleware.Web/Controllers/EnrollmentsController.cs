@@ -7,6 +7,8 @@ using NextIT.Middleware.Infrastructure.Security;
 using NextIT.Middleware.Infrastructure.Users;
 using NextIT.Middleware.Web.Models;
 
+using static NextIT.Middleware.Web.Localization.Texts;
+
 namespace NextIT.Middleware.Web.Controllers;
 
 /// <summary>Users → Enrollment requests: users enrolled on a device, waiting for an Admin to approve, merge or reject.</summary>
@@ -56,12 +58,12 @@ public sealed class EnrollmentsController(MiddlewareDbContext db, UserEnrollment
             string.IsNullOrWhiteSpace(department) ? null : department.Trim(), User.Identity!.Name!, ct);
         if (user is null)
         {
-            TempData["Error"] = $"User ID {req.Pin} already belongs to a Bridge user. Use \"Merge into existing user\".";
+            TempData["Error"] = T("User ID {0} already belongs to a Bridge user. Use \"Merge into existing user\".", req.Pin);
             return RedirectToAction(nameof(Detail), new { id });
         }
         await audit.WriteAsync(User.Identity!.Name!, "Enrollment approved", $"USR_EnrollmentRequests #{id}", $"user {user.EmployeeNo} {user.Name}", Ip(), ct);
         await accessRules.UsersChangedAsync(User.Identity!.Name!, ct);
-        TempData["Info"] = $"{user.Name} approved. To copy the user to other devices, tick them below and press \"Push to selected devices\".";
+        TempData["Info"] = T("{0} approved. To copy the user to other devices, tick them below and press \"Push to selected devices\".", user.Name);
         return RedirectToAction("Detail", "Users", new { id = user.Id });
     }
 
@@ -71,11 +73,11 @@ public sealed class EnrollmentsController(MiddlewareDbContext db, UserEnrollment
         var req = await db.EnrollmentRequests.FirstOrDefaultAsync(r => r.Id == id && r.Status == EnrollmentStatus.Pending, ct);
         if (req is null) return RedirectToAction(nameof(Detail), new { id });
         var user = await db.Users.FirstOrDefaultAsync(u => u.EmployeeNo == req.Pin, ct);
-        if (user is null) { TempData["Error"] = "There is no Bridge user with this user ID."; return RedirectToAction(nameof(Detail), new { id }); }
+        if (user is null) { TempData["Error"] = T("There is no Bridge user with this user ID."); return RedirectToAction(nameof(Detail), new { id }); }
         await enrollments.MergeAsync(req, user, User.Identity!.Name!, ct);
         await audit.WriteAsync(User.Identity!.Name!, "Enrollment merged", $"USR_EnrollmentRequests #{id}", $"into user {user.EmployeeNo}", Ip(), ct);
         await accessRules.UsersChangedAsync(User.Identity!.Name!, ct);
-        TempData["Info"] = $"The enrolled templates were added to {user.Name}.";
+        TempData["Info"] = T("The enrolled templates were added to {0}.", user.Name);
         return RedirectToAction("Detail", "Users", new { id = user.Id });
     }
 
@@ -86,7 +88,7 @@ public sealed class EnrollmentsController(MiddlewareDbContext db, UserEnrollment
         if (req is null) return RedirectToAction(nameof(Detail), new { id });
         await enrollments.RejectAsync(req, deleteFromDevice, User.Identity!.Name!, ct);
         await audit.WriteAsync(User.Identity!.Name!, "Enrollment rejected", $"USR_EnrollmentRequests #{id}", $"user ID {req.Pin}; delete from device: {deleteFromDevice}", Ip(), ct);
-        TempData["Info"] = deleteFromDevice ? "Rejected. The device is asked to delete the user." : "Rejected.";
+        TempData["Info"] = deleteFromDevice ? T("Rejected. The device is asked to delete the user.") : T("Rejected.");
         return RedirectToAction(nameof(Index));
     }
 

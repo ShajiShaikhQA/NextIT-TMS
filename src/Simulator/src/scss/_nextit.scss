@@ -41,3 +41,26 @@
   border: 0;
   border-radius: 1.25rem;
 }
+
+// ---------- Arabic (right-to-left) ----------
+// The page direction is set from the chosen language (core/i18n/i18n.ts). The theme's left/right rules are
+// mirrored at build time by postcss-rtlcss (.postcssrc.json); these lines only add the Arabic font and keep
+// codes, serial numbers and times reading left-to-right inside Arabic text.
+/*! rtl:begin:ignore */
+[dir='rtl'] body,
+[dir='rtl'] .btn,
+[dir='rtl'] .form-control,
+[dir='rtl'] .form-select,
+[dir='rtl'] h1, [dir='rtl'] h2, [dir='rtl'] h3, [dir='rtl'] h4, [dir='rtl'] h5, [dir='rtl'] h6 {
+  font-family: 'Noto Sans Arabic', 'Nunito Sans', 'Open Sans', sans-serif;
+}
+[dir='rtl'] code,
+[dir='rtl'] .font-monospace,
+[dir='rtl'] input[type='time'],
+[dir='rtl'] input[type='date'],
+[dir='rtl'] input[type='number'] {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.nextit-lang-menu .dropdown-item.active { font-weight: 600; }
+/*! rtl:end:ignore */

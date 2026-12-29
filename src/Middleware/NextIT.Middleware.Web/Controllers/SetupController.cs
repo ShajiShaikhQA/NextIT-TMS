@@ -6,6 +6,8 @@ using NextIT.Middleware.Infrastructure.Security;
 using NextIT.Middleware.Infrastructure.Setup;
 using NextIT.Middleware.Web.Models;
 
+using static NextIT.Middleware.Web.Localization.Texts;
+
 namespace NextIT.Middleware.Web.Controllers;
 
 /// <summary>
@@ -35,7 +37,7 @@ public sealed class SetupController(
         var existing = store.Load();
         form.HasStoredPassword = existing?.PasswordProtected is not null;
         var errors = form.Validate().ToList();
-        if (errors.Count > 0) return Json(new { ok = false, message = string.Join(" ", errors.Select(e => e.Error)) });
+        if (errors.Count > 0) return Json(new { ok = false, message = string.Join(" ", errors.Select(e => T(e.Error))) });
         var r = await setup.TestAsync(form.ToSettings(existing), form.Password, ct);
         return Json(new { ok = r.Success, message = r.Message });
     }
@@ -46,7 +48,7 @@ public sealed class SetupController(
     {
         var existing = store.Load();
         form.HasStoredPassword = existing?.PasswordProtected is not null;
-        foreach (var (field, error) in form.Validate()) ModelState.AddModelError($"Database.{field}", error);
+        foreach (var (field, error) in form.Validate()) ModelState.AddModelError($"Database.{field}", T(error));
         if (!ModelState.IsValid) return View("Index", new SetupViewModel { Stage = await state.GetAsync(ct), Database = form });
 
         var settings = form.ToSettings(existing);
@@ -76,7 +78,7 @@ public sealed class SetupController(
         if (stage != SetupStage.NeedsAdmin) return RedirectToAction(nameof(Index));
 
         var pwError = UserService.ValidatePassword(form.Password);
-        if (pwError is not null) ModelState.AddModelError("Admin.Password", pwError);
+        if (pwError is not null) ModelState.AddModelError("Admin.Password", T(pwError));
         if (!ModelState.IsValid)
             return View("Index", new SetupViewModel { Stage = stage, Database = DatabaseForm.From(store.Load()), Admin = form });
 
@@ -87,7 +89,7 @@ public sealed class SetupController(
         await audit.WriteAsync(form.UserName, "Setup completed", "Administrator created", ip: HttpContext.Connection.RemoteIpAddress?.ToString(), ct: ct);
         state.Invalidate();
 
-        TempData["Info"] = "Setup is complete. Sign in with the administrator account.";
+        TempData["Info"] = T("Setup is complete. Sign in with the administrator account.");
         return Redirect("/account/login");
     }
 }

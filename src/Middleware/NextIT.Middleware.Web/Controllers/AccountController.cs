@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Mvc;
 using NextIT.Middleware.Infrastructure.Security;
 using NextIT.Middleware.Web.Models;
 
+using static NextIT.Middleware.Web.Localization.Texts;
+
 namespace NextIT.Middleware.Web.Controllers;
 
 [Route("account")]
@@ -24,7 +26,7 @@ public sealed class AccountController(UserService users, AuditService audit) : C
         if (user is null)
         {
             await audit.WriteAsync(form.UserName, "Sign-in failed", ip: ip, ct: ct);
-            ModelState.AddModelError("", "Wrong user name or password.");
+            ModelState.AddModelError("", T("Wrong user name or password."));
             form.Password = "";
             return View(form);
         }
@@ -54,16 +56,16 @@ public sealed class AccountController(UserService users, AuditService audit) : C
     [HttpPost("password")]
     public async Task<IActionResult> Password(ChangePasswordForm form, CancellationToken ct)
     {
-        if (form.NewPassword != form.ConfirmPassword) ModelState.AddModelError(nameof(form.ConfirmPassword), "The two new passwords are not the same.");
-        if (UserService.ValidatePassword(form.NewPassword) is { } rule) ModelState.AddModelError(nameof(form.NewPassword), rule);
+        if (form.NewPassword != form.ConfirmPassword) ModelState.AddModelError(nameof(form.ConfirmPassword), T("The two new passwords are not the same."));
+        if (UserService.ValidatePassword(form.NewPassword) is { } rule) ModelState.AddModelError(nameof(form.NewPassword), T(rule));
         if (!ModelState.IsValid) return View(form);
         if (!await users.ChangePasswordAsync(User.Identity!.Name!, form.CurrentPassword, form.NewPassword, ct))
         {
-            ModelState.AddModelError(nameof(form.CurrentPassword), "The current password is wrong.");
+            ModelState.AddModelError(nameof(form.CurrentPassword), T("The current password is wrong."));
             return View(new ChangePasswordForm());
         }
         await audit.WriteAsync(User.Identity!.Name!, "Password changed", ip: HttpContext.Connection.RemoteIpAddress?.ToString(), ct: ct);
-        TempData["Info"] = "Your password is changed.";
+        TempData["Info"] = T("Your password is changed.");
         return Redirect("/");
     }
 

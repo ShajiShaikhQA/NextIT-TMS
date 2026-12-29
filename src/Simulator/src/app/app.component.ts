@@ -7,10 +7,11 @@ import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { SpinnerComponent } from './theme/shared/components/spinner/spinner.component';
 import { SimApi } from './core/services/sim-api.service';
 import { ProtocolSettingsStore } from './core/services/protocol-settings.service';
+import { TranslatePipe } from 'src/app/core/i18n/t.pipe';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterModule, SpinnerComponent, DatePipe],
+  imports: [RouterModule, SpinnerComponent, DatePipe, TranslatePipe],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss']
 })

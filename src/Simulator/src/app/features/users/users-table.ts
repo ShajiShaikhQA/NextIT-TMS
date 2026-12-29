@@ -9,6 +9,7 @@ import { DeviceStore } from 'src/app/core/services/device-store.service';
 import { UserStore } from 'src/app/core/services/user-store.service';
 import { PhotoLibrary } from 'src/app/core/services/photo-library.service';
 import { UserForm } from '../verification/user-form/user-form';
+import { t } from 'src/app/core/i18n/i18n';
 
 /**
  * The simulator's users (people who can stand at the devices), with the devices each one is stored on.
@@ -103,12 +104,12 @@ export class UsersTable {
       const lib = this.library;
       this.importMessage.set(
         !lib.configured()
-          ? 'No photo folder is set. In NextIT Bridge open Settings → Simulator → Photo folder, enter the folder and save.'
+          ? t('No photo folder is set. In NextIT Bridge open Settings → Simulator → Photo folder, enter the folder and save.')
           : lib.files().length === 0
-            ? 'The photo folder has no images Bridge can read (JPG, PNG, WEBP, GIF or BMP), or the folder was not found.'
+            ? t('The photo folder has no images Bridge can read (JPG, PNG, WEBP, GIF or BMP), or the folder was not found.')
             : n === 0
-              ? 'Every user already has a photo. New users get the next photo from the folder automatically.'
-              : `${n} user(s) got a photo from the folder (${lib.files().length} image(s) in it). New users get the next photo automatically.`
+              ? t('Every user already has a photo. New users get the next photo from the folder automatically.')
+              : t('{count} user(s) got a photo from the folder ({images} image(s) in it). New users get the next photo automatically.', { count: n, images: lib.files().length })
       );
     } finally {
       this.photoBusy.set(false);

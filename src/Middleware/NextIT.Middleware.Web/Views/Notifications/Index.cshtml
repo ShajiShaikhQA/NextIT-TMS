@@ -1,18 +1,18 @@
 @model NotificationListViewModel
 @using NextIT.Middleware.Core.Entities
 @{
-    ViewData["Title"] = "Notifications";
+    ViewData["Title"] = T("Notifications");
     var pages = Math.Max(1, (int)Math.Ceiling(Model.Total / (double)Model.PageSize));
 }
 <div class="card">
     <div class="card-header d-flex align-items-center flex-wrap gap-2">
         <ul class="nav nav-pills flex-grow-1">
-            <li class="nav-item"><a class="nav-link @(Model.UnreadOnly ? "" : "active")" href="?unread=false">All</a></li>
-            <li class="nav-item"><a class="nav-link @(Model.UnreadOnly ? "active" : "")" href="?unread=true">Unread</a></li>
+            <li class="nav-item"><a class="nav-link @(Model.UnreadOnly ? "" : "active")" href="?unread=false">@T("All")</a></li>
+            <li class="nav-item"><a class="nav-link @(Model.UnreadOnly ? "active" : "")" href="?unread=true">@T("Unread")</a></li>
         </ul>
         <form method="post" asp-antiforgery="true" action="/notifications/read-all">
             <input type="hidden" name="returnUrl" value="/notifications" />
-            <button class="btn btn-sm btn-light-primary"><i class="feather icon-check-circle"></i> Mark all as read</button>
+            <button class="btn btn-sm btn-light-primary"><i class="feather icon-check-circle"></i> @T("Mark all as read")</button>
         </form>
     </div>
     <div class="list-group list-group-flush">
@@ -24,7 +24,7 @@
                     <div class="fw-semibold">@n.Title
                         @if (n.ResolvedUtc is not null)
                         {
-                            <span class="badge bg-light-success ms-1">resolved</span>
+                            <span class="badge bg-light-success ms-1">@T("resolved")</span>
                         }
                     </div>
                     @if (n.Message is not null)
@@ -37,15 +37,15 @@
         }
         @if (Model.Items.Count == 0)
         {
-            <div class="p-4 text-center text-muted"><i class="feather icon-bell-off fs-3 d-block mb-2"></i>Nothing here.</div>
+            <div class="p-4 text-center text-muted"><i class="feather icon-bell-off fs-3 d-block mb-2"></i>@T("Nothing here.")</div>
         }
     </div>
     @if (pages > 1)
     {
         <div class="card-footer">
             <ul class="pagination pagination-sm mb-0">
-                <li class="page-item @(Model.Page <= 1 ? "disabled" : "")"><a class="page-link" href="?unread=@Model.UnreadOnly&page=@(Model.Page - 1)">Previous</a></li>
-                <li class="page-item @(Model.Page >= pages ? "disabled" : "")"><a class="page-link" href="?unread=@Model.UnreadOnly&page=@(Model.Page + 1)">Next</a></li>
+                <li class="page-item @(Model.Page <= 1 ? "disabled" : "")"><a class="page-link" href="?unread=@Model.UnreadOnly&page=@(Model.Page - 1)">@T("Previous")</a></li>
+                <li class="page-item @(Model.Page >= pages ? "disabled" : "")"><a class="page-link" href="?unread=@Model.UnreadOnly&page=@(Model.Page + 1)">@T("Next")</a></li>
             </ul>
         </div>
     }

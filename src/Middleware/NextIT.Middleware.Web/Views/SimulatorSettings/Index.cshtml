@@ -1,26 +1,26 @@
 @model NextIT.Middleware.Web.Controllers.SimulatorSettingsViewModel
 @{
-    ViewData["Title"] = "Simulator";
+    ViewData["Title"] = T("Simulator");
 }
 <div class="row">
     <div class="col-xl-6">
         <div class="card">
             <div class="card-header d-flex align-items-center">
-                <h5 class="mb-0 flex-grow-1">Simulator API</h5>
-                <span class="badge @(Model.Enabled ? "bg-success" : "bg-secondary") fs-6">@(Model.Enabled ? "On" : "Off")</span>
+                <h5 class="mb-0 flex-grow-1">@T("Simulator API")</h5>
+                <span class="badge @(Model.Enabled ? "bg-success" : "bg-secondary") fs-6">@T(Model.Enabled ? "On" : "Off")</span>
             </div>
             <div class="card-body">
-                <p>The NextIT simulator keeps its devices, people, punch memory and settings in this database (tables SIM_Devices, SIM_People, SIM_LogBuffer, SIM_Settings) through the Gateway at <code>@Model.GatewayUrl/sim/api</code>.</p>
+                <p>@T("The NextIT simulator keeps its devices, people, punch memory and settings in this database (tables SIM_Devices, SIM_People, SIM_LogBuffer, SIM_Settings) through the Gateway at {0}.", Model.GatewayUrl + "/sim/api")</p>
                 <p class="small text-muted">
                     @(Model.IsDefault
-                        ? "Not set yet: on for development PCs (run from Visual Studio), off on installed servers."
-                        : "Set by an Admin.")
+                        ? T("Not set yet: on for development PCs (run from Visual Studio), off on installed servers.")
+                        : T("Set by an Admin."))
                     Switch it off on customer systems that use only real devices.
                 </p>
                 <form method="post" asp-antiforgery="true" action="/configuration/simulator/enabled">
                     <input type="hidden" name="enabled" value="@(Model.Enabled ? "false" : "true")" />
                     <button class="btn btn-sm @(Model.Enabled ? "btn-outline-secondary" : "btn-primary")">
-                        <i class="feather @(Model.Enabled ? "icon-toggle-left" : "icon-toggle-right")"></i> @(Model.Enabled ? "Switch off" : "Switch on")
+                        <i class="feather @(Model.Enabled ? "icon-toggle-left" : "icon-toggle-right")"></i> @T(Model.Enabled ? "Switch off" : "Switch on")
                     </button>
                 </form>
             </div>
@@ -29,38 +29,38 @@
     <div class="col-xl-6">
         <div class="card">
             <div class="card-header d-flex align-items-center">
-                <h5 class="mb-0 flex-grow-1">Photo folder</h5>
+                <h5 class="mb-0 flex-grow-1">@T("Photo folder")</h5>
                 @if (Model.PhotoFolder is not null)
                 {
-                    <span class="badge @(Model.PhotoFolderExists && Model.PhotoCount > 0 ? "bg-success" : "bg-warning")">@(Model.PhotoFolderExists ? $"{Model.PhotoCount} image(s)" : "folder not found")</span>
+                    <span class="badge @(Model.PhotoFolderExists && Model.PhotoCount > 0 ? "bg-success" : "bg-warning")">@(Model.PhotoFolderExists ? T("{0} image(s)", Model.PhotoCount) : T("folder not found"))</span>
                 }
             </div>
             <div class="card-body">
-                <p>New users in the simulator get the next unused photo from this folder (instead of a drawn avatar). The same photo shows when they check in or out and is sent to Bridge with the punch.</p>
+                <p>@T("New users in the simulator get the next unused photo from this folder (instead of a drawn avatar). The same photo shows when they check in or out and is sent to Bridge with the punch.")</p>
                 <form method="post" asp-antiforgery="true" action="/configuration/simulator/photos">
-                    <label class="form-label small" for="folder">Folder on this PC (JPG, PNG, WEBP, GIF or BMP; up to 10 MB each)</label>
+                    <label class="form-label small" for="folder">@T("Folder on this PC (JPG, PNG, WEBP, GIF or BMP; up to 10 MB each)")</label>
                     <div class="input-group input-group-sm">
-                        <input id="folder" name="folder" class="form-control" value="@Model.PhotoFolder" placeholder="C:\Photos\People" maxlength="400" />
-                        <button class="btn btn-primary"><i class="feather icon-save"></i> Save</button>
+                        <input id="folder" name="folder" class="form-control" value="@Model.PhotoFolder" placeholder="@T("C:\\Photos\\People")" maxlength="400" />
+                        <button class="btn btn-primary"><i class="feather icon-save"></i> @T("Save")</button>
                     </div>
-                    <div class="form-text">The photos stay in the folder; the Gateway reads them. Leave empty and save to use drawn avatars. Use photos you are allowed to use (staff who agreed, licensed or generated faces).</div>
+                    <div class="form-text">@T("The photos stay in the folder; the Gateway reads them. Leave empty and save to use drawn avatars. Use photos you are allowed to use (staff who agreed, licensed or generated faces).")</div>
                 </form>
             </div>
         </div>
     </div>
     <div class="col-xl-6">
         <div class="card">
-            <div class="card-header"><h5 class="mb-0">Simulator data</h5></div>
+            <div class="card-header"><h5 class="mb-0">@T("Simulator data")</h5></div>
             <div class="card-body">
                 <dl class="row mb-3">
-                    <dt class="col-6">Simulated devices</dt><dd class="col-6">@Model.Devices</dd>
-                    <dt class="col-6">People</dt><dd class="col-6">@Model.People</dd>
-                    <dt class="col-6">Punch attempts in device memory</dt><dd class="col-6">@Model.Attempts</dd>
-                    <dt class="col-6">Last change</dt><dd class="col-6">@Display.Local(Model.LastChangeUtc)</dd>
+                    <dt class="col-6">@T("Simulated devices")</dt><dd class="col-6">@Model.Devices</dd>
+                    <dt class="col-6">@T("People")</dt><dd class="col-6">@Model.People</dd>
+                    <dt class="col-6">@T("Punch attempts in device memory")</dt><dd class="col-6">@Model.Attempts</dd>
+                    <dt class="col-6">@T("Last change")</dt><dd class="col-6">@Display.Local(Model.LastChangeUtc)</dd>
                 </dl>
                 <form method="post" asp-antiforgery="true" action="/configuration/simulator/clear"
-                      onsubmit="return confirm('Delete all simulator devices, people, punches and settings? Devices and punches already received by Bridge are kept.');">
-                    <button class="btn btn-sm btn-outline-danger"><i class="feather icon-trash-2"></i> Delete all simulator data</button>
+                      onsubmit="return confirm('@Js("Delete all simulator devices, people, punches and settings? Devices and punches already received by Bridge are kept.")');">
+                    <button class="btn btn-sm btn-outline-danger"><i class="feather icon-trash-2"></i> @T("Delete all simulator data")</button>
                 </form>
             </div>
         </div>

@@ -1,16 +1,42 @@
 <ul class="navbar-nav ms-auto">
   <li>
     <div ngbDropdown placement="auto">
+      <a ngbDropdownToggle href="javascript:void(0)" class="nextit-lang-toggle" [title]="'Language' | t">
+        <i class="icon feather icon-globe"></i>
+        <span class="ms-1">{{ lang === 'ar' ? 'العربية' : 'English' }}</span>
+      </a>
+      <div ngbDropdownMenu class="dropdown-menu-end profile-notification nextit-lang-menu">
+        <div class="pro-head">{{ 'Language' | t }}</div>
+        <ul class="pro-body">
+          @for (l of languages; track l.code) {
+            <li>
+              <a href="javascript:void(0)" ngbDropdownItem [attr.lang]="l.code" [class.active]="l.code === lang" (click)="choose(l.code)">
+                <i class="feather" [class.icon-check]="l.code === lang" [class.icon-circle]="l.code !== lang"></i>
+                {{ l.label }}
+              </a>
+            </li>
+          }
+        </ul>
+        <div class="px-3 pb-3 small text-muted">
+          {{ 'Texts are kept in' | t }}<br />
+          <code dir="ltr">{{ folder }}en.json</code><br />
+          <code dir="ltr">{{ folder }}ar.json</code>
+        </div>
+      </div>
+    </div>
+  </li>
+  <li>
+    <div ngbDropdown placement="auto">
       <a ngbDropdownToggle href="javascript:void(0)">
-        <i class="icon feather icon-bell" title="Notifications"></i>
+        <i class="icon feather icon-bell" [title]="'Notifications' | t"></i>
       </a>
       <div ngbDropdownMenu class="dropdown-menu-end notification">
         <div class="noti-head">
-          <h6 class="d-inline-block m-b-0">Device alerts</h6>
+          <h6 class="d-inline-block m-b-0">{{ 'Device alerts' | t }}</h6>
         </div>
         <ul class="noti-body">
           <li class="notification">
-            <p class="m-b-0 text-muted">No alerts yet.</p>
+            <p class="m-b-0 text-muted">{{ 'No alerts yet.' | t }}</p>
           </li>
         </ul>
       </div>
@@ -30,7 +56,7 @@
           <li>
             <a href="javascript:void(0)" ngbDropdownItem>
               <i class="feather icon-user"></i>
-              Change username
+              {{ 'Change username' | t }}
             </a>
           </li>
         </ul>

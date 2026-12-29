@@ -16,7 +16,7 @@
     btn.addEventListener('click', function () {
       btn.disabled = true;
       out.className = 'test-result alert alert-secondary mt-3';
-      out.textContent = 'Testing connection…';
+      out.textContent = (window.nextitText || {}).testingConnection || 'Testing connection…';
       fetch(btn.getAttribute('data-test-url'), { method: 'POST', body: new FormData(form) })
         .then(function (r) {
           var type = r.headers.get('content-type') || '';
@@ -31,7 +31,7 @@
         })
         .catch(function (e) {
           out.className = 'test-result alert alert-danger mt-3';
-          out.textContent = 'Request failed: ' + (e && e.message ? e.message : e);
+          out.textContent = ((window.nextitText || {}).requestFailed || 'Request failed:') + ' ' + (e && e.message ? e.message : e);
         })
         .finally(function () { btn.disabled = false; });
     });

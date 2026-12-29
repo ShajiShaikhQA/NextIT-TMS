@@ -14,7 +14,8 @@ public sealed class SetupGateMiddleware(RequestDelegate next)
     {
         var path = ctx.Request.Path;
         if (path.StartsWithSegments("/health") || path.StartsWithSegments("/theme") || path.StartsWithSegments("/css")
-            || path.StartsWithSegments("/js") || path.StartsWithSegments("/img") || path.StartsWithSegments("/favicon.ico"))
+            || path.StartsWithSegments("/js") || path.StartsWithSegments("/img") || path.StartsWithSegments("/favicon.ico")
+            || path.StartsWithSegments("/language"))
         {
             await next(ctx);
             return;

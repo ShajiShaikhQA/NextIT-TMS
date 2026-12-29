@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { DEVICE_MODELS, DeviceInput, DeviceUser, VirtualDevice, deviceState, isBufferFull } from '../models/device';
 import { ActivityLog } from './activity-log.service';
 import { SimApi } from './sim-api.service';
+import { t } from 'src/app/core/i18n/i18n';
 
 
 /**
@@ -44,7 +45,7 @@ export class DeviceStore {
       updatedAt: now
     };
     this.save([...this._devices(), device]);
-    this.log.add('Device added', 'info', device);
+    this.log.add(t('Device added'), 'info', device);
     return device;
   }
 
@@ -61,7 +62,7 @@ export class DeviceStore {
       updatedAt: now
     }));
     this.save([...this._devices(), ...created]);
-    this.log.add(`Bulk created ${created.length} device(s)`, 'info');
+    this.log.add(t('Bulk created {count} device(s)', { count: created.length }), 'info');
     return created;
   }
 
@@ -70,7 +71,7 @@ export class DeviceStore {
       this._devices().map((d) => (d.id === id ? { ...d, ...this.clean(input), updatedAt: new Date().toISOString() } : d))
     );
     const d = this.getById(id);
-    if (d) this.log.add('Device settings changed', 'info', d);
+    if (d) this.log.add(t('Device settings changed'), 'info', d);
   }
 
   /** Change runtime fields (status, network, buffer, clock …) without touching settings or the activity log. */
@@ -113,7 +114,7 @@ export class DeviceStore {
   remove(id: string): void {
     const d = this.getById(id);
     this.save(this._devices().filter((x) => x.id !== id));
-    if (d) this.log.add('Device deleted', 'warning', d);
+    if (d) this.log.add(t('Device deleted'), 'warning', d);
   }
 
   /** Random ZKTeco-style serial, e.g. NXT7K2M9QW41, guaranteed unique in this store. */

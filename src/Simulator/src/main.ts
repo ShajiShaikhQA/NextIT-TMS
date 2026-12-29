@@ -11,12 +11,14 @@ import { FleetService } from './app/core/services/fleet.service';
 import { PushService } from './app/core/services/push.service';
 import { AccessService } from './app/core/services/access.service';
 import { SimApi } from './app/core/services/sim-api.service';
+import { loadLanguage } from './app/core/i18n/i18n';
 
 if (environment.production) {
   enableProdMode();
 }
 
-bootstrapApplication(AppComponent, {
+// English or Arabic texts (and the page direction) are loaded before the app starts.
+loadLanguage().then(() => bootstrapApplication(AppComponent, {
   providers: [
     importProvidersFrom(BrowserModule, AppRoutingModule),
     provideAnimations(),
@@ -30,4 +32,4 @@ bootstrapApplication(AppComponent, {
       injector.get(AccessService).start();
     })
   ]
-}).catch((err) => console.error(err));
+})).catch((err) => console.error(err));

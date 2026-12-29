@@ -1,3 +1,4 @@
+/*! rtl:begin:ignore */
 // Simulated terminal display (compact).
 .device-screen {
   background: #1b2330;
@@ -66,7 +67,7 @@
   padding: 2px 8px;
   font-size: 12px;
 
-  i { margin-right: 2px; }
+  i { margin-inline-end: 2px; }
 }
 
 .emp-photo {
@@ -82,3 +83,5 @@
   border-radius: 50%;
   object-fit: cover;
 }
+
+/*! rtl:end:ignore */

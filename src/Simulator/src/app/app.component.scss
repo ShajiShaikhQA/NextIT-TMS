@@ -1,9 +1,10 @@
+/*! rtl:begin:ignore */
 // This file is intentionally left empty to allow customers to add custom CSS if needed.
 
 // Connection to NextIT Bridge (where the simulator's data is stored).
 .bridge-pill {
   position: fixed;
-  right: 16px;
+  inset-inline-end: 16px;
   bottom: 16px;
   z-index: 1050;
   display: flex;
@@ -65,3 +66,5 @@
   color: #664d03;
   border: 1px solid #ffda6a;
 }
+
+/*! rtl:end:ignore */

@@ -5,6 +5,8 @@ using NextIT.Middleware.Infrastructure.Persistence;
 using NextIT.Middleware.Infrastructure.Security;
 using NextIT.Middleware.Web.Models;
 
+using static NextIT.Middleware.Web.Localization.Texts;
+
 namespace NextIT.Middleware.Web.Controllers;
 
 /// <summary>Admin pages for mw.SYS_ErrorLogs (review / resolve) and mw.SYS_Logs (read only).</summary>
@@ -58,7 +60,7 @@ public sealed class MonitoringController(MiddlewareDbContext db, AuditService au
         e.ResolutionNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim()[..Math.Min(note.Trim().Length, 1000)];
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(User.Identity!.Name!, "Error resolved", $"SYS_ErrorLogs #{id}", e.ResolutionNote, HttpContext.Connection.RemoteIpAddress?.ToString(), ct);
-        TempData["Info"] = $"Error #{id} marked as resolved.";
+        TempData["Info"] = T("Error #{0} marked as resolved.", id);
         return RedirectToAction(nameof(Errors));
     }
 
@@ -93,7 +95,7 @@ public sealed class MonitoringController(MiddlewareDbContext db, AuditService au
             .SetProperty(x => x.ResolvedUtc, now)
             .SetProperty(x => x.ResolvedBy, user), ct);
         await audit.WriteAsync(user!, "Errors resolved (bulk)", "SYS_ErrorLogs", $"{count} entries", HttpContext.Connection.RemoteIpAddress?.ToString(), ct);
-        TempData["Info"] = $"{count} error(s) marked as resolved.";
+        TempData["Info"] = T("{0} error(s) marked as resolved.", count);
         return RedirectToAction(nameof(Errors), new { f.Service, f.From, f.To, f.Q });
     }
 

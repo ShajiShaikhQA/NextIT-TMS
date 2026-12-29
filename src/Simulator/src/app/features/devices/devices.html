@@ -2,47 +2,47 @@
   <div class="col-sm-12">
     <app-card [customHeader]="true" blockClass="p-0">
       <div class="app-card-header d-flex flex-wrap align-items-center gap-2 w-100">
-        <h5 class="mb-0 me-auto">Virtual devices <span class="badge bg-primary-subtle text-primary ms-1">{{ store.count() }}</span></h5>
+        <h5 class="mb-0 me-auto">{{ 'Virtual devices' | t }} <span class="badge bg-primary-subtle text-primary ms-1">{{ store.count() }}</span></h5>
         <input
           class="form-control form-control-sm"
           style="max-width: 220px"
-          placeholder="Search name, serial, IP…"
+          [placeholder]="'Search name, serial, IP…' | t"
           [ngModel]="search()"
           (ngModelChange)="search.set($event)"
         />
         <select class="form-select form-select-sm" style="max-width: 150px" [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)">
-          <option value="">All types</option>
-          <option value="Attendance">In / Out / In/Out</option>
-          <option value="Enroll">Enroll</option>
-          <option value="Access">Access Control</option>
+          <option value="">{{ 'All types' | t }}</option>
+          <option value="Attendance">{{ 'In / Out / In/Out' | t }}</option>
+          <option value="Enroll">{{ 'Enroll' | t }}</option>
+          <option value="Access">{{ 'Access Control' | t }}</option>
         </select>
         <button type="button" class="btn btn-primary btn-sm m-0" (click)="add()">
-          <i class="feather icon-plus"></i> Add device
+          <i class="feather icon-plus"></i> {{ 'Add device' | t }}
         </button>
       </div>
 
       @if (store.count() === 0) {
         <div class="text-center py-5">
           <i class="feather icon-tablet f-40 text-muted"></i>
-          <h5 class="mt-3">No virtual devices yet</h5>
-          <p class="text-muted">Add a device, or start with three sample devices.</p>
-          <button type="button" class="btn btn-primary me-2" (click)="add()"><i class="feather icon-plus"></i> Add device</button>
-          <button type="button" class="btn btn-light-primary" (click)="store.addSamples()"><i class="feather icon-zap"></i> Add sample devices</button>
+          <h5 class="mt-3">{{ 'No virtual devices yet' | t }}</h5>
+          <p class="text-muted">{{ 'Add a device, or start with three sample devices.' | t }}</p>
+          <button type="button" class="btn btn-primary me-2" (click)="add()"><i class="feather icon-plus"></i> {{ 'Add device' | t }}</button>
+          <button type="button" class="btn btn-light-primary" (click)="store.addSamples()"><i class="feather icon-zap"></i> {{ 'Add sample devices' | t }}</button>
         </div>
       } @else {
         <div class="table-responsive">
           <table class="table table-hover mb-0">
             <thead>
               <tr>
-                <th>Device</th>
-                <th>Serial</th>
-                <th>Device type</th>
-                <th>Protocol</th>
-                <th>Device clock</th>
-                <th class="text-end">Users</th>
-                <th>Log buffer</th>
-                <th>Status</th>
-                <th class="text-end">Actions</th>
+                <th>{{ 'Device' | t }}</th>
+                <th>{{ 'Serial' | t }}</th>
+                <th>{{ 'Device type' | t }}</th>
+                <th>{{ 'Protocol' | t }}</th>
+                <th>{{ 'Device clock' | t }}</th>
+                <th class="text-end">{{ 'Users' | t }}</th>
+                <th>{{ 'Log buffer' | t }}</th>
+                <th>{{ 'Status' | t }}</th>
+                <th class="text-end">{{ 'Actions' | t }}</th>
               </tr>
             </thead>
             <tbody>
@@ -52,20 +52,20 @@
                     <h6 class="mb-0">{{ d.name }}</h6>
                     <small class="text-muted">{{ d.location || '—' }} · {{ d.model }}</small>
                   </td>
-                  <td><code>{{ d.serialNumber }}</code><br /><small class="text-muted">{{ d.ipAddress || 'no IP' }}</small></td>
+                  <td><code>{{ d.serialNumber }}</code><br /><small class="text-muted">{{ d.ipAddress || ('no IP' | t) }}</small></td>
                   <td>
                     <span class="badge" [class.bg-primary-subtle]="d.type === 'Attendance'" [class.text-primary]="d.type === 'Attendance'"
                       [class.bg-info-subtle]="d.type === 'Enroll'" [class.text-info]="d.type === 'Enroll'"
-                      [class.bg-warning-subtle]="d.type === 'Access'" [class.text-warning]="d.type === 'Access'">{{ kindLabel(d) }}</span>
+                      [class.bg-warning-subtle]="d.type === 'Access'" [class.text-warning]="d.type === 'Access'">{{ kindLabel(d) | t }}</span>
                     @if (d.type === 'Access') {
-                      <div><small class="text-muted">{{ directionLabels[d.direction] }} readers</small></div>
+                      <div><small class="text-muted">{{ '{direction} readers' | t: { direction: (directionLabels[d.direction] | t) } }}</small></div>
                     }
                   </td>
                   <td>
-                    {{ d.protocol }}
+                    {{ d.protocol | t }}
                     @if (d.protocol === 'Pull') {
-                      <div><small class="text-warning" title="NextIT Bridge does not poll Pull devices yet, so this device never connects: users, punches and commands don't reach it.">not connected to Bridge</small></div>
-                      <button type="button" class="btn btn-sm btn-light-warning py-0 mt-1" (click)="usePush(d)">Use Push</button>
+                      <div><small class="text-warning" [title]="'NextIT Bridge does not poll Pull devices yet, so this device never connects: users, punches and commands don\'t reach it.' | t">{{ 'not connected to Bridge' | t }}</small></div>
+                      <button type="button" class="btn btn-sm btn-light-warning py-0 mt-1" (click)="usePush(d)">{{ 'Use Push' | t }}</button>
                     }
                   </td>
                   <td>
@@ -73,37 +73,37 @@
                     <small class="text-muted">
                       {{ d.timeZone }}
                       @if (d.clockOffsetSeconds !== 0) {
-                        <span class="text-danger">({{ d.clockOffsetSeconds > 0 ? '+' : '' }}{{ d.clockOffsetSeconds }}s drift)</span>
+                        <span class="text-danger">({{ d.clockOffsetSeconds > 0 ? '+' : '' }}{{ d.clockOffsetSeconds }}s {{ 'drift' | t }})</span>
                       }
                     </small>
                   </td>
                   <td class="text-end">
-                    <button type="button" class="btn btn-sm btn-link p-0" title="Show the users stored on this device" (click)="showUsers(d)">
+                    <button type="button" class="btn btn-sm btn-link p-0" [title]="'Show the users stored on this device' | t" (click)="showUsers(d)">
                       {{ d.users?.length ?? 0 }} <i class="feather icon-users"></i>
                     </button>
                   </td>
                   <td style="min-width: 120px">
                     <small>{{ d.bufferUsed | number }} / {{ d.bufferCapacity | number }}</small>
                     @if (attendance.queuedCount(d.id) > 0) {
-                      <small class="text-warning ms-1">({{ attendance.queuedCount(d.id) }} queued)</small>
+                      <small class="text-warning ms-1">({{ '{count} queued' | t: { count: attendance.queuedCount(d.id) } }})</small>
                     }
                     <div class="progress" style="height: 5px">
                       <div class="progress-bar" [class.bg-danger]="bufferPercent(d) >= 90" [style.width.%]="bufferPercent(d)"></div>
                     </div>
                   </td>
-                  <td><span class="badge {{ stateBadge[state(d)] }}">{{ state(d) }}</span></td>
+                  <td><span class="badge {{ stateBadge[state(d)] }}">{{ state(d) | t }}</span></td>
                   <td class="text-end text-nowrap">
-                    <button type="button" class="btn btn-light-primary btn-sm me-1" title="Edit" (click)="edit(d)">
+                    <button type="button" class="btn btn-light-primary btn-sm me-1" [title]="'Edit' | t" (click)="edit(d)">
                       <i class="feather icon-edit-2"></i>
                     </button>
-                    <button type="button" class="btn btn-light-danger btn-sm" title="Delete" (click)="remove(d)">
+                    <button type="button" class="btn btn-light-danger btn-sm" [title]="'Delete' | t" (click)="remove(d)">
                       <i class="feather icon-trash-2"></i>
                     </button>
                   </td>
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="9" class="text-center text-muted py-4">No devices match your search.</td>
+                  <td colspan="9" class="text-center text-muted py-4">{{ 'No devices match your search.' | t }}</td>
                 </tr>
               }
             </tbody>

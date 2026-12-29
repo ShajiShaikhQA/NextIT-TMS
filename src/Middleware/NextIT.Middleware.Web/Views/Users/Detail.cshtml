@@ -7,15 +7,15 @@
     var isAdmin = User.CanManage();
 }
 <div class="mb-3 d-flex flex-wrap gap-2 align-items-center">
-    <a href="/users" class="btn btn-sm btn-light"><i class="feather icon-arrow-left"></i> All users</a>
-    <span class="badge @(u.Status == UserStatus.Active ? "bg-light-success" : "bg-light-secondary") fs-6">@u.Status</span>
+    <a href="/users" class="btn btn-sm btn-light"><i class="feather icon-arrow-left"></i> @T("All users")</a>
+    <span class="badge @(u.Status == UserStatus.Active ? "bg-light-success" : "bg-light-secondary") fs-6">@T(u.Status.ToString())</span>
     <span class="text-muted small">ID @u.EmployeeNo · added @Display.Local(u.CreatedUtc, "yyyy-MM-dd") @(u.Source == UserSource.Device ? "from a device" : $"by {u.CreatedBy}")</span>
-    <a href="/access/users/@u.Id" class="btn btn-sm btn-light-primary ms-auto"><i class="feather icon-lock"></i> Door access</a>
+    <a href="/access/users/@u.Id" class="btn btn-sm btn-light-primary ms-auto"><i class="feather icon-lock"></i> @T("Door access")</a>
     @if (isAdmin)
     {
         <form method="post" asp-antiforgery="true" action="/users/@u.Id/delete"
-              onsubmit="return confirm('Delete this user from Bridge and from every device that has the user?');">
-            <button class="btn btn-sm btn-outline-danger"><i class="feather icon-trash-2"></i> Delete user</button>
+              onsubmit="return confirm('@Js("Delete this user from Bridge and from every device that has the user?")');">
+            <button class="btn btn-sm btn-outline-danger"><i class="feather icon-trash-2"></i> @T("Delete user")</button>
         </form>
     }
 </div>
@@ -23,7 +23,7 @@
 <div class="row">
     <div class="col-xl-5">
         <div class="card">
-            <div class="card-header"><h5 class="mb-0">Details</h5></div>
+            <div class="card-header"><h5 class="mb-0">@T("Details")</h5></div>
             <div class="card-body">
                 <form method="post" asp-antiforgery="true" action="/users/@u.Id">
                     <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
@@ -32,22 +32,22 @@
                     </fieldset>
                     @if (isAdmin)
                     {
-                        <button class="btn btn-sm btn-primary mt-3"><i class="feather icon-save"></i> Save</button>
+                        <button class="btn btn-sm btn-primary mt-3"><i class="feather icon-save"></i> @T("Save")</button>
                     }
                 </form>
             </div>
         </div>
         <div class="card">
-            <div class="card-header"><h5 class="mb-0">Fingerprints, face, palm</h5></div>
+            <div class="card-header"><h5 class="mb-0">@T("Fingerprints, face, palm")</h5></div>
             <div class="card-body">
                 @if (Model.Credentials.Count == 0)
                 {
-                    <p class="text-muted small mb-0">Nothing enrolled yet. Enroll the user on a device (the simulator: open a device → Enroll); the templates come back here by themselves.</p>
+                    <p class="text-muted small mb-0">@T("Nothing enrolled yet. Enroll the user on a device (the simulator: open a device → Enroll); the templates come back here by themselves.")</p>
                 }
                 else
                 {
                     <table class="table table-sm small mb-0">
-                        <thead><tr><th>Template</th><th>Format</th><th>Enrolled</th></tr></thead>
+                        <thead><tr><th>@T("Template")</th><th>@T("Format")</th><th>@T("Enrolled")</th></tr></thead>
                         <tbody>
                         @foreach (var c in Model.Credentials)
                         {
@@ -64,19 +64,19 @@
         <div class="card">
             <div class="card-header">
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                    <h5 class="mb-0 me-auto">Devices</h5>
+                    <h5 class="mb-0 me-auto">@T("Devices")</h5>
                     @{
                         var onCount = Model.Devices.Count(r => r.Sync?.State == UserSyncState.Confirmed);
                         var pendingCount = Model.Devices.Count(r => r.Sync?.State is UserSyncState.Waiting or UserSyncState.Sent or UserSyncState.Removing);
                     }
-                    <div class="btn-group btn-group-sm" role="group" aria-label="Filter devices" id="dev-filter">
-                        <button type="button" class="btn btn-primary" data-show="all">All <span class="badge bg-light text-dark">@Model.Devices.Count</span></button>
-                        <button type="button" class="btn btn-light-primary" data-show="on">On device <span class="badge bg-light text-dark">@onCount</span></button>
-                        <button type="button" class="btn btn-light-primary" data-show="off">Not on device <span class="badge bg-light text-dark">@(Model.Devices.Count - onCount - pendingCount)</span></button>
-                        <button type="button" class="btn btn-light-primary" data-show="pending">Pending <span class="badge bg-light text-dark">@pendingCount</span></button>
+                    <div class="btn-group btn-group-sm" role="group" aria-label="@T("Filter devices")" id="dev-filter">
+                        <button type="button" class="btn btn-primary" data-show="all">@T("All") <span class="badge bg-light text-dark">@Model.Devices.Count</span></button>
+                        <button type="button" class="btn btn-light-primary" data-show="on">@T("On device") <span class="badge bg-light text-dark">@onCount</span></button>
+                        <button type="button" class="btn btn-light-primary" data-show="off">@T("Not on device") <span class="badge bg-light text-dark">@(Model.Devices.Count - onCount - pendingCount)</span></button>
+                        <button type="button" class="btn btn-light-primary" data-show="pending">@T("Pending") <span class="badge bg-light text-dark">@pendingCount</span></button>
                     </div>
                 </div>
-                <small class="text-muted">Tick devices, then push the user (with fingerprints and faces) or remove the user. Devices receive it on their next heartbeat.</small>
+                <small class="text-muted">@T("Tick devices, then push the user (with fingerprints and faces) or remove the user. Devices receive it on their next heartbeat.")</small>
             </div>
             <div class="card-body p-0">
                 <form method="post" asp-antiforgery="true" id="sync-form">
@@ -84,9 +84,9 @@
                         <thead>
                             <tr>
                                 <th class="ps-3" style="width:36px">
-                                    @if (isAdmin) { <input type="checkbox" class="form-check-input" title="All shown" onclick="document.querySelectorAll('.dev-check:not(:disabled)').forEach(c => { if (c.closest('tr').style.display !== 'none') c.checked = this.checked; })" /> }
+                                    @if (isAdmin) { <input type="checkbox" class="form-check-input" title="@T("All shown")" onclick="document.querySelectorAll('.dev-check:not(:disabled)').forEach(c => { if (c.closest('tr').style.display !== 'none') c.checked = this.checked; })" /> }
                                 </th>
-                                <th>Device</th><th>Location</th><th>User on device</th><th>Updated</th>
+                                <th>@T("Device")</th><th>@T("Location")</th><th>@T("User on device")</th><th>@T("Updated")</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -104,9 +104,9 @@
                                     @if (isAdmin) { <input type="checkbox" class="form-check-input dev-check" name="deviceIds" value="@r.Device.Id" disabled="@(!approved)" /> }
                                 </td>
                                 <td><a href="/devices/@r.Device.Id">@r.Device.Name</a>
-                                    @if (!approved) { <span class="badge bg-light-warning ms-1">not approved</span> }
-                                    @if (r.Device.Connection == ConnectionState.NeverConnected) { <span class="badge bg-light-secondary ms-1" title="This device has never contacted the Gateway. Users are sent when it connects.">never connected</span> }
-                                    else if (r.Device.Connection == ConnectionState.Offline) { <span class="badge bg-light-danger ms-1" title="Users are sent when the device is back online.">offline</span> }
+                                    @if (!approved) { <span class="badge bg-light-warning ms-1">@T("not approved")</span> }
+                                    @if (r.Device.Connection == ConnectionState.NeverConnected) { <span class="badge bg-light-secondary ms-1" title="@T("This device has never contacted the Gateway. Users are sent when it connects.")">@T("never connected")</span> }
+                                    else if (r.Device.Connection == ConnectionState.Offline) { <span class="badge bg-light-danger ms-1" title="@T("Users are sent when the device is back online.")">@T("offline")</span> }
                                 </td>
                                 <td class="small">@(r.Device.Location ?? "–")</td>
                                 <td>
@@ -118,22 +118,21 @@
                         }
                         @if (Model.Devices.Count == 0)
                         {
-                            <tr><td colspan="5" class="ps-3 text-muted">No devices yet.</td></tr>
+                            <tr><td colspan="5" class="ps-3 text-muted">@T("No devices yet.")</td></tr>
                         }
                         </tbody>
                     </table>
                     @if (Model.Devices.Any(r => r.Device.Connection != ConnectionState.Online && r.Sync?.State is UserSyncState.Waiting or UserSyncState.Removing))
                     {
                         <div class="alert alert-warning small m-3 mb-0">
-                            Some devices are not connected, so the change waits for them. A device is connected when it calls the Gateway (address in NextIT Bridge Manager).
-                            For simulator devices: in the simulator open <strong>Integration → Protocol</strong> and choose <strong>HTTP server</strong> with the address <code>http://localhost:7081</code> (or click <strong>Send to NextIT Bridge</strong> in the yellow message).
+                            @T("Some devices are not connected, so the change waits for them. A device is connected when it calls the Gateway (address in NextIT Bridge Manager). For simulator devices: in the simulator open Integration → Protocol and choose HTTP server with the address {0} (or click Send to NextIT Bridge in the yellow message).", "http://localhost:7081")
                         </div>
                     }
                     @if (isAdmin && Model.Devices.Count > 0)
                     {
                         <div class="p-3 d-flex gap-2 border-top">
-                            <button class="btn btn-sm btn-primary" formaction="/users/@u.Id/push"><i class="feather icon-upload"></i> Push to selected devices</button>
-                            <button class="btn btn-sm btn-outline-danger" formaction="/users/@u.Id/remove" onclick="return confirm('Remove the user from the selected devices?');"><i class="feather icon-user-x"></i> Remove from selected devices</button>
+                            <button class="btn btn-sm btn-primary" formaction="/users/@u.Id/push"><i class="feather icon-upload"></i> @T("Push to selected devices")</button>
+                            <button class="btn btn-sm btn-outline-danger" formaction="/users/@u.Id/remove" onclick="return confirm('@Js("Remove the user from the selected devices?")');"><i class="feather icon-user-x"></i> @T("Remove from selected devices")</button>
                         </div>
                     }
                 </form>
@@ -142,18 +141,18 @@
 
         <div class="card">
             <div class="card-header d-flex align-items-center">
-                <h5 class="mb-0 flex-grow-1">Punches</h5>
-                <a href="/devices/logs?user=@Uri.EscapeDataString(u.EmployeeNo)" class="btn btn-sm btn-light-primary">All @Model.TotalPunches</a>
+                <h5 class="mb-0 flex-grow-1">@T("Punches")</h5>
+                <a href="/devices/logs?user=@Uri.EscapeDataString(u.EmployeeNo)" class="btn btn-sm btn-light-primary">@T("All {0}", Model.TotalPunches)</a>
             </div>
             <div class="card-body p-0">
                 @if (Model.Punches.Count == 0)
                 {
-                    <p class="text-muted small p-3 mb-0">No punches from this user yet.</p>
+                    <p class="text-muted small p-3 mb-0">@T("No punches from this user yet.")</p>
                 }
                 else
                 {
                     <table class="table table-sm mb-0 small">
-                        <thead><tr><th class="ps-3">Device time</th><th>Device</th><th>Punch</th><th>Verified by</th></tr></thead>
+                        <thead><tr><th class="ps-3">@T("Device time")</th><th>@T("Device")</th><th>@T("Punch")</th><th>@T("Verified by")</th></tr></thead>
                         <tbody>
                         @foreach (var p in Model.Punches)
                         {

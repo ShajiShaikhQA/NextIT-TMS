@@ -24,6 +24,8 @@ import { FleetService } from 'src/app/core/services/fleet.service';
 import { PushService } from 'src/app/core/services/push.service';
 import { ActivityLog } from 'src/app/core/services/activity-log.service';
 import { UserStore } from 'src/app/core/services/user-store.service';
+import { TranslatePipe } from 'src/app/core/i18n/t.pipe';
+import { t } from 'src/app/core/i18n/i18n';
 
 /** What the device screen says for each result. */
 const SCREEN: Record<AttemptResult, { title: string; detail: string; ok: boolean }> = {
@@ -74,7 +76,7 @@ const STATE_KEYS: { state: PunchState; short: string; icon: string }[] = [
  */
 @Component({
   selector: 'app-device-terminal',
-  imports: [FormsModule, DecimalPipe],
+  imports: [FormsModule, DecimalPipe, TranslatePipe],
   templateUrl: './device-terminal.html',
   styleUrl: './device-terminal.scss'
 })
@@ -265,16 +267,16 @@ export class DeviceTerminal implements OnInit {
     const pin = this.enrollPin().trim();
     const name = this.enrollName().trim();
     if (!d) return;
-    if (!/^[0-9A-Za-z]{1,24}$/.test(pin)) return this.enrollMessage.set('Enter a user ID (letters and digits).');
-    if (!name) return this.enrollMessage.set('Enter a name.');
+    if (!/^[0-9A-Za-z]{1,24}$/.test(pin)) return this.enrollMessage.set(t('Enter a user ID (letters and digits).'));
+    if (!name) return this.enrollMessage.set(t('Enter a name.'));
     if (!this.enrollUseFinger() && !this.enrollFace() && !this.enrollPalm() && !this.enrollCard().trim() && !this.enrollPassword().trim())
-      return this.enrollMessage.set('Choose at least one: finger, face, palm, card or password.');
+      return this.enrollMessage.set(t('Choose at least one: finger, face, palm, card or password.'));
 
     this.enrollBusy.set(true);
     const steps: string[] = [];
-    if (this.enrollUseFinger()) steps.push(`Place finger ${this.enrollFinger()} three times…`);
-    if (this.enrollFace()) steps.push('Look at the camera…');
-    if (this.enrollPalm()) steps.push('Hold your palm over the sensor…');
+    if (this.enrollUseFinger()) steps.push(t('Place finger {finger} three times…', { finger: this.enrollFinger() }));
+    if (this.enrollFace()) steps.push(t('Look at the camera…'));
+    if (this.enrollPalm()) steps.push(t('Hold your palm over the sensor…'));
     for (const step of steps) {
       this.enrollMessage.set(step);
       await new Promise((r) => setTimeout(r, 700));
@@ -296,7 +298,7 @@ export class DeviceTerminal implements OnInit {
       uploaded: false,
       enrolledAt: new Date().toISOString()
     });
-    this.activity.add(`User ${pin} (${name}) enrolled on the device`, 'success', d);
+    this.activity.add(t('User {id} ({name}) enrolled on the device', { id: pin, name }), 'success', d);
     // A new person also joins the simulator's employees, so they can punch at the devices.
     const factors: Factor[] = [
       ...(this.enrollUseFinger() ? (['Fingerprint'] as Factor[]) : []),
@@ -325,25 +327,25 @@ export class DeviceTerminal implements OnInit {
     this.push.uploadSoon(d.id);
     this.enrollBusy.set(false);
     this.enrolling.set(false);
-    this.enrollMessage.set(`${name} enrolled. Sending to NextIT Bridge…`);
+    this.enrollMessage.set(t('{name} enrolled. Sending to NextIT Bridge…', { name }));
     setTimeout(() => this.enrollMessage.set(null), 4000);
   }
 
   protected removeUser(pin: string): void {
     const d = this.device();
-    if (!d || !confirm(`Delete user ${pin} from this device?`)) return;
+    if (!d || !confirm(t('Delete user {id} from this device?', { id: pin }))) return;
     this.devices.removeDeviceUser(d.id, pin);
-    this.activity.add(`User ${pin} deleted on the device`, 'warning', d);
+    this.activity.add(t('User {id} deleted on the device', { id: pin }), 'warning', d);
   }
 
   protected credentials(u: DeviceUser): string {
     const parts: string[] = [];
     const fingers = userFingers(u);
-    if (fingers.length) parts.push(`finger ${fingers.join(',')}`);
-    if (u.templates['FACE']) parts.push('face');
-    if (u.templates['PALM']) parts.push('palm');
-    if (u.card) parts.push('card');
-    if (u.password) parts.push('password');
+    if (fingers.length) parts.push(t('finger {numbers}', { numbers: fingers.join(',') }));
+    if (u.templates['FACE']) parts.push(t('face'));
+    if (u.templates['PALM']) parts.push(t('palm'));
+    if (u.card) parts.push(t('card'));
+    if (u.password) parts.push(t('password'));
     return parts.join(' · ') || '—';
   }
 
@@ -351,6 +353,10 @@ export class DeviceTerminal implements OnInit {
 
   protected enrolled(u: SimUser): Factor[] {
     return enrolledFactors(u);
+  }
+
+  protected enrolledText(u: SimUser): string {
+    return enrolledFactors(u).map((f) => t(f)).join(', ') || t('nothing');
   }
 
   protected photo(a: VerifyAttempt): string | undefined {

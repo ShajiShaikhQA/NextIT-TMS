@@ -9,6 +9,7 @@ import { AttendanceService } from './attendance.service';
 import { DeviceStore } from './device-store.service';
 import { FleetService } from './fleet.service';
 import { UserStore } from './user-store.service';
+import { t } from 'src/app/core/i18n/i18n';
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 const pick = <T>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
@@ -49,9 +50,9 @@ export class ScenarioService {
   /** Build the events without running them (for the preview count). */
   plan(cfg: ScenarioConfig): { events: ScenarioEvent[]; warning?: string } {
     const devices = this.devices.devices().filter((d) => cfg.deviceIds.includes(d.id));
-    if (devices.length === 0) return { events: [], warning: 'Pick at least one device.' };
+    if (devices.length === 0) return { events: [], warning: t('Pick at least one device.') };
     let people = this.users.users().filter((u) => u.active);
-    if (people.length === 0) return { events: [], warning: 'No active users. Generate and activate users on the Punch Terminal page.' };
+    if (people.length === 0) return { events: [], warning: t('No active users. Generate and activate users on the Punch Terminal page.') };
     if (cfg.employees > 0) people = [...people].sort(() => Math.random() - 0.5).slice(0, cfg.employees);
     if (cfg.type === 'load') return { events: [] };
 
@@ -113,7 +114,7 @@ export class ScenarioService {
   }
 
   start(cfg: ScenarioConfig): string | null {
-    if (this.busy()) return 'A scenario is already running.';
+    if (this.busy()) return t('A scenario is already running.');
     const { events, warning } = this.plan(cfg);
     if (warning) return warning;
     if (cfg.autoStart) this.prepareDevices(cfg.deviceIds);
@@ -136,7 +137,7 @@ export class ScenarioService {
       failed: 0,
       status: 'running'
     });
-    this.activity.add(`Scenario started: ${info.name} (${this._run()!.total} punches)`, 'info');
+    this.activity.add(t('Scenario started: {name} ({count} punches)', { name: t(info.name), count: this._run()!.total }), 'info');
     this.loop();
     return null;
   }
@@ -163,7 +164,7 @@ export class ScenarioService {
     const r = this._run();
     if (r && this.busy()) {
       this._run.set({ ...r, status: 'stopped', finishedAt: new Date().toISOString() });
-      this.activity.add(`Scenario stopped: ${r.name} (${r.done}/${r.total})`, 'warning');
+      this.activity.add(t('Scenario stopped: {name} ({done}/{total})', { name: t(r.name), done: r.done, total: r.total }), 'warning');
     }
     this.queue = [];
   }
@@ -193,7 +194,7 @@ export class ScenarioService {
     if (this.loadCfg) {
       if (r.done >= r.total || Date.now() > this.loadEnd + 2000) return this.finish();
       e = this.loadEvent(this.loadCfg);
-      if (!e) return this.finish('No running device or active user for the load test.');
+      if (!e) return this.finish(t('No running device or active user for the load test.'));
     } else {
       e = this.queue.shift();
       if (!e) return this.finish();
@@ -225,7 +226,7 @@ export class ScenarioService {
     const r = this._run();
     if (r) {
       this._run.set({ ...r, status: 'finished', finishedAt: new Date().toISOString() });
-      this.activity.add(reason ?? `Scenario finished: ${r.name} — ${r.matched} matched, ${r.failed} failed`, reason ? 'warning' : 'success');
+      this.activity.add(reason ?? t('Scenario finished: {name} — {matched} matched, {failed} failed', { name: t(r.name), matched: r.matched, failed: r.failed }), reason ? 'warning' : 'success');
     }
     return false;
   }

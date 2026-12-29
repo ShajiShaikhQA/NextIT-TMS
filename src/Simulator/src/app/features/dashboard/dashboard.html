@@ -2,12 +2,12 @@
   @for (card of cards(); track card.title) {
     <div class="col-md-6 col-xl-3">
       <app-card [hidHeader]="true" cardClass="{{ card.background }} order-card">
-        <h6 class="text-white">{{ card.title }}</h6>
+        <h6 class="text-white">{{ card.title | t }}</h6>
         <h2 class="text-end text-white">
           <i class="feather {{ card.icon }} float-start"></i>
           <span>{{ card.value }}</span>
         </h2>
-        <p class="m-b-0">{{ card.text }}</p>
+        <p class="m-b-0">{{ card.text | t }}</p>
       </app-card>
     </div>
   }
@@ -15,28 +15,28 @@
   <div class="col-xl-8 col-md-12">
     <app-card [customHeader]="true" blockClass="p-0">
       <div class="app-card-header d-flex align-items-center w-100">
-        <h5 class="mb-0 me-auto">Recent activity</h5>
-        <a routerLink="/fleet" class="f-13">Open Fleet Control</a>
+        <h5 class="mb-0 me-auto">{{ 'Recent activity' | t }}</h5>
+        <a routerLink="/fleet" class="f-13">{{ 'Open Fleet Control' | t }}</a>
       </div>
       <div class="table-responsive">
         <table class="table table-hover mb-0">
           <thead>
             <tr>
-              <th>Time</th>
-              <th>Device</th>
-              <th>Event</th>
+              <th>{{ 'Time' | t }}</th>
+              <th>{{ 'Device' | t }}</th>
+              <th>{{ 'Event' | t }}</th>
             </tr>
           </thead>
           <tbody>
             @for (e of recent(); track e.id) {
               <tr>
                 <td class="text-nowrap text-muted">{{ e.at | date: 'dd/MM HH:mm:ss' }}</td>
-                <td>{{ e.deviceName || 'Fleet' }}</td>
+                <td>{{ e.deviceName || ('Fleet' | t) }}</td>
                 <td><span class="badge me-2" [class]="'bg-' + e.level">&nbsp;</span>{{ e.message }}</td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="3" class="text-center text-muted py-4">No activity yet. Add a device and start it in Fleet Control.</td>
+                <td colspan="3" class="text-center text-muted py-4">{{ 'No activity yet. Add a device and start it in Fleet Control.' | t }}</td>
               </tr>
             }
           </tbody>
@@ -46,25 +46,25 @@
   </div>
 
   <div class="col-xl-4 col-md-12">
-    <app-card cardTitle="Middleware link">
+    <app-card [cardTitle]="'Middleware link' | t">
       <div class="d-flex align-items-center">
         <i class="feather icon-link f-30 me-3" [class.text-c-green]="connected() > 0" [class.text-c-red]="connected() === 0"></i>
         <div>
-          <h4 class="mb-0">{{ connected() }} device(s) connected</h4>
+          <h4 class="mb-0">{{ '{count} device(s) connected' | t: { count: connected() } }}</h4>
           <span class="text-muted">
-            {{ protocol().mode === 'mock' ? 'Built-in mock server' : protocol().serverUrl }}
-            @if (!protocol().enabled) { · Push disabled }
+            {{ protocol().mode === 'mock' ? ('Built-in mock server' | t) : protocol().serverUrl }}
+            @if (!protocol().enabled) { · {{ 'Push disabled' | t }} }
           </span>
-          <br /><a routerLink="/protocol" class="f-13">Open Protocol</a>
+          <br /><a routerLink="/protocol" class="f-13">{{ 'Open Protocol' | t }}</a>
         </div>
       </div>
     </app-card>
-    <app-card cardTitle="Device logs">
+    <app-card [cardTitle]="'Device logs' | t">
       <div class="d-flex align-items-center">
         <i class="feather icon-server f-30 text-c-blue me-3"></i>
         <div>
           <h4 class="mb-0">{{ bufferedLogs() | number }}</h4>
-          <span class="text-muted">stored on devices · {{ queuedLogs() }} waiting to be sent</span>
+          <span class="text-muted">{{ 'stored on devices · {count} waiting to be sent' | t: { count: queuedLogs() } }}</span>
         </div>
       </div>
     </app-card>

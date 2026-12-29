@@ -4,8 +4,8 @@
     <div class="neu-device">
       <div class="dev-head">
         <span class="brand">NextIT</span>
-        <span class="cam" title="Face camera" [class.flash]="busySensor() === 'Face'"></span>
-        <span class="led" [class.led-on]="state() === 'Online'" [class.led-off]="state() === 'Offline'" [class.led-boot]="state() === 'Rebooting'" [title]="state()"></span>
+        <span class="cam" [title]="'Face camera' | t" [class.flash]="busySensor() === 'Face'"></span>
+        <span class="led" [class.led-on]="state() === 'Online'" [class.led-off]="state() === 'Offline'" [class.led-boot]="state() === 'Rebooting'" [title]="state() | t"></span>
       </div>
 
       <!-- Screen -->
@@ -14,19 +14,19 @@
           @if (d.status === 'Rebooting') {
             <div class="screen-center">
               <div class="spinner-border spinner-border-sm mb-2"></div>
-              <div>Starting… {{ rebootLeft() }}s</div>
+              <div>{{ 'Starting… {seconds}s' | t: { seconds: rebootLeft() } }}</div>
             </div>
           } @else if (!on()) {
-            <div class="screen-center dim">Device off</div>
+            <div class="screen-center dim">{{ 'Device off' | t }}</div>
           } @else {
             <div class="status-bar">
               <span class="text-truncate">{{ d.name }}</span>
               <span class="icons">
-                <i class="feather" [class.icon-wifi]="d.network === 'Connected'" [class.icon-wifi-off]="d.network === 'Lost'" [title]="'Network ' + d.network"></i>
+                <i class="feather" [class.icon-wifi]="d.network === 'Connected'" [class.icon-wifi-off]="d.network === 'Lost'" [title]="'Network {state}' | t: { state: (d.network | t) }"></i>
                 @if (d.protocol === 'Push') {
-                  <i class="feather icon-link" [class.dim]="!session()?.handshakeDone" title="Middleware link"></i>
+                  <i class="feather icon-link" [class.dim]="!session()?.handshakeDone" [title]="'Middleware link' | t"></i>
                 }
-                <span [class.text-danger]="full()" title="Log memory">{{ bufferPct() }}%</span>
+                <span [class.text-danger]="full()" [title]="'Log memory' | t">{{ bufferPct() }}%</span>
               </span>
             </div>
 
@@ -38,14 +38,14 @@
                 }
                 <div class="result-title">
                   <i class="feather" [class.icon-check-circle]="s.ok" [class.icon-x-circle]="!s.ok"></i>
-                  {{ s.ok && a.door ? 'Access granted' : s.title }}
+                  {{ (s.ok && a.door ? 'Access granted' : s.title) | t }}
                 </div>
                 <div class="result-name">{{ a.userName || a.userId }}</div>
                 <div class="result-sub">
                   @if (a.log) {
-                    {{ a.log.punchState }} · {{ a.log.deviceTime.slice(11) }}
+                    {{ a.log.punchState | t }} · {{ a.log.deviceTime.slice(11) }}
                   } @else {
-                    {{ s.detail }}
+                    {{ s.detail | t }}
                   }
                 </div>
               </div>
@@ -53,12 +53,12 @@
               <div class="idle">
                 <div class="time">{{ clock().slice(11, 16) }}<small>{{ clock().slice(16) }}</small></div>
                 <div class="date">{{ clock().slice(0, 10) }}</div>
-                <div class="state-chip">{{ isAccess() ? 'Access · ' + (d.direction === 'InOut' ? reader() : d.direction) : currentState() }}</div>
+                <div class="state-chip">{{ isAccess() ? ('Access' | t) + ' · ' + ((d.direction === 'InOut' ? reader() : d.direction) | t) : (currentState() | t) }}</div>
                 <div class="entry">
                   @if (entry()) {
-                    ID: <strong>{{ entry() }}</strong><span class="caret">_</span>
+                    {{ 'ID' | t }}: <strong>{{ entry() }}</strong><span class="caret">_</span>
                   } @else {
-                    <span class="dim">Place finger, show face or tap card</span>
+                    <span class="dim">{{ 'Place finger, show face or tap card' | t }}</span>
                   }
                 </div>
               </div>
@@ -72,25 +72,25 @@
         <div class="state-keys">
           @for (k of stateKeys; track k.state) {
             <button type="button" class="neu-btn" [class.pressed]="chosenState() === k.state" [disabled]="!on()" (click)="pickState(k.state)">
-              <i class="feather {{ k.icon }}"></i> {{ k.short }}
+              <i class="feather {{ k.icon }}"></i> {{ k.short | t }}
             </button>
           }
         </div>
       } @else {
         <div class="state-keys access">
           @if (d.direction === 'InOut') {
-            <button type="button" class="neu-btn" [class.pressed]="reader() === 'In'" (click)="reader.set('In')"><i class="feather icon-log-in"></i> In</button>
-            <button type="button" class="neu-btn" [class.pressed]="reader() === 'Out'" (click)="reader.set('Out')"><i class="feather icon-log-out"></i> Out</button>
+            <button type="button" class="neu-btn" [class.pressed]="reader() === 'In'" (click)="reader.set('In')"><i class="feather icon-log-in"></i> {{ 'In' | t }}</button>
+            <button type="button" class="neu-btn" [class.pressed]="reader() === 'Out'" (click)="reader.set('Out')"><i class="feather icon-log-out"></i> {{ 'Out' | t }}</button>
           }
           @if (doors().length > 1) {
             <select class="neu-input" [ngModel]="doorNumber()" (ngModelChange)="doorNumber.set(+$event)">
               @for (door of doors(); track door.id) {
-                <option [value]="door.number">Door {{ door.number }}</option>
+                <option [value]="door.number">{{ 'Door {number}' | t: { number: door.number } }}</option>
               }
             </select>
           }
-          <button type="button" class="neu-btn" [class.pressed]="duress()" (click)="duress.set(!duress())" title="Duress finger / PIN: door opens, silent alarm">
-            <i class="feather icon-alert-triangle"></i> Duress
+          <button type="button" class="neu-btn" [class.pressed]="duress()" (click)="duress.set(!duress())" [title]="'Duress finger / PIN: door opens, silent alarm' | t">
+            <i class="feather icon-alert-triangle"></i> {{ 'Duress' | t }}
           </button>
         </div>
       }
@@ -100,17 +100,17 @@
         @for (k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫']; track k) {
           <button type="button" class="neu-key" [disabled]="!on()" (click)="key(k)">{{ k }}</button>
         }
-        <button type="button" class="neu-key ok" [class.pressed]="busySensor() === 'PIN'" [disabled]="!on()" (click)="pin()" title="Verify with user ID + PIN">
-          <i class="feather icon-hash"></i> PIN / OK
+        <button type="button" class="neu-key ok" [class.pressed]="busySensor() === 'PIN'" [disabled]="!on()" (click)="pin()" [title]="'Verify with user ID + PIN' | t">
+          <i class="feather icon-hash"></i> {{ 'PIN / OK' | t }}
         </button>
       </div>
 
       <!-- Sensors -->
       <div class="sensors">
         @for (s of sensors; track s.factor) {
-          <button type="button" class="neu-sensor" [class.pressed]="busySensor() === s.factor" [disabled]="!on()" (click)="sense(s.factor)" [title]="s.label">
+          <button type="button" class="neu-sensor" [class.pressed]="busySensor() === s.factor" [disabled]="!on()" (click)="sense(s.factor)" [title]="s.label | t">
             <i class="feather {{ s.icon }}"></i>
-            <span>{{ s.label }}</span>
+            <span>{{ s.label | t }}</span>
           </button>
         }
       </div>
@@ -120,73 +120,73 @@
     <!-- ===== Tester panel ===== -->
     <div class="neu-side">
       <div class="neu-card">
-        <label class="neu-label">Person at the device</label>
+        <label class="neu-label">{{ 'Person at the device' | t }}</label>
         <div class="d-flex align-items-center gap-2">
           @if (person(); as p) { <img [src]="p.photo" class="avatar" alt="" /> }
           <select class="neu-input flex-grow-1" [ngModel]="person()?.userId ?? ''" (ngModelChange)="personId.set($event)">
             @if (peopleOnDevice().length) {
-              <optgroup label="Users on this device">
+              <optgroup [label]="'Users on this device' | t">
                 @for (u of peopleOnDevice(); track u.id) {
                   <option [value]="u.userId">{{ u.userId }} · {{ u.name }}</option>
                 }
               </optgroup>
             }
             @if (peopleElsewhere().length) {
-              <optgroup label="Not on this device">
+              <optgroup [label]="'Not on this device' | t">
                 @for (u of peopleElsewhere(); track u.id) {
                   <option [value]="u.userId">{{ u.userId }} · {{ u.name }}</option>
                 }
               </optgroup>
             }
             @if (!people().length) {
-              <option value="">No active users</option>
+              <option value="">{{ 'No active users' | t }}</option>
             }
           </select>
         </div>
         @if (person(); as p) {
-          <small class="muted">Enrolled: {{ enrolled(p).join(', ') || 'nothing' }}</small>
+          <small class="muted">{{ 'Enrolled' | t }}: {{ enrolledText(p) }}</small>
         }
-        <small class="muted d-block mt-1">Sensors identify this person. Type a user ID on the keypad first to try someone else.</small>
+        <small class="muted d-block mt-1">{{ 'Sensors identify this person. Type a user ID on the keypad first to try someone else.' | t }}</small>
 
-        <label class="neu-label mt-3">Result</label>
+        <label class="neu-label mt-3">{{ 'Result' | t }}</label>
         <select class="neu-input" [ngModel]="outcome()" (ngModelChange)="outcome.set($event)">
           @for (o of outcomes; track o) {
-            <option [value]="o">{{ o === 'Auto' ? 'Auto (by enrollment)' : o }}</option>
+            <option [value]="o">{{ (o === 'Auto' ? 'Auto (by enrollment)' : o) | t }}</option>
           }
         </select>
 
-        <label class="neu-label mt-3">Verify mode</label>
+        <label class="neu-label mt-3">{{ 'Verify mode' | t }}</label>
         <select class="neu-input" [ngModel]="combo()" (ngModelChange)="combo.set($event)">
-          <option value="">Single — the sensor you press</option>
+          <option value="">{{ 'Single — the sensor you press' | t }}</option>
           @for (m of combos; track m.key) {
-            <option [value]="m.key">{{ m.label }}</option>
+            <option [value]="m.key">{{ m.label | t }}</option>
           }
         </select>
         @if (!isAccess()) {
-          <small class="muted d-block mt-2">No state key pressed = Auto by time ({{ autoNow() }}).</small>
+          <small class="muted d-block mt-2">{{ 'No state key pressed = Auto by time ({state}).' | t: { state: (autoNow() | t) } }}</small>
         }
       </div>
 
       <div class="neu-card mt-3">
-        <label class="neu-label">Last punches on this device</label>
+        <label class="neu-label">{{ 'Last punches on this device' | t }}</label>
         @for (a of recent(); track a.id) {
           <div class="recent">
             @if (photo(a); as ph) { <img [src]="ph" class="avatar-sm" alt="" /> }
             <span class="text-truncate me-auto">{{ a.userName || a.userId }} <span class="muted">· {{ a.deviceTime.slice(11) }}</span></span>
-            <span class="pill" [class.pill-ok]="a.result === 'Match'" [class.pill-bad]="a.result !== 'Match'">{{ a.log ? a.log.punchState : a.result }}</span>
+            <span class="pill" [class.pill-ok]="a.result === 'Match'" [class.pill-bad]="a.result !== 'Match'">{{ (a.log ? a.log.punchState : a.result) | t }}</span>
           </div>
         } @empty {
-          <small class="muted">No punches yet.</small>
+          <small class="muted">{{ 'No punches yet.' | t }}</small>
         }
       </div>
 
       <!-- Users in device memory and enrollment -->
       <div class="neu-card mt-3">
         <div class="d-flex align-items-center mb-2">
-          <label class="neu-label mb-0 me-auto">Users on this device ({{ deviceUsers().length }})</label>
+          <label class="neu-label mb-0 me-auto">{{ 'Users on this device ({count})' | t: { count: deviceUsers().length } }}</label>
           @if (!enrolling()) {
-            <button type="button" class="neu-btn sm primary" [disabled]="!on()" (click)="startEnroll()" title="Enroll a user on this device">
-              <i class="feather icon-user-plus"></i> Enroll
+            <button type="button" class="neu-btn sm primary" [disabled]="!on()" (click)="startEnroll()" [title]="'Enroll a user on this device' | t">
+              <i class="feather icon-user-plus"></i> {{ 'Enroll' | t }}
             </button>
           }
         </div>
@@ -194,33 +194,33 @@
         @if (enrolling()) {
           <div class="enroll-form">
             <select class="neu-input mb-2" [ngModel]="enrollPersonId()" (ngModelChange)="pickEnrollPerson($event)">
-              <option value="">New person…</option>
+              <option value="">{{ 'New person…' | t }}</option>
               @for (p of people(); track p.id) {
-                <option [value]="p.id">{{ p.name }} (ID {{ p.userId }})</option>
+                <option [value]="p.id">{{ p.name }} ({{ 'ID' | t }} {{ p.userId }})</option>
               }
             </select>
             <div class="d-flex gap-2 mb-2">
-              <input class="neu-input w-35" placeholder="User ID" [ngModel]="enrollPin()" (ngModelChange)="enrollPin.set($event)" />
-              <input class="neu-input flex-grow-1" placeholder="Name" [ngModel]="enrollName()" (ngModelChange)="enrollName.set($event)" />
+              <input class="neu-input w-35" [placeholder]="'User ID' | t" [ngModel]="enrollPin()" (ngModelChange)="enrollPin.set($event)" />
+              <input class="neu-input flex-grow-1" [placeholder]="'Name' | t" [ngModel]="enrollName()" (ngModelChange)="enrollName.set($event)" />
             </div>
             <div class="enroll-checks mb-2">
-              <label><input type="checkbox" [ngModel]="enrollUseFinger()" (ngModelChange)="enrollUseFinger.set($event)" /> Finger</label>
+              <label><input type="checkbox" [ngModel]="enrollUseFinger()" (ngModelChange)="enrollUseFinger.set($event)" /> {{ 'Finger' | t }}</label>
               <select class="neu-input sm" [disabled]="!enrollUseFinger()" [ngModel]="enrollFinger()" (ngModelChange)="enrollFinger.set(+$event)">
                 @for (n of fingerNumbers; track n) {
                   <option [value]="n">{{ n }}</option>
                 }
               </select>
-              <label><input type="checkbox" [ngModel]="enrollFace()" (ngModelChange)="enrollFace.set($event)" /> Face</label>
-              <label><input type="checkbox" [ngModel]="enrollPalm()" (ngModelChange)="enrollPalm.set($event)" /> Palm</label>
-              <label><input type="checkbox" [ngModel]="enrollAdmin()" (ngModelChange)="enrollAdmin.set($event)" /> Device admin</label>
+              <label><input type="checkbox" [ngModel]="enrollFace()" (ngModelChange)="enrollFace.set($event)" /> {{ 'Face' | t }}</label>
+              <label><input type="checkbox" [ngModel]="enrollPalm()" (ngModelChange)="enrollPalm.set($event)" /> {{ 'Palm' | t }}</label>
+              <label><input type="checkbox" [ngModel]="enrollAdmin()" (ngModelChange)="enrollAdmin.set($event)" /> {{ 'Device admin' | t }}</label>
             </div>
             <div class="d-flex gap-2 mb-2">
-              <input class="neu-input flex-grow-1" placeholder="Card number (optional)" [ngModel]="enrollCard()" (ngModelChange)="enrollCard.set($event)" />
-              <input class="neu-input flex-grow-1" placeholder="Password (optional)" [ngModel]="enrollPassword()" (ngModelChange)="enrollPassword.set($event)" />
+              <input class="neu-input flex-grow-1" [placeholder]="'Card number (optional)' | t" [ngModel]="enrollCard()" (ngModelChange)="enrollCard.set($event)" />
+              <input class="neu-input flex-grow-1" [placeholder]="'Password (optional)' | t" [ngModel]="enrollPassword()" (ngModelChange)="enrollPassword.set($event)" />
             </div>
             <div class="d-flex gap-2">
-              <button type="button" class="neu-btn sm success" [disabled]="enrollBusy() || !on()" (click)="enroll()"><i class="feather icon-check"></i> Enroll</button>
-              <button type="button" class="neu-btn sm" [disabled]="enrollBusy()" (click)="enrolling.set(false)">Cancel</button>
+              <button type="button" class="neu-btn sm success" [disabled]="enrollBusy() || !on()" (click)="enroll()"><i class="feather icon-check"></i> {{ 'Enroll' | t }}</button>
+              <button type="button" class="neu-btn sm" [disabled]="enrollBusy()" (click)="enrolling.set(false)">{{ 'Cancel' | t }}</button>
             </div>
           </div>
         }
@@ -231,16 +231,16 @@
         @for (u of deviceUsers(); track u.pin) {
           <div class="recent">
             <span class="text-truncate me-auto">
-              {{ u.name || '(no name)' }} <span class="muted">· ID {{ u.pin }}{{ u.privilege === 'Admin' ? ' · admin' : '' }}</span>
-              <span class="muted d-block">{{ credentials(u) }}{{ u.source === 'server' ? ' · from Bridge' : '' }}</span>
+              {{ u.name || ('(no name)' | t) }} <span class="muted">· {{ 'ID' | t }} {{ u.pin }}{{ u.privilege === 'Admin' ? ' · ' + ('admin' | t) : '' }}</span>
+              <span class="muted d-block">{{ credentials(u) }}{{ u.source === 'server' ? ' · ' + ('from Bridge' | t) : '' }}</span>
             </span>
             @if (!u.uploaded) {
-              <span class="pill me-1">sending…</span>
+              <span class="pill me-1">{{ 'sending…' | t }}</span>
             }
-            <button type="button" class="neu-btn sm" title="Delete from this device" (click)="removeUser(u.pin)"><i class="feather icon-trash-2"></i></button>
+            <button type="button" class="neu-btn sm" [title]="'Delete from this device' | t" (click)="removeUser(u.pin)"><i class="feather icon-trash-2"></i></button>
           </div>
         } @empty {
-          <small class="muted">No users stored on this device yet. Enroll one, or push users from NextIT Bridge.</small>
+          <small class="muted">{{ 'No users stored on this device yet. Enroll one, or push users from NextIT Bridge.' | t }}</small>
         }
       </div>
     </div>
@@ -249,65 +249,65 @@
     @if (admin()) {
       <div class="neu-admin">
         <div class="neu-card">
-          <label class="neu-label">Power</label>
+          <label class="neu-label">{{ 'Power' | t }}</label>
           <div class="d-flex gap-2 flex-wrap">
             @if (d.status === 'Stopped') {
-              <button type="button" class="neu-btn success" (click)="fleet.powerOn(d)"><i class="feather icon-play"></i> Start</button>
+              <button type="button" class="neu-btn success" (click)="fleet.powerOn(d)"><i class="feather icon-play"></i> {{ 'Start' | t }}</button>
             } @else {
-              <button type="button" class="neu-btn" (click)="fleet.powerOff(d)"><i class="feather icon-square"></i> Stop</button>
+              <button type="button" class="neu-btn" (click)="fleet.powerOff(d)"><i class="feather icon-square"></i> {{ 'Stop' | t }}</button>
             }
-            <button type="button" class="neu-btn warning" [disabled]="d.status !== 'Running'" (click)="fleet.reboot(d)"><i class="feather icon-rotate-cw"></i> Reboot</button>
+            <button type="button" class="neu-btn warning" [disabled]="d.status !== 'Running'" (click)="fleet.reboot(d)"><i class="feather icon-rotate-cw"></i> {{ 'Reboot' | t }}</button>
           </div>
         </div>
 
         <div class="neu-card mt-3">
-          <label class="neu-label">Network</label>
+          <label class="neu-label">{{ 'Network' | t }}</label>
           <button type="button" class="neu-btn w-100" [class.success]="d.network === 'Connected'" [class.danger]="d.network === 'Lost'" (click)="fleet.toggleNetwork(d)">
             <i class="feather" [class.icon-wifi]="d.network === 'Connected'" [class.icon-wifi-off]="d.network === 'Lost'"></i>
-            {{ d.network === 'Connected' ? 'Connected — click to cut' : 'Lost — click to restore' }}
+            {{ (d.network === 'Connected' ? 'Connected — click to cut' : 'Lost — click to restore') | t }}
           </button>
           @if (d.protocol === 'Push') {
             <small class="muted d-block mt-2">
-              Middleware: {{ session()?.handshakeDone ? 'connected' : 'not connected' }} · heartbeat {{ ago(session()?.lastHeartbeatOk) }}
+              {{ 'Middleware' | t }}: {{ (session()?.handshakeDone ? 'connected' : 'not connected') | t }} · {{ 'heartbeat' | t }} {{ ago(session()?.lastHeartbeatOk) }}
             </small>
           } @else {
-            <small class="muted d-block mt-2">Pull device — the middleware polls it.</small>
+            <small class="muted d-block mt-2">{{ 'Pull device — the middleware polls it.' | t }}</small>
           }
         </div>
 
         <div class="neu-card mt-3">
-          <label class="neu-label">Clock drift {{ d.clockOffsetSeconds !== 0 ? '(' + (d.clockOffsetSeconds > 0 ? '+' : '') + d.clockOffsetSeconds + 's)' : '' }}</label>
-          <div class="d-flex gap-1 flex-wrap">
+          <label class="neu-label">{{ 'Clock drift' | t }} {{ d.clockOffsetSeconds !== 0 ? '(' + (d.clockOffsetSeconds > 0 ? '+' : '') + d.clockOffsetSeconds + 's)' : '' }}</label>
+          <div class="d-flex gap-1 flex-wrap" dir="ltr">
             <button type="button" class="neu-btn sm" (click)="fleet.adjustClock(d, -300)">−5m</button>
             <button type="button" class="neu-btn sm" (click)="fleet.adjustClock(d, -60)">−1m</button>
-            <button type="button" class="neu-btn sm primary" (click)="fleet.resetClock(d)">Sync</button>
+            <button type="button" class="neu-btn sm primary" (click)="fleet.resetClock(d)">{{ 'Sync' | t }}</button>
             <button type="button" class="neu-btn sm" (click)="fleet.adjustClock(d, 60)">+1m</button>
             <button type="button" class="neu-btn sm" (click)="fleet.adjustClock(d, 300)">+5m</button>
           </div>
         </div>
 
         <div class="neu-card mt-3">
-          <label class="neu-label">Log memory</label>
+          <label class="neu-label">{{ 'Log memory' | t }}</label>
           <div class="neu-progress"><div [style.width.%]="bufferPct()" [class.bad]="bufferPct() >= 90"></div></div>
-          <small class="muted d-block my-1">{{ d.bufferUsed | number }} / {{ d.bufferCapacity | number }} · {{ queued() }} waiting to send</small>
+          <small class="muted d-block my-1">{{ d.bufferUsed | number }} / {{ d.bufferCapacity | number }} · {{ '{count} waiting to send' | t: { count: queued() } }}</small>
           <div class="d-flex gap-2">
-            <button type="button" class="neu-btn sm danger" [disabled]="full()" (click)="fleet.fillBuffer(d)">Fill</button>
-            <button type="button" class="neu-btn sm" [disabled]="d.bufferUsed === 0" (click)="fleet.clearBuffer(d)">Delete logs</button>
+            <button type="button" class="neu-btn sm danger" [disabled]="full()" (click)="fleet.fillBuffer(d)">{{ 'Fill' | t }}</button>
+            <button type="button" class="neu-btn sm" [disabled]="d.bufferUsed === 0" (click)="fleet.clearBuffer(d)">{{ 'Delete logs' | t }}</button>
           </div>
         </div>
 
         <div class="neu-card mt-3 info">
-          <label class="neu-label">Device info</label>
-          <div><span>Type</span>{{ kindLabel(d) }}{{ d.type === 'Access' ? ' · ' + (d.direction === 'InOut' ? 'In/Out' : d.direction) + ' readers' : '' }}</div>
-          <div><span>Model</span>{{ d.model }} ({{ d.firmware }})</div>
-          <div><span>IP</span>{{ d.ipAddress || '—' }}</div>
-          <div><span>Protocol</span>{{ d.protocol }}</div>
-          <div><span>Time zone</span>{{ d.timeZone }}</div>
-          <div><span>Location</span>{{ d.location || '—' }}</div>
+          <label class="neu-label">{{ 'Device info' | t }}</label>
+          <div><span>{{ 'Type' | t }}</span>{{ kindLabel(d) | t }}{{ d.type === 'Access' ? ' · ' + ((d.direction === 'InOut' ? 'In/Out readers' : '{direction} readers') | t: { direction: (d.direction | t) }) : '' }}</div>
+          <div><span>{{ 'Model' | t }}</span>{{ d.model }} ({{ d.firmware }})</div>
+          <div><span>{{ 'IP' | t }}</span>{{ d.ipAddress || '—' }}</div>
+          <div><span>{{ 'Protocol' | t }}</span>{{ d.protocol | t }}</div>
+          <div><span>{{ 'Time zone' | t }}</span>{{ d.timeZone }}</div>
+          <div><span>{{ 'Location' | t }}</span>{{ d.location || '—' }}</div>
         </div>
       </div>
     }
   </div>
 } @else {
-  <p class="text-muted p-3">Device not found.</p>
+  <p class="text-muted p-3">{{ 'Device not found.' | t }}</p>
 }

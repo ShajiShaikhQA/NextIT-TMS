@@ -1,64 +1,64 @@
 @model DashboardViewModel
 @{
-    ViewData["Title"] = "Dashboard";
+    ViewData["Title"] = T("Dashboard");
 }
 @if (Model.OpenErrors > 0 && User.IsInRole("Admin"))
 {
     <div class="alert alert-danger d-flex align-items-center">
         <i class="feather icon-alert-triangle me-2"></i>
-        <div class="flex-grow-1"><strong>@Model.OpenErrors</strong> unresolved error(s) in the error log.</div>
-        <a href="/monitoring/errors" class="btn btn-sm btn-danger">Review errors</a>
+        <div class="flex-grow-1">@T("{0} unresolved error(s) in the error log.", Model.OpenErrors)</div>
+        <a href="/monitoring/errors" class="btn btn-sm btn-danger">@T("Review errors")</a>
     </div>
 }
 @if (Model.PendingEnrollments > 0)
 {
     <div class="alert alert-warning d-flex align-items-center">
         <i class="feather icon-user-plus me-2"></i>
-        <div class="flex-grow-1"><strong>@Model.PendingEnrollments</strong> new user(s) enrolled on devices, waiting for approval.</div>
-        <a href="/users/enrollments" class="btn btn-sm btn-warning">Review users</a>
+        <div class="flex-grow-1">@T("{0} new user(s) enrolled on devices, waiting for approval.", Model.PendingEnrollments)</div>
+        <a href="/users/enrollments" class="btn btn-sm btn-warning">@T("Review users")</a>
     </div>
 }
 @if (Model.DevicesPending > 0)
 {
     <div class="alert alert-warning d-flex align-items-center">
         <i class="feather icon-tablet me-2"></i>
-        <div class="flex-grow-1"><strong>@Model.DevicesPending</strong> device(s) waiting for approval.</div>
-        <a href="/devices?status=pending" class="btn btn-sm btn-warning">Review devices</a>
+        <div class="flex-grow-1">@T("{0} device(s) waiting for approval.", Model.DevicesPending)</div>
+        <a href="/devices?status=pending" class="btn btn-sm btn-warning">@T("Review devices")</a>
     </div>
 }
 <div class="row">
     <div class="col-md-6 col-xl-3">
         <a href="/devices" class="card text-reset"><div class="card-body">
-            <h6 class="mb-2 text-muted">Devices online</h6><h3 class="mb-0">@Model.DevicesOnline <small class="text-muted">of @Model.Devices</small></h3>
+            <h6 class="mb-2 text-muted">@T("Devices online")</h6><h3 class="mb-0">@Model.DevicesOnline <small class="text-muted">of @Model.Devices</small></h3>
         </div></a>
     </div>
     <div class="col-md-6 col-xl-3">
         <a href="/devices?status=pending" class="card text-reset"><div class="card-body">
-            <h6 class="mb-2 text-muted">Waiting for approval</h6><h3 class="mb-0">@Model.DevicesPending</h3>
+            <h6 class="mb-2 text-muted">@T("Waiting for approval")</h6><h3 class="mb-0">@Model.DevicesPending</h3>
         </div></a>
     </div>
     <div class="col-md-6 col-xl-3">
         <a href="/devices/logs?from=@DateTime.Today.ToString("yyyy-MM-dd")" class="card text-reset"><div class="card-body">
-            <h6 class="mb-2 text-muted">Punches today</h6><h3 class="mb-0">@Model.PunchesToday</h3>
+            <h6 class="mb-2 text-muted">@T("Punches today")</h6><h3 class="mb-0">@Model.PunchesToday</h3>
         </div></a>
     </div>
     <div class="col-md-6 col-xl-3">
         <a href="/users" class="card text-reset"><div class="card-body">
-            <h6 class="mb-2 text-muted">Users</h6><h3 class="mb-0">@Model.Users @if (Model.PendingEnrollments > 0) { <small class="text-warning">+@Model.PendingEnrollments waiting</small> }</h3>
+            <h6 class="mb-2 text-muted">@T("Users")</h6><h3 class="mb-0">@Model.Users @if (Model.PendingEnrollments > 0) { <small class="text-warning">@T("+{0} waiting", Model.PendingEnrollments)</small> }</h3>
         </div></a>
     </div>
     <div class="col-md-6 col-xl-3">
         <div class="card"><div class="card-body">
-            <h6 class="mb-2 text-muted">Waiting to send to TMS</h6><h3 class="mb-0">@Model.PendingOutbox</h3>
+            <h6 class="mb-2 text-muted">@T("Waiting to send to TMS")</h6><h3 class="mb-0">@Model.PendingOutbox</h3>
         </div></div>
     </div>
 
     <div class="col-xl-7">
         <div class="card">
-            <div class="card-header"><h5 class="mb-0">Services</h5></div>
+            <div class="card-header"><h5 class="mb-0">@T("Services")</h5></div>
             <div class="card-body p-0">
                 <table class="table table-hover mb-0">
-                    <thead><tr><th class="ps-4">Service</th><th>Machine</th><th>Version</th><th>Last seen (UTC)</th></tr></thead>
+                    <thead><tr><th class="ps-4">@T("Service")</th><th>@T("Machine")</th><th>@T("Version")</th><th>@T("Last seen (UTC)")</th></tr></thead>
                     <tbody>
                     @foreach (var s in Model.Services)
                     {
@@ -66,30 +66,30 @@
                             <td class="ps-4"><span class="svc-dot @(s.Alive ? "on" : "")"></span>@s.Name</td>
                             <td>@(string.IsNullOrEmpty(s.Machine) ? "—" : s.Machine)</td>
                             <td>@(string.IsNullOrEmpty(s.Version) ? "—" : s.Version)</td>
-                            <td>@(s.LastSeenUtc?.ToString("yyyy-MM-dd HH:mm:ss") ?? "not started")</td>
+                            <td>@(s.LastSeenUtc?.ToString("yyyy-MM-dd HH:mm:ss") ?? T("not started"))</td>
                         </tr>
                     }
                     </tbody>
                 </table>
             </div>
             <div class="card-footer small text-muted">
-                Green = reported in the last 45 seconds. The <strong>Gateway</strong> (@Model.GatewayUrl) is the service devices and the simulator connect to; the <strong>Worker</strong> runs background jobs.
+                @T("Green = reported in the last 45 seconds. The Gateway ({0}) is the service devices and the simulator connect to; the Worker runs background jobs.", Model.GatewayUrl)
             </div>
         </div>
     </div>
 
     <div class="col-xl-5">
         <div class="card">
-            <div class="card-header"><h5 class="mb-0">Database</h5></div>
+            <div class="card-header"><h5 class="mb-0">@T("Database")</h5></div>
             <div class="card-body">
                 <dl class="row mb-0">
-                    <dt class="col-5">Server</dt><dd class="col-7">@Model.Server</dd>
-                    <dt class="col-5">Database</dt><dd class="col-7">@Model.Database</dd>
-                    <dt class="col-5">Authentication</dt><dd class="col-7">@Model.Authentication</dd>
+                    <dt class="col-5">@T("Server")</dt><dd class="col-7">@Model.Server</dd>
+                    <dt class="col-5">@T("Database")</dt><dd class="col-7">@Model.Database</dd>
+                    <dt class="col-5">@T("Authentication")</dt><dd class="col-7">@Model.Authentication</dd>
                 </dl>
                 @if (User.IsInRole("Admin"))
                 {
-                    <a href="/configuration/database" class="btn btn-sm btn-light-primary mt-3"><i class="feather icon-settings"></i> Change</a>
+                    <a href="/configuration/database" class="btn btn-sm btn-light-primary mt-3"><i class="feather icon-settings"></i> @T("Change")</a>
                 }
             </div>
         </div>

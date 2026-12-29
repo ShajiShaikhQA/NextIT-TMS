@@ -6,6 +6,8 @@ using NextIT.Middleware.Infrastructure.Persistence;
 using NextIT.Middleware.Infrastructure.Security;
 using NextIT.Middleware.Web.Models;
 
+using static NextIT.Middleware.Web.Localization.Texts;
+
 namespace NextIT.Middleware.Web.Controllers;
 
 /// <summary>
@@ -58,22 +60,22 @@ public sealed class OperatorsController(MiddlewareDbContext db, AuditService aud
         var user = isNew ? null : await db.AppUsers.FirstOrDefaultAsync(x => x.Id == form.Id, ct);
         if (!isNew && user is null) return NotFound();
 
-        if (!Roles.All.Contains(form.Role)) ModelState.AddModelError(nameof(form.Role), "Choose Admin or Operator.");
+        if (!Roles.All.Contains(form.Role)) ModelState.AddModelError(nameof(form.Role), T("Choose Admin or Operator."));
         if (await db.AppUsers.AnyAsync(u => u.UserName == form.UserName && u.Id != (form.Id ?? 0), ct))
-            ModelState.AddModelError(nameof(form.UserName), "This user name is already used.");
+            ModelState.AddModelError(nameof(form.UserName), T("This user name is already used."));
         if (isNew || !string.IsNullOrEmpty(form.Password))
         {
-            if (UserService.ValidatePassword(form.Password) is { } rule) ModelState.AddModelError(nameof(form.Password), rule);
-            else if (form.Password != form.ConfirmPassword) ModelState.AddModelError(nameof(form.ConfirmPassword), "The two passwords are not the same.");
+            if (UserService.ValidatePassword(form.Password) is { } rule) ModelState.AddModelError(nameof(form.Password), T(rule));
+            else if (form.Password != form.ConfirmPassword) ModelState.AddModelError(nameof(form.ConfirmPassword), T("The two passwords are not the same."));
         }
         if (user is not null && user.UserName == Me)
         {
-            if (!form.IsActive) ModelState.AddModelError(nameof(form.IsActive), "You cannot deactivate your own account.");
-            if (form.Role != Roles.Admin && user.Role == Roles.Admin) ModelState.AddModelError(nameof(form.Role), "You cannot remove Admin from your own account.");
+            if (!form.IsActive) ModelState.AddModelError(nameof(form.IsActive), T("You cannot deactivate your own account."));
+            if (form.Role != Roles.Admin && user.Role == Roles.Admin) ModelState.AddModelError(nameof(form.Role), T("You cannot remove Admin from your own account."));
         }
         if (user is { Role: Roles.Admin, IsActive: true } && (form.Role != Roles.Admin || !form.IsActive)
             && !await db.AppUsers.AnyAsync(u => u.Id != user.Id && u.Role == Roles.Admin && u.IsActive, ct))
-            ModelState.AddModelError(nameof(form.Role), "Bridge needs at least one active Admin.");
+            ModelState.AddModelError(nameof(form.Role), T("Bridge needs at least one active Admin."));
         if (!ModelState.IsValid)
         {
             form.Password = form.ConfirmPassword = null;
@@ -102,7 +104,7 @@ public sealed class OperatorsController(MiddlewareDbContext db, AuditService aud
 
         await audit.WriteAsync(Me, isNew ? "Operator added" : "Operator changed", $"SYS_AppUsers #{user.Id} {user.UserName}",
             $"{user.DisplayName}, {user.Role}, {(user.IsActive ? "active" : "inactive")}{(isNew || string.IsNullOrEmpty(form.Password) ? "" : ", password reset")}", Ip(), ct);
-        TempData["Info"] = isNew ? $"{user.DisplayName} can now sign in as {user.UserName}." : $"{user.DisplayName} saved.";
+        TempData["Info"] = isNew ? T("{0} can now sign in as {1}.", user.DisplayName, user.UserName) : T("{0} saved.", user.DisplayName);
         return RedirectToAction(nameof(Index));
     }
 
@@ -111,9 +113,9 @@ public sealed class OperatorsController(MiddlewareDbContext db, AuditService aud
     {
         var user = await db.AppUsers.FirstOrDefaultAsync(x => x.Id == id, ct);
         if (user is null) return NotFound();
-        if (!active && user.UserName == Me) TempData["Error"] = "You cannot deactivate your own account.";
+        if (!active && user.UserName == Me) TempData["Error"] = T("You cannot deactivate your own account.");
         else if (!active && user.Role == Roles.Admin && !await db.AppUsers.AnyAsync(u => u.Id != id && u.Role == Roles.Admin && u.IsActive, ct))
-            TempData["Error"] = "Bridge needs at least one active Admin.";
+            TempData["Error"] = T("Bridge needs at least one active Admin.");
         else
         {
             user.IsActive = active;
@@ -121,7 +123,7 @@ public sealed class OperatorsController(MiddlewareDbContext db, AuditService aud
             user.UpdatedBy = Me;
             await db.SaveChangesAsync(ct);
             await audit.WriteAsync(Me, active ? "Operator activated" : "Operator deactivated", $"SYS_AppUsers #{id} {user.UserName}", ip: Ip(), ct: ct);
-            TempData["Info"] = active ? $"{user.DisplayName} can sign in again." : $"{user.DisplayName} can no longer sign in (signed out now).";
+            TempData["Info"] = active ? T("{0} can sign in again.", user.DisplayName) : T("{0} can no longer sign in (signed out now).", user.DisplayName);
         }
         return RedirectToAction(nameof(Index));
     }

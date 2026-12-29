@@ -1,3 +1,4 @@
+/*! rtl:begin:ignore */
 // Neumorphic device UI (soft UI). Palette after Themesberg "Neumorphism UI" (MIT): base #e6e7ee,
 // shadows #b8b9be / #ffffff, text #44476a. Styles are scoped to this component only.
 
@@ -284,7 +285,7 @@ $inset: inset 2px 2px 5px $dark, inset -3px -3px 7px $light;
 .muted { color: $muted; font-size: 0.75rem; }
 
 .avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; box-shadow: $raised-sm; }
-.avatar-sm { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; margin-right: 0.4rem; }
+.avatar-sm { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; margin-inline-end: 0.4rem; }
 
 .recent {
   display: flex;
@@ -344,3 +345,5 @@ $inset: inset 2px 2px 5px $dark, inset -3px -3px 7px $light;
   color: #2a7a5c;
   font-weight: 600;
 }
+
+/*! rtl:end:ignore */

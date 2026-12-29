@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Html;
 using NextIT.Middleware.Core.Entities;
 using NextIT.Middleware.Infrastructure.Notifications;
 
+using static NextIT.Middleware.Web.Localization.Texts;
+
 namespace NextIT.Middleware.Web.Models;
 
 public sealed class DeviceListViewModel
@@ -105,12 +107,12 @@ public static class Display
     /// <summary>"just now", "5 min ago", "3 h ago", "2 days ago".</summary>
     public static string Ago(DateTime? utc)
     {
-        if (utc is null) return "never";
+        if (utc is null) return T("never");
         var d = DateTime.UtcNow - utc.Value;
-        if (d.TotalSeconds < 45) return "just now";
-        if (d.TotalMinutes < 60) return $"{(int)d.TotalMinutes} min ago";
-        if (d.TotalHours < 24) return $"{(int)d.TotalHours} h ago";
-        return $"{(int)d.TotalDays} day{((int)d.TotalDays == 1 ? "" : "s")} ago";
+        if (d.TotalSeconds < 45) return T("just now");
+        if (d.TotalMinutes < 60) return T("{0} min ago", (int)d.TotalMinutes);
+        if (d.TotalHours < 24) return T("{0} h ago", (int)d.TotalHours);
+        return (int)d.TotalDays == 1 ? T("1 day ago") : T("{0} days ago", (int)d.TotalDays);
     }
 
     public static string Local(DateTime? utc, string format = "yyyy-MM-dd HH:mm:ss") => utc is null ? "–" : utc.Value.ToLocalTime().ToString(format);
@@ -140,16 +142,16 @@ public static class Display
 
     public static string DirectionText(string direction) => direction switch
     {
-        "In" => "In only",
-        "Out" => "Out only",
-        _ => "In and out"
+        "In" => T("In only"),
+        "Out" => T("Out only"),
+        _ => T("In and out")
     };
 
     public static string ConnectionText(ConnectionState c) => c switch
     {
-        ConnectionState.Online => "Online",
-        ConnectionState.Offline => "Offline",
-        _ => "Never connected"
+        ConnectionState.Online => T("Online"),
+        ConnectionState.Offline => T("Offline"),
+        _ => T("Never connected")
     };
 
     public static string CommandBadge(CommandStatus s) => s switch

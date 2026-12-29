@@ -1,20 +1,20 @@
 @model List<NextIT.Middleware.Infrastructure.Access.UserAccessSummary>
 @using NextIT.Middleware.Core.Entities
 @{
-    ViewData["Title"] = "User access";
+    ViewData["Title"] = T("User access");
 }
 <partial name="_Nav" />
 <div class="card">
     <div class="card-body pb-2">
         <form method="get" class="row g-2 align-items-center">
-            <div class="col-md-6"><input name="q" value="@ViewData["Q"]" class="form-control form-control-sm" placeholder="Search name, user ID or department" /></div>
-            <div class="col-md-2 d-grid"><button class="btn btn-sm btn-primary"><i class="feather icon-search"></i> Search</button></div>
-            <div class="col-md-4 text-md-end small text-muted">Who may open which door, from the access groups.</div>
+            <div class="col-md-6"><input name="q" value="@ViewData["Q"]" class="form-control form-control-sm" placeholder="@T("Search name, user ID or department")" /></div>
+            <div class="col-md-2 d-grid"><button class="btn btn-sm btn-primary"><i class="feather icon-search"></i> @T("Search")</button></div>
+            <div class="col-md-4 text-md-end small text-muted">@T("Who may open which door, from the access groups.")</div>
         </form>
     </div>
     <div class="card-body p-0 border-top table-responsive">
         <table class="table table-hover mb-0 align-middle">
-            <thead><tr><th class="ps-3">User</th><th>Department</th><th>Doors allowed</th><th>Access groups</th><th>Status</th><th class="pe-3"></th></tr></thead>
+            <thead><tr><th class="ps-3">@T("User")</th><th>@T("Department")</th><th>@T("Doors allowed")</th><th>@T("Access groups")</th><th>@T("Status")</th><th class="pe-3"></th></tr></thead>
             <tbody>
             @foreach (var r in Model)
             {
@@ -29,11 +29,11 @@
                         </div>
                     </td>
                     <td>@r.Groups</td>
-                    <td><span class="badge @(r.User.Status == UserStatus.Active ? "bg-success" : "bg-secondary")">@r.User.Status</span></td>
-                    <td class="pe-3 text-end"><a href="/access/users/@r.User.Id" class="btn btn-sm btn-light-primary">Door access</a></td>
+                    <td><span class="badge @(r.User.Status == UserStatus.Active ? "bg-success" : "bg-secondary")">@T(r.User.Status.ToString())</span></td>
+                    <td class="pe-3 text-end"><a href="/access/users/@r.User.Id" class="btn btn-sm btn-light-primary">@T("Door access")</a></td>
                 </tr>
             }
-            @if (Model.Count == 0) { <tr><td colspan="6" class="text-center text-muted py-4">No users match. Users are added under <a href="/users">Users</a>.</td></tr> }
+            @if (Model.Count == 0) { <tr><td colspan="6" class="text-center text-muted py-4">@T("No users match. Users are added under Users.") <a href="/users">@T("Users")</a></td></tr> }
             </tbody>
         </table>
     </div>

@@ -10,27 +10,27 @@
     var conn = Display.Effective(d, Model.OfflineAfterSeconds);
 }
 <div class="mb-3 d-flex flex-wrap gap-2 align-items-center">
-    <a href="/devices" class="btn btn-sm btn-light"><i class="feather icon-arrow-left"></i> All devices</a>
-    <span class="badge @Display.StatusBadge(d.Status) fs-6">@(d.Status == DeviceStatus.Pending ? "Waiting for approval" : d.Status.ToString())</span>
-    <span class="ms-1"><span class="svc-dot @Display.ConnectionDot(conn)"></span>@Display.ConnectionText(conn) · last contact @Display.Ago(d.LastSeenUtc)</span>
+    <a href="/devices" class="btn btn-sm btn-light"><i class="feather icon-arrow-left"></i> @T("All devices")</a>
+    <span class="badge @Display.StatusBadge(d.Status) fs-6">@T(d.Status == DeviceStatus.Pending ? "Waiting for approval" : d.Status.ToString())</span>
+    <span class="ms-1"><span class="svc-dot @Display.ConnectionDot(conn)"></span>@Display.ConnectionText(conn) · @T("last contact") @Display.Ago(d.LastSeenUtc)</span>
     @if (isAdmin)
     {
         <div class="ms-auto d-flex gap-2">
             @if (d.Status != DeviceStatus.Approved)
             {
-                <form method="post" asp-antiforgery="true" action="/devices/@d.Id/approve"><button class="btn btn-sm btn-success"><i class="feather icon-check"></i> Approve</button></form>
+                <form method="post" asp-antiforgery="true" action="/devices/@d.Id/approve"><button class="btn btn-sm btn-success"><i class="feather icon-check"></i> @T("Approve")</button></form>
             }
             <form method="post" asp-antiforgery="true" action="/devices/@d.Id/delete"
-                  onsubmit="return confirm('Delete this device and all its punches, photos and history from Bridge? This cannot be undone. If the device is still running and connects again, it comes back as a new device waiting for approval.');">
-                <button class="btn btn-sm btn-outline-danger"><i class="feather icon-trash-2"></i> Delete</button>
+                  onsubmit="return confirm('@Js("Delete this device and all its punches, photos and history from Bridge? This cannot be undone. If the device is still running and connects again, it comes back as a new device waiting for approval.")');">
+                <button class="btn btn-sm btn-outline-danger"><i class="feather icon-trash-2"></i> @T("Delete")</button>
             </form>
             @if (d.Status != DeviceStatus.Blocked)
             {
-                <form method="post" asp-antiforgery="true" action="/devices/@d.Id/block" onsubmit="return confirm('Block this device? Bridge will refuse its requests.');"><button class="btn btn-sm btn-outline-danger"><i class="feather icon-slash"></i> Block</button></form>
+                <form method="post" asp-antiforgery="true" action="/devices/@d.Id/block" onsubmit="return confirm('@Js("Block this device? Bridge will refuse its requests.")');"><button class="btn btn-sm btn-outline-danger"><i class="feather icon-slash"></i> @T("Block")</button></form>
             }
             else
             {
-                <form method="post" asp-antiforgery="true" action="/devices/@d.Id/unblock"><button class="btn btn-sm btn-outline-secondary"><i class="feather icon-rotate-ccw"></i> Unblock</button></form>
+                <form method="post" asp-antiforgery="true" action="/devices/@d.Id/unblock"><button class="btn btn-sm btn-outline-secondary"><i class="feather icon-rotate-ccw"></i> @T("Unblock")</button></form>
             }
         </div>
     }
@@ -38,33 +38,33 @@
 
 @if (d.Status == DeviceStatus.Pending)
 {
-    <div class="alert alert-warning">This device is waiting for approval. Its punches are stored but marked as coming from an unapproved device. Check the details, then approve it.</div>
+    <div class="alert alert-warning">@T("This device is waiting for approval. Its punches are stored but marked as coming from an unapproved device. Check the details, then approve it.")</div>
 }
 else if (d.Status == DeviceStatus.Blocked)
 {
-    <div class="alert alert-danger">This device is blocked. Bridge answers its requests with "blocked" and stores nothing.</div>
+    <div class="alert alert-danger">@T("This device is blocked. Bridge answers its requests with \"blocked\" and stores nothing.")</div>
 }
 
 <div class="row">
     <div class="col-xl-5">
         <div class="card">
-            <div class="card-header"><h5 class="mb-0">Details</h5></div>
+            <div class="card-header"><h5 class="mb-0">@T("Details")</h5></div>
             <div class="card-body">
                 <form method="post" asp-antiforgery="true" action="/devices/@d.Id">
                     <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
                     <fieldset disabled="@(!isAdmin)">
                     <div class="mb-2">
-                        <label class="form-label small" for="Form_Name">Name</label>
+                        <label class="form-label small" for="Form_Name">@T("Name")</label>
                         <input asp-for="Form.Name" class="form-control form-control-sm" />
                         <span asp-validation-for="Form.Name" class="text-danger small"></span>
                     </div>
                     <div class="mb-2">
-                        <label class="form-label small" for="Form_Location">Location</label>
-                        <input asp-for="Form.Location" class="form-control form-control-sm" placeholder="e.g. Head office, main entrance" />
+                        <label class="form-label small" for="Form_Location">@T("Location")</label>
+                        <input asp-for="Form.Location" class="form-control form-control-sm" placeholder="@T("e.g. Head office, main entrance")" />
                     </div>
                     <div class="row g-2 mb-2">
                         <div class="col-7">
-                            <label class="form-label small" for="Form_TimeZone">Time zone of the device clock</label>
+                            <label class="form-label small" for="Form_TimeZone">@T("Time zone of the device clock")</label>
                             <select asp-for="Form.TimeZone" class="form-select form-select-sm">
                                 @foreach (var z in zones)
                                 {
@@ -74,63 +74,63 @@ else if (d.Status == DeviceStatus.Blocked)
                             <span asp-validation-for="Form.TimeZone" class="text-danger small"></span>
                         </div>
                         <div class="col-5">
-                            <label class="form-label small" for="Form_Kind">Device type</label>
+                            <label class="form-label small" for="Form_Kind">@T("Device type")</label>
                             <select asp-for="Form.Kind" class="form-select form-select-sm" onchange="document.getElementById('form-readers').classList.toggle('d-none', this.value !== 'Access')">
-                                @foreach (var (value, label) in NextIT.Middleware.Core.Devices.DeviceKinds.All) { <option value="@value">@label</option> }
+                                @foreach (var (value, label) in NextIT.Middleware.Core.Devices.DeviceKinds.All) { <option value="@value">@T(label)</option> }
                             </select>
                             <span asp-validation-for="Form.Kind" class="text-danger small"></span>
                         </div>
                     </div>
                     <div class="row g-2 mb-2">
                         <div class="col-7 @(Model.Form.Kind == "Access" ? "" : "d-none")" id="form-readers">
-                            <label class="form-label small" for="Form_Direction">Door readers</label>
+                            <label class="form-label small" for="Form_Direction">@T("Door readers")</label>
                             <select asp-for="Form.Direction" class="form-select form-select-sm">
-                                <option value="InOut">In and out</option>
-                                <option value="In">In only</option>
-                                <option value="Out">Out only</option>
+                                <option value="InOut">@T("In and out")</option>
+                                <option value="In">@T("In only")</option>
+                                <option value="Out">@T("Out only")</option>
                             </select>
                         </div>
                         <div class="col-5">
-                            <label class="form-label small" for="conn-mode">Connection mode</label>
+                            <label class="form-label small" for="conn-mode">@T("Connection mode")</label>
                             <input id="conn-mode" class="form-control form-control-sm" disabled
-                                   value="@(d.Protocol == "Pull" ? $"Pull (Bridge calls the device{(d.Port is { } p ? $", port {p}" : "")})" : "Push (device calls Bridge)")" />
+                                   value="@(d.Protocol == "Pull" ? (d.Port is { } p ? T("Pull (Bridge calls the device, port {0})", p) : T("Pull (Bridge calls the device)")) : T("Push (device calls Bridge)"))" />
                         </div>
                     </div>
                     @if (d.EditedUtc is null)
                     {
-                        <p class="small text-muted mb-2">Filled from what the device reports until you save this form.</p>
+                        <p class="small text-muted mb-2">@T("Filled from what the device reports until you save this form.")</p>
                     }
                     <div class="form-check mb-3">
                         <input asp-for="Form.IsSimulated" class="form-check-input" />
-                        <label class="form-check-label small" for="Form_IsSimulated">This is a NextIT simulator device</label>
+                        <label class="form-check-label small" for="Form_IsSimulated">@T("This is a NextIT simulator device")</label>
                     </div>
                     </fieldset>
                     @if (isAdmin)
                     {
-                        <button class="btn btn-sm btn-primary"><i class="feather icon-save"></i> Save</button>
+                        <button class="btn btn-sm btn-primary"><i class="feather icon-save"></i> @T("Save")</button>
                     }
                 </form>
                 <hr />
                 <dl class="row small mb-0">
-                    <dt class="col-5">Serial number</dt><dd class="col-7">@d.SerialNumber</dd>
-                    <dt class="col-5">Vendor / model</dt><dd class="col-7">@d.Vendor @(d.Model ?? "")</dd>
-                    <dt class="col-5">Firmware</dt><dd class="col-7">@(d.Firmware ?? "–")</dd>
-                    <dt class="col-5">Device IP address</dt><dd class="col-7">@(d.IpAddress ?? "–")@(d.LastAddress is not null && d.LastAddress != d.IpAddress ? $" (connects from {d.LastAddress})" : "")</dd>
-                    <dt class="col-5">Users on device</dt><dd class="col-7">@(d.UserCount?.ToString() ?? "–")</dd>
-                    <dt class="col-5">Fingerprints / faces</dt><dd class="col-7">@(d.FingerprintCount?.ToString() ?? "–") / @(d.FaceCount?.ToString() ?? "–")</dd>
-                    <dt class="col-5">Logs in device memory</dt><dd class="col-7">@(d.LogCount?.ToString() ?? "–")@(d.LogCapacity is { } cap ? $" of {cap}" : "")</dd>
-                    <dt class="col-5">Push version</dt><dd class="col-7">@(d.PushVersion ?? "–")</dd>
-                    <dt class="col-5">First contact</dt><dd class="col-7">@Display.Local(d.CreatedUtc)</dd>
-                    <dt class="col-5">Last handshake</dt><dd class="col-7">@Display.Local(d.LastHandshakeUtc)</dd>
-                    <dt class="col-5">Device info read</dt><dd class="col-7">@Display.Ago(d.InfoUpdatedUtc)</dd>
-                    <dt class="col-5">Approved</dt><dd class="col-7">@(d.ApprovedUtc is null ? "–" : $"{Display.Local(d.ApprovedUtc, "yyyy-MM-dd HH:mm")} by {d.ApprovedBy}")</dd>
-                    <dt class="col-5">Offline after</dt><dd class="col-7">@Model.OfflineAfterSeconds seconds without contact</dd>
+                    <dt class="col-5">@T("Serial number")</dt><dd class="col-7">@d.SerialNumber</dd>
+                    <dt class="col-5">@T("Vendor / model")</dt><dd class="col-7">@d.Vendor @(d.Model ?? "")</dd>
+                    <dt class="col-5">@T("Firmware")</dt><dd class="col-7">@(d.Firmware ?? "–")</dd>
+                    <dt class="col-5">@T("Device IP address")</dt><dd class="col-7">@(d.IpAddress ?? "–")@(d.LastAddress is not null && d.LastAddress != d.IpAddress ? " " + T("(connects from {0})", d.LastAddress) : "")</dd>
+                    <dt class="col-5">@T("Users on device")</dt><dd class="col-7">@(d.UserCount?.ToString() ?? "–")</dd>
+                    <dt class="col-5">@T("Fingerprints / faces")</dt><dd class="col-7">@(d.FingerprintCount?.ToString() ?? "–") / @(d.FaceCount?.ToString() ?? "–")</dd>
+                    <dt class="col-5">@T("Logs in device memory")</dt><dd class="col-7">@(d.LogCount?.ToString() ?? "–")@(d.LogCapacity is { } cap ? $" of {cap}" : "")</dd>
+                    <dt class="col-5">@T("Push version")</dt><dd class="col-7">@(d.PushVersion ?? "–")</dd>
+                    <dt class="col-5">@T("First contact")</dt><dd class="col-7">@Display.Local(d.CreatedUtc)</dd>
+                    <dt class="col-5">@T("Last handshake")</dt><dd class="col-7">@Display.Local(d.LastHandshakeUtc)</dd>
+                    <dt class="col-5">@T("Device info read")</dt><dd class="col-7">@Display.Ago(d.InfoUpdatedUtc)</dd>
+                    <dt class="col-5">@T("Approved")</dt><dd class="col-7">@(d.ApprovedUtc is null ? "–" : $"{Display.Local(d.ApprovedUtc, "yyyy-MM-dd HH:mm")} by {d.ApprovedBy}")</dd>
+                    <dt class="col-5">@T("Offline after")</dt><dd class="col-7">@T("{0} seconds without contact", Model.OfflineAfterSeconds)</dd>
                 </dl>
             </div>
         </div>
 
         <div class="card">
-            <div class="card-header"><h5 class="mb-0">Sync and operations</h5></div>
+            <div class="card-header"><h5 class="mb-0">@T("Sync and operations")</h5></div>
             <div class="card-body">
                 @if (isAdmin)
                 {
@@ -140,29 +140,29 @@ else if (d.Status == DeviceStatus.Blocked)
                             var allowed = d.Status == DeviceStatus.Approved || (d.Status == DeviceStatus.Pending && op.ReadOnly);
                             <form method="post" asp-antiforgery="true" action="/devices/@d.Id/operations">
                                 <input type="hidden" name="operation" value="@op.Key" />
-                                <button class="btn btn-sm @(op.Key == "reboot" ? "btn-outline-danger" : "btn-light-primary")" title="@op.Help" disabled="@(!allowed)">@op.Label</button>
+                                <button class="btn btn-sm @(op.Key == "reboot" ? "btn-outline-danger" : "btn-light-primary")" title="@T(op.Help)" disabled="@(!allowed)">@T(op.Label)</button>
                             </form>
                         }
                     </div>
                     @if (d.Status != DeviceStatus.Approved)
                     {
-                        <p class="small text-muted">Approve the device to upload logs, sync its clock or reboot it.</p>
+                        <p class="small text-muted">@T("Approve the device to upload logs, sync its clock or reboot it.")</p>
                     }
                 }
                 @if (Model.Commands.Count == 0)
                 {
-                    <p class="text-muted small mb-0">No commands yet.</p>
+                    <p class="text-muted small mb-0">@T("No commands yet.")</p>
                 }
                 else
                 {
                     <table class="table table-sm mb-0 small">
-                        <thead><tr><th>Command</th><th>Status</th><th>Queued</th><th>Result</th></tr></thead>
+                        <thead><tr><th>@T("Command")</th><th>@T("Status")</th><th>@T("Queued")</th><th>@T("Result")</th></tr></thead>
                         <tbody>
                         @foreach (var c in Model.Commands)
                         {
                             <tr>
                                 <td>@c.Command</td>
-                                <td><span class="badge @Display.CommandBadge(c.Status)">@c.Status</span></td>
+                                <td><span class="badge @Display.CommandBadge(c.Status)">@T(c.Status.ToString())</span></td>
                                 <td class="text-nowrap">@Display.Local(c.CreatedUtc, "MM-dd HH:mm") <span class="text-muted">@c.CreatedBy</span></td>
                                 <td class="text-break">@(c.Result ?? "")</td>
                             </tr>
@@ -177,18 +177,18 @@ else if (d.Status == DeviceStatus.Blocked)
     <div class="col-xl-7">
         <div class="card">
             <div class="card-header d-flex align-items-center">
-                <h5 class="mb-0 flex-grow-1">Recent punches</h5>
-                <a href="/devices/logs?device=@d.Id" class="btn btn-sm btn-light-primary">All @Model.TotalPunches punches · @Model.TotalPhotos photos</a>
+                <h5 class="mb-0 flex-grow-1">@T("Recent punches")</h5>
+                <a href="/devices/logs?device=@d.Id" class="btn btn-sm btn-light-primary">@T("All {0} punches · {1} photos", Model.TotalPunches, Model.TotalPhotos)</a>
             </div>
             <div class="card-body p-0">
                 @if (Model.RecentPunches.Count == 0)
                 {
-                    <p class="text-muted small p-3 mb-0">No punches received yet.</p>
+                    <p class="text-muted small p-3 mb-0">@T("No punches received yet.")</p>
                 }
                 else
                 {
                     <table class="table table-sm table-hover mb-0 small">
-                        <thead><tr><th class="ps-3">Device time</th><th>User ID</th><th>Punch</th><th>Verified by</th><th>Received</th></tr></thead>
+                        <thead><tr><th class="ps-3">@T("Device time")</th><th>@T("User ID")</th><th>@T("Punch")</th><th>@T("Verified by")</th><th>@T("Received")</th></tr></thead>
                         <tbody>
                         @foreach (var p in Model.RecentPunches)
                         {
@@ -209,25 +209,23 @@ else if (d.Status == DeviceStatus.Blocked)
         @if (d.Protocol == "Pull" && d.Connection == NextIT.Middleware.Core.Entities.ConnectionState.NeverConnected)
         {
             <div class="alert alert-warning">
-                <strong>This device is set to Pull, and NextIT Bridge does not poll Pull devices yet.</strong> It cannot connect, so its commands and user pushes wait.
-                Set the device to <strong>Push</strong> (Cloud server / ADMS → this PC, port of the Gateway).
-                For a simulator device: in the simulator open <strong>Devices</strong> and click <strong>Use Push</strong>.
+                <strong>@T("This device is set to Pull, and NextIT Bridge does not poll Pull devices yet.")</strong> @T("It cannot connect, so its commands and user pushes wait. Set the device to Push (Cloud server / ADMS → this PC, port of the Gateway). For a simulator device: in the simulator open Devices and click Use Push.")
             </div>
         }
         <div class="card">
             <div class="card-header d-flex align-items-center">
-                <h5 class="mb-0 flex-grow-1">Users on this device</h5>
-                <span class="small text-muted">@Model.Users.Count(u => u.State == NextIT.Middleware.Core.Entities.UserSyncState.Confirmed) in Bridge@(d.UserCount is { } uc ? $" · device reports {uc}" : "")</span>
+                <h5 class="mb-0 flex-grow-1">@T("Users on this device")</h5>
+                <span class="small text-muted">@T("{0} in Bridge", Model.Users.Count(u => u.State == NextIT.Middleware.Core.Entities.UserSyncState.Confirmed))@(d.UserCount is { } uc ? " · " + T("device reports {0}", uc) : "")</span>
             </div>
             <div class="card-body p-0">
                 @if (Model.Users.Count == 0)
                 {
-                    <p class="text-muted small p-3 mb-0">No Bridge users on this device yet. Open a user under Users and push it here, or enroll on the device and approve the request.</p>
+                    <p class="text-muted small p-3 mb-0">@T("No Bridge users on this device yet. Open a user under Users and push it here, or enroll on the device and approve the request.")</p>
                 }
                 else
                 {
                     <table class="table table-sm table-hover mb-0 small">
-                        <thead><tr><th class="ps-3">User</th><th>ID</th><th>State</th><th>Updated</th></tr></thead>
+                        <thead><tr><th class="ps-3">@T("User")</th><th>@T("ID")</th><th>@T("State")</th><th>@T("Updated")</th></tr></thead>
                         <tbody>
                         @foreach (var u in Model.Users)
                         {
@@ -247,17 +245,17 @@ else if (d.Status == DeviceStatus.Blocked)
         <div class="row">
             <div class="col-md-6">
                 <div class="card">
-                    <div class="card-header"><h6 class="mb-0">Online / offline history</h6></div>
+                    <div class="card-header"><h6 class="mb-0">@T("Online / offline history")</h6></div>
                     <div class="card-body p-0">
                         <table class="table table-sm mb-0 small">
                             <tbody>
                             @foreach (var h in Model.History)
                             {
-                                <tr><td class="ps-3"><span class="svc-dot @(h.State == ConnectionState.Online ? "on" : "")"></span>@h.State</td><td class="text-muted">@Display.Local(h.ChangedUtc, "yyyy-MM-dd HH:mm:ss")</td></tr>
+                                <tr><td class="ps-3"><span class="svc-dot @(h.State == ConnectionState.Online ? "on" : "")"></span>@Display.ConnectionText(h.State)</td><td class="text-muted">@Display.Local(h.ChangedUtc, "yyyy-MM-dd HH:mm:ss")</td></tr>
                             }
                             @if (Model.History.Count == 0)
                             {
-                                <tr><td class="ps-3 text-muted">No changes yet.</td></tr>
+                                <tr><td class="ps-3 text-muted">@T("No changes yet.")</td></tr>
                             }
                             </tbody>
                         </table>
@@ -266,17 +264,17 @@ else if (d.Status == DeviceStatus.Blocked)
             </div>
             <div class="col-md-6">
                 <div class="card">
-                    <div class="card-header"><h6 class="mb-0">Last uploads (stored unchanged)</h6></div>
+                    <div class="card-header"><h6 class="mb-0">@T("Last uploads (stored unchanged)")</h6></div>
                     <div class="card-body p-0">
                         <table class="table table-sm mb-0 small">
                             <tbody>
                             @foreach (var r in Model.RawUploads)
                             {
-                                <tr><td class="ps-3">#@r.Id</td><td>@r.Kind</td><td>@r.Length chars</td><td class="text-muted">@Display.Ago(r.ReceivedUtc)</td></tr>
+                                <tr><td class="ps-3">#@r.Id</td><td>@r.Kind</td><td>@T("{0} chars", r.Length)</td><td class="text-muted">@Display.Ago(r.ReceivedUtc)</td></tr>
                             }
                             @if (Model.RawUploads.Count == 0)
                             {
-                                <tr><td class="ps-3 text-muted">Nothing uploaded yet.</td></tr>
+                                <tr><td class="ps-3 text-muted">@T("Nothing uploaded yet.")</td></tr>
                             }
                             </tbody>
                         </table>

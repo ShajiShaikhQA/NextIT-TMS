@@ -4,13 +4,14 @@ import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 
 import { DEVICE_KINDS, DEVICE_MODELS, DeviceInput, DeviceKind, DeviceType, TIME_ZONES, VirtualDevice, kindOf, splitKind } from 'src/app/core/models/device';
 import { DeviceStore } from 'src/app/core/services/device-store.service';
+import { TranslatePipe } from 'src/app/core/i18n/t.pipe';
 
 const IP_PATTERN = /^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$/;
 
 /** Create / edit form, shown in a modal. Closes with the saved device. */
 @Component({
   selector: 'app-device-form',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, TranslatePipe],
   templateUrl: './device-form.html'
 })
 export class DeviceForm implements OnInit {

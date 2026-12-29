@@ -1,0 +1,78 @@
+@model NextIT.Middleware.Web.Controllers.LanguagesViewModel
+@{
+    ViewData["Title"] = T("Languages");
+}
+<div class="row">
+    <div class="col-xl-5">
+        <div class="card">
+            <div class="card-header"><h5 class="mb-0">@T("Where the texts are kept")</h5></div>
+            <div class="card-body">
+                <p>@T("Every text on these pages comes from two files. Open one in Visual Studio or Notepad, change the text on the right-hand side, save, and reload the page – no restart is needed.")</p>
+                <dl class="mb-3">
+                    <dt>@T("Arabic")</dt>
+                    <dd><code class="d-block text-break">@Model.ArabicFile</code>@if (!Model.ArabicExists) { <span class="badge bg-danger">@T("file not found")</span> }</dd>
+                    <dt>@T("English")</dt>
+                    <dd><code class="d-block text-break">@Model.EnglishFile</code>@if (!Model.EnglishExists) { <span class="badge bg-danger">@T("file not found")</span> }</dd>
+                    <dt>@T("In the repository")</dt>
+                    <dd><code class="d-block">src/Middleware/NextIT.Middleware.Web/Resources/i18n/</code></dd>
+                    <dt>@T("Simulator texts")</dt>
+                    <dd><code class="d-block">src/Simulator/src/assets/i18n/ar.json</code></dd>
+                </dl>
+                <ul class="small text-muted mb-0">
+                    <li>@T("Each line is \"English text\": \"translation\". Keep the left-hand side as it is: it is the text the code looks up.")</li>
+                    <li>@T("Keep {0}, {1} … in the translation: the page fills in names and numbers there.")</li>
+                    <li>@T("A text without a translation is shown in English.")</li>
+                    <li>@T("On a server the files are in the Bridge folder under Resources\\i18n; changes there are lost on the next update, so make them in the repository too.")</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-7">
+        <div class="card">
+            <div class="card-header d-flex align-items-center gap-2">
+                <h5 class="mb-0 flex-grow-1">@T("Texts")</h5>
+                <span class="badge bg-light-primary">@T("{0} texts", Model.Rows.Count)</span>
+                <span class="badge @(Model.Missing == 0 ? "bg-light-success" : "bg-light-warning")">@T("{0} without Arabic", Model.Missing)</span>
+            </div>
+            <div class="card-body pb-2">
+                <input id="lang-filter" class="form-control form-control-sm" placeholder="@T("Search the texts")" />
+                <div class="form-check form-switch mt-2">
+                    <input class="form-check-input" type="checkbox" id="lang-missing" />
+                    <label class="form-check-label small" for="lang-missing">@T("Only texts without Arabic")</label>
+                </div>
+            </div>
+            <div class="table-responsive" style="max-height: 640px">
+                <table class="table table-sm table-hover mb-0 align-middle" id="lang-table">
+                    <thead><tr><th class="ps-3">@T("English")</th><th>@T("Arabic")</th></tr></thead>
+                    <tbody>
+                    @foreach (var r in Model.Rows)
+                    {
+                        var missing = string.IsNullOrWhiteSpace(r.Arabic);
+                        <tr data-missing="@(missing ? "1" : "0")">
+                            <td class="ps-3 small" dir="ltr">@r.English</td>
+                            <td class="small" dir="rtl" lang="ar">@if (missing) { <span class="badge bg-light-warning">@T("missing")</span> } else { @r.Arabic }</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+<script>
+    (function () {
+        const q = document.getElementById('lang-filter'), only = document.getElementById('lang-missing');
+        const rows = document.querySelectorAll('#lang-table tbody tr');
+        function apply() {
+            const t = q.value.trim().toLowerCase();
+            rows.forEach(function (tr) {
+                const show = (!only.checked || tr.dataset.missing === '1') && (!t || tr.textContent.toLowerCase().includes(t));
+                tr.style.display = show ? '' : 'none';
+            });
+        }
+        q.addEventListener('input', apply);
+        only.addEventListener('change', apply);
+    })();
+</script>
+}

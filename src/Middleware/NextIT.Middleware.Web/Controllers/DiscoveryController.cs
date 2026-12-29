@@ -11,6 +11,8 @@ using NextIT.Middleware.Infrastructure.Security;
 using NextIT.Middleware.Infrastructure.Simulator;
 using NextIT.Middleware.Web.Models;
 
+using static NextIT.Middleware.Web.Localization.Texts;
+
 namespace NextIT.Middleware.Web.Controllers;
 
 /// <summary>
@@ -73,19 +75,19 @@ public sealed class DiscoveryController(MiddlewareDbContext db, AuditService aud
         var count = 0;
         foreach (var sim in await db.SimDevices.AsNoTracking().ToListAsync(ct))
             if (await AddSimulatedAsync(sim, ct) is not null) count++;
-        TempData["Info"] = count == 0 ? "All simulated devices are already in Bridge." : $"{count} simulated device(s) added and approved.";
+        TempData["Info"] = count == 0 ? T("All simulated devices are already in Bridge.") : T("{0} simulated device(s) added and approved.", count);
         return RedirectToAction(nameof(Index));
     }
 
     [HttpPost("manual")]
     public async Task<IActionResult> AddManual([Bind(Prefix = "Manual")] ManualDeviceForm form, CancellationToken ct)
     {
-        if (!NetworkScanner.TryIpv4(form.IpAddress, out _)) ModelState.AddModelError("Manual.IpAddress", "Enter an IPv4 address, e.g. 192.168.1.201.");
-        if (!DeviceTime.IsKnown(form.TimeZone)) ModelState.AddModelError("Manual.TimeZone", "Unknown time zone.");
-        if (form.Protocol is not ("Push" or "Pull")) ModelState.AddModelError("Manual.Protocol", "Choose Push or Pull.");
-        if (!NextIT.Middleware.Core.Devices.DeviceKinds.IsValid(form.Kind)) ModelState.AddModelError("Manual.Kind", "Choose In, Out, In/Out, Enroll or Access Control.");
+        if (!NetworkScanner.TryIpv4(form.IpAddress, out _)) ModelState.AddModelError("Manual.IpAddress", T("Enter an IPv4 address, e.g. 192.168.1.201."));
+        if (!DeviceTime.IsKnown(form.TimeZone)) ModelState.AddModelError("Manual.TimeZone", T("Unknown time zone."));
+        if (form.Protocol is not ("Push" or "Pull")) ModelState.AddModelError("Manual.Protocol", T("Choose Push or Pull."));
+        if (!NextIT.Middleware.Core.Devices.DeviceKinds.IsValid(form.Kind)) ModelState.AddModelError("Manual.Kind", T("Choose In, Out, In/Out, Enroll or Access Control."));
         var serial = form.SerialNumber.Trim();
-        if (await db.Devices.AnyAsync(d => d.SerialNumber == serial, ct)) ModelState.AddModelError("Manual.SerialNumber", "A device with this serial number is already in Bridge.");
+        if (await db.Devices.AnyAsync(d => d.SerialNumber == serial, ct)) ModelState.AddModelError("Manual.SerialNumber", T("A device with this serial number is already in Bridge."));
         if (!ModelState.IsValid)
         {
             var vm = await LoadAsync(ct);
@@ -106,8 +108,8 @@ public sealed class DiscoveryController(MiddlewareDbContext db, AuditService aud
         await audit.WriteAsync(User.Identity!.Name!, "Device added manually", $"DEV_Devices #{device.Id} {device.SerialNumber}",
             $"{device.Protocol} {device.IpAddress}:{device.Port}", HttpContext.Connection.RemoteIpAddress?.ToString(), ct);
         TempData["Info"] = device.Protocol == "Pull"
-            ? $"{device.Name} added. Bridge polling Pull devices comes in a later version; until then the device shows as never connected."
-            : $"{device.Name} added. It connects when the device is set to push to this Bridge.";
+            ? T("{0} added. Bridge polling Pull devices comes in a later version; until then the device shows as never connected.", device.Name)
+            : T("{0} added. It connects when the device is set to push to this Bridge.", device.Name);
         return RedirectToAction("Detail", "Devices", new { id = device.Id });
     }
 

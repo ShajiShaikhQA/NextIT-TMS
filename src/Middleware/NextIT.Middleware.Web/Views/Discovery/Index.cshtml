@@ -1,61 +1,61 @@
 @model DiscoveryViewModel
 @using NextIT.Middleware.Infrastructure.Devices
 @{
-    ViewData["Title"] = "Discover devices";
+    ViewData["Title"] = T("Discover devices");
     var notAdded = Model.Simulated.Count(s => s.BridgeDeviceId is null);
 }
-<p class="text-muted">Devices that push to Bridge appear under <a href="/devices">Devices</a> by themselves. Use this page for simulated devices, devices on the network, and devices you add by hand.</p>
+<p class="text-muted">@T("Devices that push to Bridge appear under Devices by themselves. Use this page for simulated devices, devices on the network, and devices you add by hand.") <a href="/devices">@T("Devices")</a></p>
 
 <div class="card">
     <div class="card-header d-flex align-items-center flex-wrap gap-2">
         <div class="flex-grow-1">
-            <h5 class="mb-0">Simulated devices</h5>
-            <small class="text-muted">From the NextIT simulator (SIM_Devices).</small>
+            <h5 class="mb-0">@T("Simulated devices")</h5>
+            <small class="text-muted">@T("From the NextIT simulator (SIM_Devices).")</small>
         </div>
         @if (notAdded > 0)
         {
             <form method="post" asp-antiforgery="true" action="/devices/discover/simulated">
-                <button class="btn btn-sm btn-primary"><i class="feather icon-plus"></i> Add all @notAdded</button>
+                <button class="btn btn-sm btn-primary"><i class="feather icon-plus"></i> @T("Add all {0}", notAdded)</button>
             </form>
         }
     </div>
     <div class="card-body p-0">
         @if (!Model.SimulatorEnabled)
         {
-            <p class="p-3 mb-0 text-muted">The Simulator API is switched off (<a href="/configuration/simulator">Settings → Simulator</a>).</p>
+            <p class="p-3 mb-0 text-muted">@T("The Simulator API is switched off (Settings → Simulator).") <a href="/configuration/simulator">@T("Settings → Simulator")</a></p>
         }
         else if (Model.Simulated.Count == 0)
         {
-            <p class="p-3 mb-0 text-muted">No simulated devices yet. Add devices in the simulator (Devices → Add device); they appear here.</p>
+            <p class="p-3 mb-0 text-muted">@T("No simulated devices yet. Add devices in the simulator (Devices → Add device); they appear here.")</p>
         }
         else
         {
             <div class="table-responsive">
                 <table class="table table-hover mb-0 align-middle">
-                    <thead><tr><th class="ps-4">Device</th><th>IP address</th><th>Protocol</th><th>Use</th><th>In Bridge</th><th></th></tr></thead>
+                    <thead><tr><th class="ps-4">@T("Device")</th><th>@T("IP address")</th><th>@T("Protocol")</th><th>@T("Use")</th><th>@T("In Bridge")</th><th></th></tr></thead>
                     <tbody>
                     @foreach (var s in Model.Simulated)
                     {
                         <tr>
                             <td class="ps-4"><span class="fw-semibold">@s.Name</span><div class="small text-muted">@s.SerialNumber · @(s.Model ?? "") · @(s.Location ?? "")</div></td>
                             <td class="small">@(s.IpAddress ?? "–")</td>
-                            <td>@s.Protocol</td>
-                            <td class="small">@NextIT.Middleware.Core.Devices.DeviceKinds.LabelOf(s.Type, s.Direction)</td>
+                            <td>@T(s.Protocol)</td>
+                            <td class="small">@T(NextIT.Middleware.Core.Devices.DeviceKinds.LabelOf(s.Type, s.Direction))</td>
                             <td>
                                 @if (s.BridgeDeviceId is { } id)
                                 {
-                                    <a href="/devices/@id" class="badge bg-light-success">Added</a>
+                                    <a href="/devices/@id" class="badge bg-light-success">@T("Added")</a>
                                 }
                                 else
                                 {
-                                    <span class="badge bg-light-secondary">Not yet</span>
+                                    <span class="badge bg-light-secondary">@T("Not yet")</span>
                                 }
                             </td>
                             <td class="text-end pe-4">
                                 @if (s.BridgeDeviceId is null)
                                 {
                                     <form method="post" asp-antiforgery="true" action="/devices/discover/simulated/@s.SimId">
-                                        <button class="btn btn-sm btn-light-primary"><i class="feather icon-plus"></i> Add</button>
+                                        <button class="btn btn-sm btn-light-primary"><i class="feather icon-plus"></i> @T("Add")</button>
                                     </form>
                                 }
                             </td>
@@ -64,26 +64,26 @@
                     </tbody>
                 </table>
             </div>
-            <p class="small text-muted px-4 py-2 mb-0">Push devices also need the simulator's Integration → Protocol set to <strong>HTTP server</strong> with this Bridge's Gateway address, so their punches reach Bridge. Bridge polling Pull devices comes in a later version.</p>
+            <p class="small text-muted px-4 py-2 mb-0">@T("Push devices also need the simulator's Integration → Protocol set to HTTP server with this Bridge's Gateway address, so their punches reach Bridge. Bridge polling Pull devices comes in a later version.")</p>
         }
     </div>
 </div>
 
 <div class="card">
     <div class="card-header">
-        <h5 class="mb-0">Scan the network</h5>
-        <small class="text-muted">Tries a connection to device ports on each address in the range (up to @NetworkScanner.MaxAddresses addresses). Some networks do not allow scans: ask IT first on customer sites.</small>
+        <h5 class="mb-0">@T("Scan the network")</h5>
+        <small class="text-muted">@T("Tries a connection to device ports on each address in the range (up to {0} addresses). Some networks do not allow scans: ask IT first on customer sites.", NetworkScanner.MaxAddresses)</small>
     </div>
     <div class="card-body">
         <form method="get" class="row g-2 align-items-end">
-            <div class="col-md-3"><label class="form-label small">From</label><input name="from" value="@Model.From" class="form-control form-control-sm" placeholder="192.168.1.1" /></div>
-            <div class="col-md-3"><label class="form-label small">To</label><input name="to" value="@Model.To" class="form-control form-control-sm" placeholder="192.168.1.254" /></div>
-            <div class="col-md-3"><label class="form-label small">Ports</label><input name="ports" value="@Model.Ports" class="form-control form-control-sm" /></div>
-            <div class="col-md-3 d-grid"><button class="btn btn-sm btn-primary" onclick="this.innerText='Scanning…'"><i class="feather icon-radio"></i> Scan</button></div>
+            <div class="col-md-3"><label class="form-label small">@T("From")</label><input name="from" value="@Model.From" class="form-control form-control-sm" placeholder="192.168.1.1" /></div>
+            <div class="col-md-3"><label class="form-label small">@T("To")</label><input name="to" value="@Model.To" class="form-control form-control-sm" placeholder="192.168.1.254" /></div>
+            <div class="col-md-3"><label class="form-label small">@T("Ports")</label><input name="ports" value="@Model.Ports" class="form-control form-control-sm" /></div>
+            <div class="col-md-3 d-grid"><button class="btn btn-sm btn-primary" onclick="this.innerText='Scanning…'"><i class="feather icon-radio"></i> @T("Scan")</button></div>
         </form>
         @if (Model.LocalAddresses.Count > 0)
         {
-            <p class="small text-muted mt-2 mb-0">This PC: @string.Join(", ", Model.LocalAddresses)</p>
+            <p class="small text-muted mt-2 mb-0">@T("This PC:") <span class="ltr">@string.Join(", ", Model.LocalAddresses)</span></p>
         }
         @if (Model.ScanError is not null)
         {
@@ -91,11 +91,11 @@
         }
         else if (Model.Scanned)
         {
-            <p class="small mt-3">@Model.Results.Count found in @Model.ScanSeconds.ToString("0.0") seconds.</p>
+            <p class="small mt-3">@T("{0} found in {1} seconds.", Model.Results.Count, Model.ScanSeconds.ToString("0.0"))</p>
             @if (Model.Results.Count > 0)
             {
                 <table class="table table-sm mb-0">
-                    <thead><tr><th>Address</th><th>Port</th><th>Looks like</th><th></th></tr></thead>
+                    <thead><tr><th>@T("Address")</th><th>@T("Port")</th><th>@T("Looks like")</th><th></th></tr></thead>
                     <tbody>
                     @foreach (var r in Model.Results)
                     {
@@ -106,15 +106,15 @@
                             <td class="text-end">
                                 @if (r.BridgeDeviceId is { } id)
                                 {
-                                    <a href="/devices/@id" class="badge bg-light-success">In Bridge</a>
+                                    <a href="/devices/@id" class="badge bg-light-success">@T("In Bridge")</a>
                                 }
                                 else if (r.SimSerial is null)
                                 {
-                                    <a href="?ip=@r.IpAddress&port=@r.Port#manual" class="btn btn-sm btn-light-primary">Add…</a>
+                                    <a href="?ip=@r.IpAddress&port=@r.Port#manual" class="btn btn-sm btn-light-primary">@T("Add…")</a>
                                 }
                                 else
                                 {
-                                    <span class="small text-muted">add it under Simulated devices</span>
+                                    <span class="small text-muted">@T("add it under Simulated devices")</span>
                                 }
                             </td>
                         </tr>
@@ -127,50 +127,50 @@
 </div>
 
 <div class="card" id="manual">
-    <div class="card-header"><h5 class="mb-0">Add a device by hand</h5></div>
+    <div class="card-header"><h5 class="mb-0">@T("Add a device by hand")</h5></div>
     <div class="card-body">
         <form method="post" asp-antiforgery="true" action="/devices/discover/manual">
             <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
             <div class="row g-2">
                 <div class="col-md-4">
-                    <label class="form-label small" for="Manual_SerialNumber">Serial number</label>
+                    <label class="form-label small" for="Manual_SerialNumber">@T("Serial number")</label>
                     <input asp-for="Manual.SerialNumber" class="form-control form-control-sm" />
                     <span asp-validation-for="Manual.SerialNumber" class="text-danger small"></span>
                 </div>
-                <div class="col-md-4"><label class="form-label small" for="Manual_Name">Name</label><input asp-for="Manual.Name" class="form-control form-control-sm" /></div>
-                <div class="col-md-4"><label class="form-label small" for="Manual_Location">Location</label><input asp-for="Manual.Location" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small" for="Manual_Name">@T("Name")</label><input asp-for="Manual.Name" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small" for="Manual_Location">@T("Location")</label><input asp-for="Manual.Location" class="form-control form-control-sm" /></div>
                 <div class="col-md-4">
-                    <label class="form-label small" for="Manual_IpAddress">IP address</label>
+                    <label class="form-label small" for="Manual_IpAddress">@T("IP address")</label>
                     <input asp-for="Manual.IpAddress" class="form-control form-control-sm" placeholder="192.168.1.201" />
                     <span asp-validation-for="Manual.IpAddress" class="text-danger small"></span>
                 </div>
-                <div class="col-md-2"><label class="form-label small" for="Manual_Port">Port</label><input asp-for="Manual.Port" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label small" for="Manual_Port">@T("Port")</label><input asp-for="Manual.Port" class="form-control form-control-sm" /></div>
                 <div class="col-md-3">
-                    <label class="form-label small" for="Manual_Vendor">Brand</label>
+                    <label class="form-label small" for="Manual_Vendor">@T("Brand")</label>
                     <select asp-for="Manual.Vendor" class="form-select form-select-sm">
-                        <option>ZKTeco</option><option>Hikvision</option><option>ACTAtek</option><option>Iris ID</option><option>Bluebird</option><option>Other</option>
+                        <option>@T("ZKTeco")</option><option>@T("Hikvision")</option><option>@T("ACTAtek")</option><option>@T("Iris ID")</option><option>@T("Bluebird")</option><option>@T("Other")</option>
                     </select>
                 </div>
-                <div class="col-md-3"><label class="form-label small" for="Manual_Model">Model</label><input asp-for="Manual.Model" class="form-control form-control-sm" /></div>
+                <div class="col-md-3"><label class="form-label small" for="Manual_Model">@T("Model")</label><input asp-for="Manual.Model" class="form-control form-control-sm" /></div>
                 <div class="col-md-3">
-                    <label class="form-label small" for="Manual_Protocol">Connection mode</label>
+                    <label class="form-label small" for="Manual_Protocol">@T("Connection mode")</label>
                     <select asp-for="Manual.Protocol" class="form-select form-select-sm">
-                        <option value="Pull">Pull (Bridge calls the device)</option>
-                        <option value="Push">Push (device calls Bridge)</option>
+                        <option value="Pull">@T("Pull (Bridge calls the device)")</option>
+                        <option value="Push">@T("Push (device calls Bridge)")</option>
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small" for="Manual_Kind">Device type</label>
+                    <label class="form-label small" for="Manual_Kind">@T("Device type")</label>
                     <select asp-for="Manual.Kind" class="form-select form-select-sm" onchange="document.getElementById('manual-readers').classList.toggle('d-none', this.value !== 'Access')">
-                        @foreach (var (value, label) in NextIT.Middleware.Core.Devices.DeviceKinds.All) { <option value="@value">@label</option> }
+                        @foreach (var (value, label) in NextIT.Middleware.Core.Devices.DeviceKinds.All) { <option value="@value">@T(label)</option> }
                     </select>
                 </div>
                 <div class="col-md-3 @(Model.Manual.Kind == "Access" ? "" : "d-none")" id="manual-readers">
-                    <label class="form-label small" for="Manual_Direction">Door readers</label>
-                    <select asp-for="Manual.Direction" class="form-select form-select-sm"><option value="InOut">In and out</option><option value="In">In only</option><option value="Out">Out only</option></select>
+                    <label class="form-label small" for="Manual_Direction">@T("Door readers")</label>
+                    <select asp-for="Manual.Direction" class="form-select form-select-sm"><option value="InOut">@T("In and out")</option><option value="In">@T("In only")</option><option value="Out">@T("Out only")</option></select>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small" for="Manual_TimeZone">Time zone</label>
+                    <label class="form-label small" for="Manual_TimeZone">@T("Time zone")</label>
                     <select asp-for="Manual.TimeZone" class="form-select form-select-sm">
                         @foreach (var z in DeviceTime.Common)
                         {
@@ -179,7 +179,7 @@
                     </select>
                 </div>
             </div>
-            <button class="btn btn-sm btn-primary mt-3"><i class="feather icon-plus"></i> Add device</button>
+            <button class="btn btn-sm btn-primary mt-3"><i class="feather icon-plus"></i> @T("Add device")</button>
         </form>
     </div>
 </div>

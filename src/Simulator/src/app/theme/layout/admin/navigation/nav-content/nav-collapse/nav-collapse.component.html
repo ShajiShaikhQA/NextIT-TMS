@@ -6,7 +6,7 @@
     </span>
     }
     <span class="pcoded-mtext">
-      {{ item().title }}
+      {{ item().title | t }}
     </span>
   </a>
   <ul class="pcoded-submenu" [routerLinkActive]="['active']" [ngClass]="item().classes!">

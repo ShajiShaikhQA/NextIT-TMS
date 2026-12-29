@@ -1,39 +1,39 @@
 <form [formGroup]="form" (ngSubmit)="create()" novalidate>
   <div class="modal-header">
-    <h5 class="modal-title">Bulk create devices</h5>
-    <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+    <h5 class="modal-title">{{ 'Bulk create devices' | t }}</h5>
+    <button type="button" class="btn-close" [aria-label]="'Close' | t" (click)="modal.dismiss()"></button>
   </div>
 
   <div class="modal-body">
     <div class="row">
       <div class="col-md-3 mb-3">
-        <label class="form-label" for="count">How many *</label>
+        <label class="form-label" for="count">{{ 'How many *' | t }}</label>
         <input id="count" type="number" class="form-control" formControlName="count" [class.is-invalid]="invalid('count')" />
-        <div class="invalid-feedback">1 to 200.</div>
+        <div class="invalid-feedback">{{ '1 to 200.' | t }}</div>
       </div>
       <div class="col-md-4 mb-3">
-        <label class="form-label" for="namePrefix">Name prefix *</label>
+        <label class="form-label" for="namePrefix">{{ 'Name prefix *' | t }}</label>
         <input id="namePrefix" class="form-control" formControlName="namePrefix" [class.is-invalid]="invalid('namePrefix')" />
-        <div class="invalid-feedback">Required.</div>
+        <div class="invalid-feedback">{{ 'Required.' | t }}</div>
       </div>
       <div class="col-md-5 mb-3">
-        <label class="form-label" for="location">Location</label>
-        <input id="location" class="form-control" formControlName="location" placeholder="e.g. Warehouse B" />
+        <label class="form-label" for="location">{{ 'Location' | t }}</label>
+        <input id="location" class="form-control" formControlName="location" [placeholder]="'e.g. Warehouse B' | t" />
       </div>
       <div class="col-12 mb-3">
-        <small class="text-muted">Names: <strong>{{ preview }}</strong> · serial numbers are generated automatically.</small>
+        <small class="text-muted">{{ 'Names' | t }}: <strong>{{ preview }}</strong> · {{ 'serial numbers are generated automatically.' | t }}</small>
       </div>
 
       <div class="col-md-4 mb-3">
-        <label class="form-label" for="kind">Device type</label>
+        <label class="form-label" for="kind">{{ 'Device type' | t }}</label>
         <select id="kind" class="form-select" formControlName="kind">
           @for (k of kinds; track k.value) {
-            <option [value]="k.value">{{ k.label }}</option>
+            <option [value]="k.value">{{ k.label | t }}</option>
           }
         </select>
       </div>
       <div class="col-md-4 mb-3">
-        <label class="form-label" for="model">Model</label>
+        <label class="form-label" for="model">{{ 'Model' | t }}</label>
         <select id="model" class="form-select" formControlName="model">
           @for (m of models; track m) {
             <option [value]="m">{{ m }}</option>
@@ -41,28 +41,28 @@
         </select>
       </div>
       <div class="col-md-4 mb-3" [class.d-none]="form.controls.kind.value !== 'Access'">
-        <label class="form-label" for="direction">Door readers</label>
+        <label class="form-label" for="direction">{{ 'Door readers' | t }}</label>
         <select id="direction" class="form-select" formControlName="direction">
-          <option value="In">In</option>
-          <option value="Out">Out</option>
-          <option value="InOut">In / Out</option>
+          <option value="In">{{ 'In' | t }}</option>
+          <option value="Out">{{ 'Out' | t }}</option>
+          <option value="InOut">{{ 'In / Out' | t }}</option>
         </select>
       </div>
       <div class="col-md-4 mb-3">
-        <label class="form-label" for="protocol">Protocol</label>
+        <label class="form-label" for="protocol">{{ 'Protocol' | t }}</label>
         <select id="protocol" class="form-select" formControlName="protocol">
-          <option value="Push">Push (ADMS)</option>
-          <option value="Pull">Pull (SDK)</option>
+          <option value="Push">{{ 'Push (ADMS)' | t }}</option>
+          <option value="Pull">{{ 'Pull (SDK)' | t }}</option>
         </select>
       </div>
       <div class="col-md-4 mb-3">
-        <label class="form-label" for="startIp">First IP address</label>
+        <label class="form-label" for="startIp">{{ 'First IP address' | t }}</label>
         <input id="startIp" class="form-control" formControlName="startIp" [class.is-invalid]="invalid('startIp')" />
-        <div class="form-text">Next devices count up from here.</div>
-        <div class="invalid-feedback">Enter a valid IPv4 address, or leave empty.</div>
+        <div class="form-text">{{ 'Next devices count up from here.' | t }}</div>
+        <div class="invalid-feedback">{{ 'Enter a valid IPv4 address, or leave empty.' | t }}</div>
       </div>
       <div class="col-md-4 mb-3">
-        <label class="form-label" for="timeZone">Time zone</label>
+        <label class="form-label" for="timeZone">{{ 'Time zone' | t }}</label>
         <select id="timeZone" class="form-select" formControlName="timeZone">
           @for (tz of timeZones; track tz) {
             <option [value]="tz">{{ tz }}</option>
@@ -70,21 +70,21 @@
         </select>
       </div>
       <div class="col-md-4 mb-3">
-        <label class="form-label" for="bufferCapacity">Buffer capacity *</label>
+        <label class="form-label" for="bufferCapacity">{{ 'Buffer capacity *' | t }}</label>
         <input id="bufferCapacity" type="number" class="form-control" formControlName="bufferCapacity" [class.is-invalid]="invalid('bufferCapacity')" />
-        <div class="invalid-feedback">100 to 1,000,000.</div>
+        <div class="invalid-feedback">{{ '100 to 1,000,000.' | t }}</div>
       </div>
       <div class="col-md-8 mb-3 d-flex align-items-end">
         <div class="form-check">
           <input id="startAfterCreate" type="checkbox" class="form-check-input" formControlName="startAfterCreate" />
-          <label class="form-check-label" for="startAfterCreate">Start the devices right after creating them</label>
+          <label class="form-check-label" for="startAfterCreate">{{ 'Start the devices right after creating them' | t }}</label>
         </div>
       </div>
     </div>
   </div>
 
   <div class="modal-footer">
-    <button type="button" class="btn btn-light" (click)="modal.dismiss()">Cancel</button>
-    <button type="submit" class="btn btn-primary">Create {{ form.controls.count.value }} device(s)</button>
+    <button type="button" class="btn btn-light" (click)="modal.dismiss()">{{ 'Cancel' | t }}</button>
+    <button type="submit" class="btn btn-primary">{{ 'Create {count} device(s)' | t: { count: form.controls.count.value } }}</button>
   </div>
 </form>

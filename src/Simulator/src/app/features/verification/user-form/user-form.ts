@@ -5,12 +5,14 @@ import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { generateAvatar, toJpeg } from 'src/app/core/models/avatar';
 import { FACTORS, Factor, SimUser } from 'src/app/core/models/user';
 import { UserStore } from 'src/app/core/services/user-store.service';
+import { TranslatePipe } from 'src/app/core/i18n/t.pipe';
+import { t } from 'src/app/core/i18n/i18n';
 
 const BIOMETRICS: Factor[] = FACTORS.filter((f) => f !== 'Card' && f !== 'Password');
 
 @Component({
   selector: 'app-user-form',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, TranslatePipe],
   templateUrl: './user-form.html',
   styles: [
     `
@@ -87,7 +89,7 @@ export class UserForm implements OnInit, OnDestroy {
       try {
         this.photo.set(await toJpeg(reader.result as string));
       } catch {
-        this.photoError.set('That file could not be read as an image.');
+        this.photoError.set(t('That file could not be read as an image.'));
       }
     };
     reader.readAsDataURL(file);
@@ -107,7 +109,7 @@ export class UserForm implements OnInit, OnDestroy {
         }
       });
     } catch {
-      this.photoError.set('Camera not available or permission denied.');
+      this.photoError.set(t('Camera not available or permission denied.'));
     }
   }
 

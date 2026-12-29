@@ -5,6 +5,8 @@ import { Title } from '@angular/platform-browser';
 
 // project import
 import { NavigationItem, NavigationItems } from 'src/app/theme/layout/admin/navigation/navigation';
+import { TranslatePipe } from 'src/app/core/i18n/t.pipe';
+import { t } from 'src/app/core/i18n/i18n';
 
 interface titleType {
   // eslint-disable-next-line
@@ -16,7 +18,7 @@ interface titleType {
 
 @Component({
   selector: 'app-breadcrumb',
-  imports: [RouterModule],
+  imports: [RouterModule, TranslatePipe],
   templateUrl: './breadcrumb.component.html',
   styleUrls: ['./breadcrumb.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -48,7 +50,7 @@ export class BreadcrumbComponent {
         const breadcrumbList = this.filterNavigation(this.navigations, activeLink);
         this.navigationList = breadcrumbList;
         this.cdr.markForCheck();
-        this.titleService.setTitle('NextIT Simulator');
+        this.titleService.setTitle(t('NextIT Simulator'));
       }
     });
   }

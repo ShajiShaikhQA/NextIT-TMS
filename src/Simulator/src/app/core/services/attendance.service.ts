@@ -9,6 +9,7 @@ import { ActivityLog } from './activity-log.service';
 import { DeviceStore } from './device-store.service';
 import { SimApi } from './sim-api.service';
 import { UserStore } from './user-store.service';
+import { t } from 'src/app/core/i18n/i18n';
 
 /** Attempts kept in the browser. The device buffer counter itself is not capped. */
 const MAX_ATTEMPTS = 5000;
@@ -102,7 +103,7 @@ export class AttendanceService {
       attempt.log = log;
       this.devices.patch(device.id, { bufferUsed: device.bufferUsed + 1 });
       if (device.bufferUsed + 1 >= device.bufferCapacity) {
-        this.activity.add('Log buffer full — device will stop accepting punches', 'danger', device);
+        this.activity.add(t('Log buffer full — device will stop accepting punches'), 'danger', device);
       }
     }
 

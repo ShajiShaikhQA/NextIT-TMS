@@ -2,6 +2,8 @@ using System.ComponentModel.DataAnnotations;
 using NextIT.Adapters.ZKTeco;
 using NextIT.Middleware.Core.Entities;
 
+using static NextIT.Middleware.Web.Localization.Texts;
+
 namespace NextIT.Middleware.Web.Models;
 
 public sealed record AccessDeviceRow(Device Device, List<AccessDoor> Doors, AccessRuleSync? Sync);
@@ -86,17 +88,20 @@ public static class AccessDisplay
 {
     public static readonly string[] Weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-    public static string ModeText(DoorMode m) => m switch { DoorMode.LockedDown => "Locked down", DoorMode.EmergencyOpen => "Emergency open", _ => "Normal" };
+    /// <summary>Weekday name (0 = Sunday) in the page language.</summary>
+    public static string Day(int i) => T(Weekdays[i]);
+
+    public static string ModeText(DoorMode m) => m switch { DoorMode.LockedDown => T("Locked down"), DoorMode.EmergencyOpen => T("Emergency open"), _ => T("Normal") };
     public static string ModeBadge(DoorMode m) => m switch { DoorMode.LockedDown => "bg-dark", DoorMode.EmergencyOpen => "bg-danger", _ => "bg-secondary" };
 
     public static string SyncText(AccessRuleSync? s) => s?.State switch
     {
-        null => "Rules not sent yet",
-        AccessRuleState.Outdated => "Rules changed – not sent",
-        AccessRuleState.Waiting => "Waiting for device",
-        AccessRuleState.Sent => "Sent, waiting for answer",
-        AccessRuleState.Confirmed => "Device has the rules",
-        AccessRuleState.Failed => "Failed",
+        null => T("Rules not sent yet"),
+        AccessRuleState.Outdated => T("Rules changed – not sent"),
+        AccessRuleState.Waiting => T("Waiting for device"),
+        AccessRuleState.Sent => T("Sent, waiting for answer"),
+        AccessRuleState.Confirmed => T("Device has the rules"),
+        AccessRuleState.Failed => T("Failed"),
         _ => ""
     };
 
@@ -116,16 +121,16 @@ public static class AccessDisplay
         var days = NextIT.Middleware.Infrastructure.Access.AccessRuleService.ParseDays(z.Days);
         var open = days.Select((d, i) => (d, i)).Where(x => x.d.From.Length > 0).ToList();
         string text;
-        if (open.Count == 0) text = "never";
+        if (open.Count == 0) text = T("never");
         else if (open.Select(x => x.d).Distinct().Count() == 1)
         {
             var w = Window(open[0].d);
             var idx = open.Select(x => x.i).ToList();
             var run = idx.Last() - idx.First() + 1 == idx.Count;
-            text = open.Count == 7 ? $"Every day {w}" : run ? $"{Weekdays[idx.First()]}–{Weekdays[idx.Last()]} {w}" : $"{string.Join(", ", idx.Select(i => Weekdays[i]))} {w}";
+            text = open.Count == 7 ? T("Every day {0}", w) : run ? $"{Day(idx.First())}–{Day(idx.Last())} {w}" : $"{string.Join(", ", idx.Select(Day))} {w}";
         }
-        else text = string.Join(", ", open.Select(x => $"{Weekdays[x.i]} {Window(x.d)}"));
-        return z.HolidaysApply ? text + " · closed on holidays" : text;
+        else text = string.Join(", ", open.Select(x => $"{Day(x.i)} {Window(x.d)}"));
+        return z.HolidaysApply ? text + " · " + T("closed on holidays") : text;
     }
 
     public static string EventName(AccessEvent e) => ZkAccessProtocol.EventName(e.EventCode);

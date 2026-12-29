@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { TrafficEntry } from '../models/protocol';
 import { ProtocolSettingsStore } from './protocol-settings.service';
+import { t } from 'src/app/core/i18n/i18n';
 
 export interface AdmsRequest {
   serialNumber: string;
@@ -69,7 +70,7 @@ export class AdmsTransport {
       const body = await r.text();
       return { ok: r.ok, status: r.status, body };
     } catch {
-      throw new Error(ctrl.signal.aborted ? 'Timeout' : 'Network error (server not running, wrong URL, or CORS blocked)');
+      throw new Error(ctrl.signal.aborted ? t('Timeout') : t('Network error (server not running, wrong URL, or CORS blocked)'));
     } finally {
       clearTimeout(timer);
     }

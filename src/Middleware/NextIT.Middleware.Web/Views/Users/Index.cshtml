@@ -1,25 +1,25 @@
 @model UserListViewModel
 @using NextIT.Middleware.Core.Entities
 @{
-    ViewData["Title"] = "Users";
+    ViewData["Title"] = T("Users");
 }
 @if (Model.PendingEnrollments > 0)
 {
     <div class="alert alert-warning d-flex align-items-center">
         <i class="feather icon-user-plus me-2"></i>
-        <div class="flex-grow-1"><strong>@Model.PendingEnrollments</strong> user(s) enrolled on devices are waiting for approval.</div>
-        <a href="/users/enrollments" class="btn btn-sm btn-warning">Review</a>
+        <div class="flex-grow-1">@T("{0} user(s) enrolled on devices are waiting for approval.", Model.PendingEnrollments)</div>
+        <a href="/users/enrollments" class="btn btn-sm btn-warning">@T("Review")</a>
     </div>
 }
 <div class="card">
     <div class="card-body pb-2">
         <form method="get" class="row g-2 align-items-center">
-            <div class="col-md-6"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search name, employee number, department or card" /></div>
-            <div class="col-md-2 d-grid"><button class="btn btn-sm btn-primary"><i class="feather icon-search"></i> Search</button></div>
+            <div class="col-md-6"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="@T("Search name, employee number, department or card")" /></div>
+            <div class="col-md-2 d-grid"><button class="btn btn-sm btn-primary"><i class="feather icon-search"></i> @T("Search")</button></div>
             <div class="col-md-4 text-md-end">
                 @if (User.CanManage())
                 {
-                    <a href="/users/new" class="btn btn-sm btn-primary"><i class="feather icon-user-plus"></i> Add user</a>
+                    <a href="/users/new" class="btn btn-sm btn-primary"><i class="feather icon-user-plus"></i> @T("Add user")</a>
                 }
             </div>
         </form>
@@ -27,28 +27,28 @@
     <div class="card-body p-0 border-top">
         @if (Model.Items.Count == 0)
         {
-            <div class="p-4 text-center text-muted"><i class="feather icon-users fs-3 d-block mb-2"></i>No users yet. Add one here, or enroll a user on a device and approve it.</div>
+            <div class="p-4 text-center text-muted"><i class="feather icon-users fs-3 d-block mb-2"></i>@T("No users yet. Add one here, or enroll a user on a device and approve it.")</div>
         }
         else
         {
             <div class="table-responsive">
                 <table class="table table-hover mb-0 align-middle">
-                    <thead><tr><th class="ps-4">User</th><th>Department</th><th>Card</th><th>Enrolled</th><th class="text-end">On devices</th><th>Status</th></tr></thead>
+                    <thead><tr><th class="ps-4">@T("User")</th><th>@T("Department")</th><th>@T("Card")</th><th>@T("Enrolled")</th><th class="text-end">@T("On devices")</th><th>@T("Status")</th></tr></thead>
                     <tbody>
                     @foreach (var r in Model.Items)
                     {
                         <tr>
-                            <td class="ps-4"><a href="/users/@r.User.Id" class="fw-semibold">@r.User.Name</a><div class="small text-muted">ID @r.User.EmployeeNo @(r.User.Privilege == "Admin" ? "· device admin" : "")</div></td>
+                            <td class="ps-4"><a href="/users/@r.User.Id" class="fw-semibold">@r.User.Name</a><div class="small text-muted">@T("ID") @r.User.EmployeeNo @(r.User.Privilege == "Admin" ? "· " + T("device admin") : "")</div></td>
                             <td>@(r.User.Department ?? "–")</td>
                             <td class="small">@(r.User.CardNo ?? "–")</td>
                             <td class="small">
                                 @if (r.Fingers > 0) { <span class="badge bg-light-primary me-1">@r.Fingers @(r.Fingers == 1 ? "finger" : "fingers")</span> }
-                                @if (r.Face) { <span class="badge bg-light-primary me-1">face</span> }
-                                @if (r.Palm) { <span class="badge bg-light-primary me-1">palm</span> }
+                                @if (r.Face) { <span class="badge bg-light-primary me-1">@T("face")</span> }
+                                @if (r.Palm) { <span class="badge bg-light-primary me-1">@T("palm")</span> }
                                 @if (r.Fingers == 0 && !r.Face && !r.Palm) { <span class="text-muted">–</span> }
                             </td>
                             <td class="text-end">@r.OnDevices</td>
-                            <td><span class="badge @(r.User.Status == UserStatus.Active ? "bg-light-success" : "bg-light-secondary")">@r.User.Status</span></td>
+                            <td><span class="badge @(r.User.Status == UserStatus.Active ? "bg-light-success" : "bg-light-secondary")">@T(r.User.Status.ToString())</span></td>
                         </tr>
                     }
                     </tbody>

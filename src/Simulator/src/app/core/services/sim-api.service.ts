@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { t } from 'src/app/core/i18n/i18n';
 
 /** Lists the simulator keeps in the Bridge database (SIM_Devices, SIM_People, SIM_LogBuffer). */
 export type SimCollection = 'devices' | 'people' | 'attempts';
@@ -69,7 +70,7 @@ export class SimApi {
       const r = await fetch(`${url}/sim/api/state`, { cache: 'no-store' });
       if (r.status === 503 || r.status === 403) {
         this.status.set(r.status === 503 ? 'not-set-up' : 'switched-off');
-        this.message.set((await this.errorText(r)) ?? `NextIT Bridge answered ${r.status}.`);
+        this.message.set((await this.errorText(r)) ?? t('NextIT Bridge answered {status}.', { status: r.status }));
         return;
       }
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -85,7 +86,7 @@ export class SimApi {
       this.loaded.set(true);
     } catch (e) {
       this.status.set('offline');
-      this.message.set(`Cannot reach NextIT Bridge at ${url} (${e instanceof Error ? e.message : e}). Is the Gateway running?`);
+      this.message.set(t('Cannot reach NextIT Bridge at {url} ({error}). Is the Gateway running?', { url, error: e instanceof Error ? e.message : String(e) }));
     }
   }
 
@@ -162,7 +163,7 @@ export class SimApi {
       this.retryMs = 0;
     } catch (e) {
       this.status.set('offline');
-      this.message.set(`Changes not saved yet: NextIT Bridge at ${this.bridgeUrl()} is not reachable (${e instanceof Error ? e.message : e}). Retrying…`);
+      this.message.set(t('Changes not saved yet: NextIT Bridge at {url} is not reachable ({error}). Retrying…', { url: this.bridgeUrl(), error: e instanceof Error ? e.message : String(e) }));
       this.retryMs = Math.min(30000, Math.max(2000, this.retryMs * 2));
       this.flushing = false;
       this.saving.set(false);

@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="@Current" dir="@(IsRtl ? "rtl" : "ltr")">
 <head>
-    <title>NextIT Bridge</title>
+    <title>@T("NextIT Bridge")</title>
     <partial name="_Head" />
 </head>
-<body data-pc-header="header-1" data-pc-preset="preset-1" data-pc-sidebar-theme="light" data-pc-sidebar-caption="true" data-pc-direction="ltr" data-pc-theme="light">
+<body data-pc-header="header-1" data-pc-preset="preset-1" data-pc-sidebar-theme="light" data-pc-sidebar-caption="true" data-pc-direction="@(IsRtl ? "rtl" : "ltr")" data-pc-theme="light">
     <div class="loader-bg"><div class="loader-track"><div class="loader-fill"></div></div></div>
     <div class="auth-main v1 bg-grd-primary">
         <div class="auth-wrapper">
@@ -13,7 +13,19 @@
                     <div class="card-body">
                         <div class="text-center mb-3">
                             <img src="~/img/nextit-icon.png" alt="Next IT" style="width: 48px" />
-                            <h4 class="f-w-500 mt-2 mb-0">NextIT Bridge</h4>
+                            <h4 class="f-w-500 mt-2 mb-0">@T("NextIT Bridge")</h4>
+                            @{ var back = Context.Request.Path + Context.Request.QueryString; }
+                            <div class="small mt-1">
+                                <i class="feather icon-globe"></i>
+                                @if (IsRtl)
+                                {
+                                    <a href="/language/en?returnUrl=@Uri.EscapeDataString(back)" lang="en">English</a>
+                                }
+                                else
+                                {
+                                    <a href="/language/ar?returnUrl=@Uri.EscapeDataString(back)" lang="ar">العربية</a>
+                                }
+                            </div>
                         </div>
                         @RenderBody()
                     </div>
@@ -22,6 +34,7 @@
         </div>
     </div>
     <partial name="_Scripts" />
+    <partial name="_Texts" />
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

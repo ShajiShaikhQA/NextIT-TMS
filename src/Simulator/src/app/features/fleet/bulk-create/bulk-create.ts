@@ -5,13 +5,14 @@ import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { DEVICE_KINDS, DEVICE_MODELS, DeviceInput, DeviceKind, DeviceType, TIME_ZONES, splitKind } from 'src/app/core/models/device';
 import { DeviceStore } from 'src/app/core/services/device-store.service';
 import { FleetService } from 'src/app/core/services/fleet.service';
+import { TranslatePipe } from 'src/app/core/i18n/t.pipe';
 
 const IP_PATTERN = /^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$/;
 
 /** Create many devices at once: "Gate 01", "Gate 02", … with consecutive IP addresses. */
 @Component({
   selector: 'app-bulk-create',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, TranslatePipe],
   templateUrl: './bulk-create.html'
 })
 export class BulkCreate {

@@ -147,6 +147,25 @@ npm start
 Open http://localhost:4200. See [`src/Simulator/README.md`](src/Simulator/README.md) for the folder layout and how to add screens.
 
 
+## Languages (English / Arabic)
+
+Both apps switch between **English** and **Arabic** (right-to-left) from the globe icon in the header. Every text comes from a plain JSON file – edit it in Visual Studio or Notepad, one line per text:
+
+```json
+"Devices": "الأجهزة",
+"{0} device(s) waiting for approval.": "{0} جهاز بانتظار الموافقة."
+```
+
+| App | Arabic texts | English wording (optional) | After saving |
+| --- | --- | --- | --- |
+| NextIT Bridge | `src/Middleware/NextIT.Middleware.Web/Resources/i18n/ar.json` | `…/Resources/i18n/en.json` | next page load (no restart) |
+| Simulator | `src/Simulator/src/assets/i18n/ar.json` | `src/Simulator/src/assets/i18n/en.json` | reload the browser |
+
+- Keep the left-hand side as it is (it is the English text the code looks up). Keep `{0}`, `{1}` (Bridge) or `{name}` (simulator) placeholders.
+- A text without Arabic shows in English. **Bridge → Settings → Languages** shows where the files are on that server and lists texts still missing; the same list on the command line: `node tools/i18n/bridge-i18n-check.mjs` and, for the simulator, `npm run i18n:check` in `src/Simulator`.
+- New page text in code: Bridge views use `@T("Text")` (or `@T("Saved {0}", name)`), controllers `T("…")`; simulator templates use `{{ 'Text' | t }}`, code `t('Text')`. Then run the check with `--write` / `npm run i18n:update` to refresh `en.json` and add the Arabic line.
+- Dates, times and numbers keep the English format in both languages.
+
 ---
 
 ## Getting started (NextIT Bridge)

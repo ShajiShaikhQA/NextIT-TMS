@@ -17,6 +17,10 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <!-- English / Arabic texts (Localization/Texts.cs). Copied next to the app so an installed Bridge reads them too. -->
+    <Content Update="Resources\i18n\*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\NextIT.Middleware.Infrastructure\NextIT.Middleware.Infrastructure.csproj" />
   </ItemGroup>
 </Project>
