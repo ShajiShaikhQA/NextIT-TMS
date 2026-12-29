@@ -284,7 +284,7 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
                 .Select(x => new RawUploadRow(x.Id, x.Kind, x.ReceivedUtc, x.Payload.Length)).ToListAsync(ct),
             TotalPunches = await db.DevicePunches.CountAsync(x => x.DeviceId == id, ct),
             TotalPhotos = await db.DevicePhotos.CountAsync(x => x.DeviceId == id, ct),
-            Users = await (from s in db.UserDeviceSyncs.AsNoTracking()
+            Users = (await (from s in db.UserDeviceSyncs.AsNoTracking()
                            join u in db.Users.AsNoTracking() on s.UserId equals u.Id
                            where s.DeviceId == id && s.State != UserSyncState.Removed
                            orderby u.Name

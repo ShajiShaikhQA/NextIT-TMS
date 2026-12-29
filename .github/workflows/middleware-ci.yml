@@ -19,19 +19,29 @@ jobs:
       - name: Restore
         run: |
           dotnet restore src/Middleware/NextIT.Middleware.Web/NextIT.Middleware.Web.csproj
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet restore src/Middleware/NextIT.Middleware.Gateway/NextIT.Middleware.Gateway.csproj
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet restore src/Middleware/NextIT.Middleware.Worker/NextIT.Middleware.Worker.csproj
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet restore src/Middleware/NextIT.Middleware.Manager/NextIT.Middleware.Manager.csproj
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet restore tests/NextIT.Middleware.UnitTests/NextIT.Middleware.UnitTests.csproj
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Build
         run: |
           dotnet build src/Middleware/NextIT.Middleware.Web/NextIT.Middleware.Web.csproj -c Release --no-restore
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet build src/Middleware/NextIT.Middleware.Gateway/NextIT.Middleware.Gateway.csproj -c Release --no-restore
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet build src/Middleware/NextIT.Middleware.Worker/NextIT.Middleware.Worker.csproj -c Release --no-restore
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet build src/Middleware/NextIT.Middleware.Manager/NextIT.Middleware.Manager.csproj -c Release --no-restore
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Test
         run: dotnet test --project tests/NextIT.Middleware.UnitTests/NextIT.Middleware.UnitTests.csproj -c Release --no-restore
       - name: Check migrations tool
         run: |
           dotnet tool restore
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet ef migrations list --project src/Middleware/NextIT.Middleware.Infrastructure --startup-project src/Middleware/NextIT.Middleware.Web --no-connect
