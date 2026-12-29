@@ -4,7 +4,7 @@
 @using NextIT.Middleware.Infrastructure.Devices
 @{
     var d = Model.Device;
-    ViewData["Title"] = d.Name;
+    ViewData["Title"] = d.Shown();
     var isAdmin = User.CanManage();
     var zones = DeviceTime.Common.Contains(Model.Form.TimeZone) ? DeviceTime.Common : DeviceTime.Common.Append(Model.Form.TimeZone).ToArray();
     var conn = Display.Effective(d, Model.OfflineAfterSeconds);
@@ -53,14 +53,26 @@ else if (d.Status == DeviceStatus.Blocked)
                 <form method="post" asp-antiforgery="true" action="/devices/@d.Id">
                     <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
                     <fieldset disabled="@(!isAdmin)">
-                    <div class="mb-2">
-                        <label class="form-label small" for="Form_Name">@T("Name")</label>
-                        <input asp-for="Form.Name" class="form-control form-control-sm" />
-                        <span asp-validation-for="Form.Name" class="text-danger small"></span>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small" for="Form_Name">@T("Name (English)")</label>
+                            <input asp-for="Form.Name" class="form-control form-control-sm" dir="ltr" />
+                            <span asp-validation-for="Form.Name" class="text-danger small"></span>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small" for="Form_NameAr">@T("Name (Arabic)")</label>
+                            <input asp-for="Form.NameAr" class="form-control form-control-sm" dir="rtl" lang="ar" />
+                        </div>
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label small" for="Form_Location">@T("Location")</label>
-                        <input asp-for="Form.Location" class="form-control form-control-sm" placeholder="@T("e.g. Head office, main entrance")" />
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small" for="Form_Location">@T("Location (English)")</label>
+                            <input asp-for="Form.Location" class="form-control form-control-sm" dir="ltr" placeholder="@T("e.g. Head office, main entrance")" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small" for="Form_LocationAr">@T("Location (Arabic)")</label>
+                            <input asp-for="Form.LocationAr" class="form-control form-control-sm" dir="rtl" lang="ar" />
+                        </div>
                     </div>
                     <div class="row g-2 mb-2">
                         <div class="col-7">

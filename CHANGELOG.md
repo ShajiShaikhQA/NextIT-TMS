@@ -5,6 +5,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [middleware-v0.9.0] - 2026-12-29
+
+### NextIT Bridge (middleware)
+- Added
+  - **Settings → Languages is now an editor**: every page title, label, button and message with an English and an Arabic box. Type a new text and press Save; it is stored in the database (new table **SYS_UiTexts**) and every page uses it at once (other servers within two minutes). Empty boxes keep the shipped text from `Resources/i18n/*.json`, shown in grey; the reset button goes back to it. Filters: search, only texts without Arabic, only texts changed here. Each change records who and when, and is written to the audit log.
+  - **Names in English and Arabic**, stored side by side in the database: device name and location (`DEV_Devices.NameAr`, `LocationAr`), user name and department (`USR_Users.NameAr`, `DepartmentAr`), door, access group, time zone and holiday names (`ACC_*.NameAr`), operator name (`SYS_AppUsers.DisplayNameAr`). Every form that edits these has an *(English)* and an *(Arabic)* box; pages in Arabic show the Arabic name, or the English one when no Arabic was entered. Names sent to devices stay in English.
+- Database
+  - Needs a migration on your PC: `scripts\add-migration.cmd BilingualNames`, then **Save & prepare database** (or start Bridge: the Setup page offers the upgrade). Until then Settings → Languages shows a notice and cannot save.
+
 ## [middleware-v0.8.0] / [simulator-v0.12.0] - 2026-12-29
 
 ### Both apps

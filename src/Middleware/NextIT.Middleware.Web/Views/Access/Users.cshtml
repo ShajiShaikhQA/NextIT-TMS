@@ -20,8 +20,8 @@
             {
                 var pct = r.DoorsTotal == 0 ? 0 : (int)Math.Round(100.0 * r.DoorsAllowed / r.DoorsTotal);
                 <tr>
-                    <td class="ps-3"><a href="/access/users/@r.User.Id" class="fw-semibold">@r.User.Name</a> <code class="small">@r.User.EmployeeNo</code></td>
-                    <td class="small">@(r.User.Department ?? "–")</td>
+                    <td class="ps-3"><a href="/access/users/@r.User.Id" class="fw-semibold">@r.User.Shown()</a> <code class="small">@r.User.EmployeeNo</code></td>
+                    <td class="small">@(r.User.ShownDepartment() ?? "–")</td>
                     <td style="min-width: 180px">
                         <div class="d-flex align-items-center gap-2">
                             <div class="progress flex-grow-1" style="height: 6px"><div class="progress-bar @(r.DoorsAllowed == 0 ? "bg-secondary" : "")" style="width: @pct%"></div></div>

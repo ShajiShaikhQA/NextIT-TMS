@@ -34,7 +34,8 @@ public static class SignInCheck
             await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return;
         }
-        if (context.Principal!.FindFirstValue(ClaimTypes.Role) != user.Role || context.Principal.FindFirstValue("display_name") != user.DisplayName)
+        if (context.Principal!.FindFirstValue(ClaimTypes.Role) != user.Role || context.Principal.FindFirstValue("display_name") != user.DisplayName
+            || (context.Principal.FindFirstValue("display_name_ar") ?? "") != (user.DisplayNameAr ?? ""))
         {
             context.ReplacePrincipal(new ClaimsPrincipal(Identity(user)));
             context.ShouldRenew = true;
@@ -46,6 +47,7 @@ public static class SignInCheck
         new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
         new Claim(ClaimTypes.Name, user.UserName),
         new Claim("display_name", user.DisplayName),
+        new Claim("display_name_ar", user.DisplayNameAr ?? ""),
         new Claim(ClaimTypes.Role, user.Role)
     ], CookieAuthenticationDefaults.AuthenticationScheme);
 }

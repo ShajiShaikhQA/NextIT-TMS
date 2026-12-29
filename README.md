@@ -165,6 +165,8 @@ Both apps switch between **English** and **Arabic** (right-to-left) from the glo
 - A text without Arabic shows in English. **Bridge → Settings → Languages** shows where the files are on that server and lists texts still missing; the same list on the command line: `node tools/i18n/bridge-i18n-check.mjs` and, for the simulator, `npm run i18n:check` in `src/Simulator`.
 - New page text in code: Bridge views use `@T("Text")` (or `@T("Saved {0}", name)`), controllers `T("…")`; simulator templates use `{{ 'Text' | t }}`, code `t('Text')`. Then run the check with `--write` / `npm run i18n:update` to refresh `en.json` and add the Arabic line.
 - Dates, times and numbers keep the English format in both languages.
+- **Change texts without editing files:** Bridge → **Settings → Languages** has an English and an Arabic box for every text. Saved texts go to the database (table `SYS_UiTexts`), win over the files and survive updates.
+- **Data in two languages:** names people type in (devices, users, doors, access groups, time zones, holidays, operators – and shifts in TMS) have an English and an Arabic field, stored side by side (`Name` / `NameAr`). Pages in Arabic show the Arabic name when there is one.
 
 ---
 

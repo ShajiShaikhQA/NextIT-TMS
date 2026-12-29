@@ -28,8 +28,14 @@ public sealed class DeviceEditForm
     [Required, StringLength(100)]
     public string Name { get; set; } = "";
 
+    [StringLength(100)]
+    public string? NameAr { get; set; }
+
     [StringLength(120)]
     public string? Location { get; set; }
+
+    [StringLength(120)]
+    public string? LocationAr { get; set; }
 
     [Required, StringLength(64)]
     public string TimeZone { get; set; } = "Asia/Qatar";
@@ -45,7 +51,7 @@ public sealed class DeviceEditForm
 
     public static DeviceEditForm From(Device d) => new()
     {
-        Name = d.Name, Location = d.Location, TimeZone = d.TimeZone, Kind = NextIT.Middleware.Core.Devices.DeviceKinds.Of(d.DeviceType, d.Direction),
+        Name = d.Name, NameAr = d.NameAr, Location = d.Location, LocationAr = d.LocationAr, TimeZone = d.TimeZone, Kind = NextIT.Middleware.Core.Devices.DeviceKinds.Of(d.DeviceType, d.Direction),
         Direction = d.Direction, IsSimulated = d.IsSimulated
     };
 }

@@ -19,7 +19,7 @@
             @foreach (var r in Model)
             {
                 <tr>
-                    <td class="ps-3 fw-semibold">@r.Group.Name</td>
+                    <td class="ps-3 fw-semibold">@r.Group.Shown()</td>
                     <td>@r.TimeZone</td>
                     <td>@(r.Group.AllDoors ? T("All doors ({0})", r.Doors) : r.Doors.ToString())</td>
                     <td>@(r.Group.AllUsers ? T("All active users ({0})", r.Users) : r.Users.ToString())</td>

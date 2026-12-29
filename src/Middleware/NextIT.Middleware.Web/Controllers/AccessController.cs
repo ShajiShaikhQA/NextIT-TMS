@@ -8,6 +8,7 @@ using NextIT.Middleware.Infrastructure.Persistence;
 using NextIT.Middleware.Infrastructure.Security;
 using NextIT.Middleware.Web.Models;
 
+using NextIT.Middleware.Web.Localization;
 using static NextIT.Middleware.Web.Localization.Texts;
 
 namespace NextIT.Middleware.Web.Controllers;
@@ -63,13 +64,14 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
     }
 
     [HttpPost("doors/{id:long}"), Authorize(Policy = "Manage")]
-    public async Task<IActionResult> SaveDoor(long id, string? name, int unlockSeconds, int heldOpenSeconds, CancellationToken ct)
+    public async Task<IActionResult> SaveDoor(long id, string? name, string? nameAr, int unlockSeconds, int heldOpenSeconds, CancellationToken ct)
     {
         var door = await db.AccessDoors.Include(d => d.Device).FirstOrDefaultAsync(d => d.Id == id, ct);
         if (door is null) return NotFound();
         var n = name?.Trim() ?? "";
         door.CustomName = n.Length > 0;
         door.Name = n.Length > 0 ? (n.Length > 120 ? n[..120] : n) : AccessRuleService.DoorName(door.Device!, door.Number);
+        door.NameAr = Short(nameAr, 120);
         door.UnlockSeconds = Math.Clamp(unlockSeconds, 1, 254);
         door.HeldOpenSeconds = Math.Clamp(heldOpenSeconds, 1, 600);
         door.UpdatedUtc = DateTime.UtcNow;
@@ -107,7 +109,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         var groups = await db.AccessGroups.AsNoTracking().Include(g => g.TimeZone).Include(g => g.Doors).Include(g => g.Users).OrderBy(g => g.Name).ToListAsync(ct);
         var doors = await db.AccessDoors.CountAsync(ct);
         var users = await db.Users.CountAsync(u => u.Status == UserStatus.Active, ct);
-        return View(groups.Select(g => new AccessGroupRow(g, g.TimeZone?.Name ?? "?", g.AllDoors ? doors : g.Doors.Count, g.AllUsers ? users : g.Users.Count)).ToList());
+        return View(groups.Select(g => new AccessGroupRow(g, g.TimeZone?.Shown() ?? "?", g.AllDoors ? doors : g.Doors.Count, g.AllUsers ? users : g.Users.Count)).ToList());
     }
 
     [HttpGet("groups/new"), Authorize(Policy = "Manage")]
@@ -121,7 +123,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         if (g is null) return NotFound();
         return View("GroupEdit", await FillAsync(new AccessGroupForm
         {
-            Id = g.Id, Name = g.Name, TimeZoneId = g.TimeZoneId, AllDoors = g.AllDoors, AllUsers = g.AllUsers,
+            Id = g.Id, Name = g.Name, NameAr = g.NameAr, TimeZoneId = g.TimeZoneId, AllDoors = g.AllDoors, AllUsers = g.AllUsers,
             DoorIds = g.Doors.Select(d => d.DoorId).ToList(), UserIds = g.Users.Select(u => u.UserId).ToList()
         }, ct));
     }
@@ -137,6 +139,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         if (form.Id is not null && g is null) return NotFound();
         if (g is null) db.AccessGroups.Add(g = new AccessGroup());
         g.Name = form.Name.Trim();
+        g.NameAr = Short(form.NameAr, 100);
         g.TimeZoneId = form.TimeZoneId;
         g.AllDoors = form.AllDoors;
         g.AllUsers = form.AllUsers;
@@ -168,7 +171,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         await rules.EnsureDoorsAsync(ct);
         f.Zones = await db.AccessTimeZones.AsNoTracking().OrderBy(z => z.Id).ToListAsync(ct);
         f.Doors = (await db.AccessDoors.AsNoTracking().Include(d => d.Device).OrderBy(d => d.Device!.Name).ThenBy(d => d.Number).ToListAsync(ct))
-            .Select(d => (d, d.Device!.Name)).ToList();
+            .Select(d => (d, d.Device!.Shown())).ToList();
         f.Users = await db.Users.AsNoTracking().Where(u => u.Status == UserStatus.Active || f.UserIds.Contains(u.Id)).OrderBy(u => u.Name).ToListAsync(ct);
         return f;
     }
@@ -202,7 +205,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         var days = AccessRuleService.ParseDays(z.Days);
         return View("TimeZoneEdit", new AccessTimeZoneForm
         {
-            Id = z.Id, Name = z.Name, HolidaysApply = z.HolidaysApply,
+            Id = z.Id, Name = z.Name, NameAr = z.NameAr, HolidaysApply = z.HolidaysApply,
             From = days.Select(d => d.From).ToArray(), To = days.Select(d => d.To).ToArray()
         });
     }
@@ -234,6 +237,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
             db.AccessTimeZones.Add(z = new AccessTimeZone { Id = next });
         }
         z.Name = form.Name.Trim();
+        z.NameAr = Short(form.NameAr, 100);
         z.Days = string.Join('|', days);
         z.HolidaysApply = form.HolidaysApply;
         z.UpdatedUtc = DateTime.UtcNow;
@@ -261,14 +265,14 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
     }
 
     [HttpPost("schedule/holidays"), Authorize(Policy = "Manage")]
-    public async Task<IActionResult> AddHoliday(DateOnly date, string? name, CancellationToken ct)
+    public async Task<IActionResult> AddHoliday(DateOnly date, string? name, string? nameAr, CancellationToken ct)
     {
         if (date == default || string.IsNullOrWhiteSpace(name)) TempData["Error"] = T("Enter a date and a name.");
         else if (await db.AccessHolidays.AnyAsync(h => h.Date == date, ct)) TempData["Error"] = T("{0:yyyy-MM-dd} is already a holiday.", date);
         else
         {
             var n = name.Trim();
-            db.AccessHolidays.Add(new AccessHoliday { Date = date, Name = n.Length > 100 ? n[..100] : n });
+            db.AccessHolidays.Add(new AccessHoliday { Date = date, Name = n.Length > 100 ? n[..100] : n, NameAr = Short(nameAr, 100) });
             await db.SaveChangesAsync(ct);
             await audit.WriteAsync(Me, "Holiday added", "ACC_Holidays", $"{date:yyyy-MM-dd} {n}", Ip(), ct);
             await SendAsync(null, T("Holiday {0:yyyy-MM-dd} added", date), ct);
@@ -315,7 +319,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
             CanJoin = groups.Where(g => !g.AllUsers && g.Users.All(x => x.UserId != id)).ToList(),
             Events = await db.AccessEvents.AsNoTracking().Where(e => e.UserPin == user.EmployeeNo)
                 .OrderByDescending(e => e.TimeUtc).Take(15).ToListAsync(ct),
-            DeviceNames = await db.Devices.AsNoTracking().ToDictionaryAsync(d => d.Id, d => d.Name, ct)
+            DeviceNames = await db.Devices.AsNoTracking().ToDictionaryAsync(d => d.Id, d => d.Shown(), ct)
         });
     }
 
@@ -369,7 +373,7 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         var items = await q.OrderByDescending(e => e.TimeUtc).ThenByDescending(e => e.Id).Skip((page - 1) * size).Take(size).ToListAsync(ct);
 
         var deviceIds = items.Select(e => e.DeviceId).Distinct().ToList();
-        var names = await db.Devices.AsNoTracking().Where(x => deviceIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Name, ct);
+        var names = await db.Devices.AsNoTracking().Where(x => deviceIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Shown(), ct);
         var doors = await db.AccessDoors.AsNoTracking().Where(x => deviceIds.Contains(x.DeviceId)).ToListAsync(ct);
         var pins = items.Select(e => e.UserPin).Where(p => p.Length > 0).Distinct().ToList();
         var people = await db.Users.AsNoTracking().Where(u => pins.Contains(u.EmployeeNo)).ToDictionaryAsync(u => u.EmployeeNo, ct);
@@ -377,8 +381,8 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
         return View(new AccessEventsViewModel
         {
             Items = items.Select(e => new AccessEventRow(e, names.GetValueOrDefault(e.DeviceId, $"#{e.DeviceId}"),
-                doors.FirstOrDefault(x => x.DeviceId == e.DeviceId && x.Number == e.DoorNumber)?.Name,
-                people.GetValueOrDefault(e.UserPin)?.Name, people.GetValueOrDefault(e.UserPin)?.Id)).ToList(),
+                doors.FirstOrDefault(x => x.DeviceId == e.DeviceId && x.Number == e.DoorNumber)?.Shown(),
+                people.GetValueOrDefault(e.UserPin)?.Shown(), people.GetValueOrDefault(e.UserPin)?.Id)).ToList(),
             Devices = await db.Devices.AsNoTracking().Where(x => x.DeviceType == "Access").OrderBy(x => x.Name).ToListAsync(ct),
             Device = device, Alarms = alarms, User = user, Page = page, Total = total, PageSize = size,
             Unacknowledged = await db.AccessEvents.CountAsync(e => e.IsAlarm && e.AcknowledgedUtc == null, ct)
@@ -411,6 +415,13 @@ public sealed class AccessController(MiddlewareDbContext db, AccessRuleService r
             ? T("{0}. No approved access device to send the rules to yet.", what)
             : T("{0}. Rules queued for {1} access device(s); they get them on their next heartbeat.", what, r.Devices);
         if (r.Skipped.Count > 0) TempData["Error"] = T("Not sent to:") + " " + string.Join(", ", r.Skipped);
+    }
+
+    /// <summary>Trimmed text cut to the column length, or null when empty (Arabic names are optional).</summary>
+    private static string? Short(string? s, int max)
+    {
+        s = s?.Trim();
+        return string.IsNullOrEmpty(s) ? null : s.Length > max ? s[..max] : s;
     }
 
     private void Flash(string? error, string ok)

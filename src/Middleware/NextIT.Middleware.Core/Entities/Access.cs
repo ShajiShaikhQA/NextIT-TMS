@@ -8,6 +8,8 @@ public class AccessTimeZone
 {
     public int Id { get; set; }
     public string Name { get; set; } = "";
+    /// <summary>Arabic name, shown when the page is in Arabic (empty = the English name).</summary>
+    public string? NameAr { get; set; }
 
     /// <summary>Seven windows Sunday…Saturday, "HH:mm-HH:mm" or "" (no access that day), joined with '|'.</summary>
     public string Days { get; set; } = "";
@@ -25,6 +27,8 @@ public class AccessHoliday
     public int Id { get; set; }
     public DateOnly Date { get; set; }
     public string Name { get; set; } = "";
+    /// <summary>Arabic name, shown when the page is in Arabic (empty = the English name).</summary>
+    public string? NameAr { get; set; }
 }
 
 public enum DoorMode { Normal = 0, LockedDown = 1, EmergencyOpen = 2 }
@@ -40,6 +44,8 @@ public class AccessDoor
     public int Number { get; set; }
 
     public string Name { get; set; } = "";
+    /// <summary>Arabic name, shown when the page is in Arabic (empty = the English name).</summary>
+    public string? NameAr { get; set; }
 
     /// <summary>True when an Admin renamed the door; otherwise the name follows the device name.</summary>
     public bool CustomName { get; set; }
@@ -60,6 +66,8 @@ public class AccessGroup
 {
     public int Id { get; set; }
     public string Name { get; set; } = "";
+    /// <summary>Arabic name, shown when the page is in Arabic (empty = the English name).</summary>
+    public string? NameAr { get; set; }
     public int TimeZoneId { get; set; }
     public AccessTimeZone? TimeZone { get; set; }
 

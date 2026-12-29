@@ -16,14 +16,22 @@
             <input asp-for="EmployeeNo" class="form-control form-control-sm" readonly />
         }
     </div>
-    <div class="col-md-8">
-        <label class="form-label small" asp-for="Name">@T("Name")</label>
-        <input asp-for="Name" class="form-control form-control-sm" />
+    <div class="col-md-4">
+        <label class="form-label small" asp-for="Name">@T("Name (English)")</label>
+        <input asp-for="Name" class="form-control form-control-sm" dir="ltr" />
         <span asp-validation-for="Name" class="text-danger small"></span>
     </div>
-    <div class="col-md-6">
-        <label class="form-label small" asp-for="Department">@T("Department")</label>
-        <input asp-for="Department" class="form-control form-control-sm" />
+    <div class="col-md-4">
+        <label class="form-label small" asp-for="NameAr">@T("Name (Arabic)")</label>
+        <input asp-for="NameAr" class="form-control form-control-sm" dir="rtl" lang="ar" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label small" asp-for="Department">@T("Department (English)")</label>
+        <input asp-for="Department" class="form-control form-control-sm" dir="ltr" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label small" asp-for="DepartmentAr">@T("Department (Arabic)")</label>
+        <input asp-for="DepartmentAr" class="form-control form-control-sm" dir="rtl" lang="ar" />
     </div>
     <div class="col-md-6">
         <label class="form-label small" asp-for="CardNo">@T("Card number")</label>

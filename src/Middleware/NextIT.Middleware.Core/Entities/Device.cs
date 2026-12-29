@@ -25,6 +25,8 @@ public class Device
     public string SerialNumber { get; set; } = "";
 
     public string Name { get; set; } = "";
+    /// <summary>Arabic name, shown when the page is in Arabic (empty = the English name).</summary>
+    public string? NameAr { get; set; }
 
     /// <summary>Brand / adapter family, e.g. "ZKTeco", "Hikvision".</summary>
     public string Vendor { get; set; } = "";
@@ -43,6 +45,8 @@ public class Device
     public string? LastAddress { get; set; }
 
     public string? Location { get; set; }
+    /// <summary>Arabic location, shown when the page is in Arabic.</summary>
+    public string? LocationAr { get; set; }
 
     /// <summary>"Push" (device calls Bridge) or "Pull" (Bridge calls the device).</summary>
     public string Protocol { get; set; } = "Push";

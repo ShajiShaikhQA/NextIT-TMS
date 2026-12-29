@@ -12,7 +12,7 @@
     <div class="col-xl-6">
         <div class="card">
             <div class="card-header d-flex align-items-center">
-                <h5 class="mb-0 flex-grow-1">@T("Enrolled on {0}", Model.Device.Name)</h5>
+                <h5 class="mb-0 flex-grow-1">@T("Enrolled on {0}", Model.Device.Shown())</h5>
                 <span class="badge @(pending ? "bg-warning" : r.Status == EnrollmentStatus.Rejected ? "bg-danger" : "bg-success")">@T(pending ? "Waiting for approval" : r.Status.ToString())</span>
             </div>
             <div class="card-body">
@@ -22,7 +22,7 @@
                     <dt class="col-5">@T("Card number")</dt><dd class="col-7">@(r.CardNo ?? "–")</dd>
                     <dt class="col-5">@T("Device password")</dt><dd class="col-7">@T(r.PasswordProtected is null ? "not set" : "set")</dd>
                     <dt class="col-5">@T("Role on device")</dt><dd class="col-7">@T(r.Privilege == "Admin" ? "Device admin" : "User")</dd>
-                    <dt class="col-5">@T("Device")</dt><dd class="col-7"><a href="/devices/@Model.Device.Id">@Model.Device.Name</a> · @(Model.Device.Location ?? "")</dd>
+                    <dt class="col-5">@T("Device")</dt><dd class="col-7"><a href="/devices/@Model.Device.Id">@Model.Device.Shown()</a> · @(Model.Device.ShownLocation() ?? "")</dd>
                     <dt class="col-5">@T("Received")</dt><dd class="col-7">@Display.Local(r.CreatedUtc) (@T("last update") @Display.Ago(r.UpdatedUtc))</dd>
                     @if (!pending)
                     {
@@ -45,7 +45,7 @@
                 }
                 @if (Model.LinkedUser is { } lu)
                 {
-                    <p class="mb-0">@T("Bridge user:") <a href="/users/@lu.Id">@lu.Name (ID @lu.EmployeeNo)</a></p>
+                    <p class="mb-0">@T("Bridge user:") <a href="/users/@lu.Id">@lu.Shown() (@T("ID") @lu.EmployeeNo)</a></p>
                 }
             </div>
         </div>
@@ -58,9 +58,9 @@
                 <div class="card-body">
                     @if (Model.ExistingUser is { } existing)
                     {
-                        <div class="alert alert-info small">@T("User ID {0} already belongs to {1} in Bridge. Merge adds these templates to that user.", r.Pin, existing.Name) <a href="/users/@existing.Id">@existing.Name</a></div>
+                        <div class="alert alert-info small">@T("User ID {0} already belongs to {1} in Bridge. Merge adds these templates to that user.", r.Pin, existing.Shown()) <a href="/users/@existing.Id">@existing.Name</a></div>
                         <form method="post" asp-antiforgery="true" action="/users/enrollments/@r.Id/merge" class="mb-3">
-                            <button class="btn btn-sm btn-primary"><i class="feather icon-git-merge"></i> @T("Merge into {0}", existing.Name)</button>
+                            <button class="btn btn-sm btn-primary"><i class="feather icon-git-merge"></i> @T("Merge into {0}", existing.Shown())</button>
                         </form>
                     }
                     else

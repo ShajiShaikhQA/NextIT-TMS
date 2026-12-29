@@ -11,6 +11,7 @@ using NextIT.Middleware.Infrastructure.Persistence;
 using NextIT.Middleware.Infrastructure.Security;
 using NextIT.Middleware.Web.Models;
 
+using NextIT.Middleware.Web.Localization;
 using static NextIT.Middleware.Web.Localization.Texts;
 
 namespace NextIT.Middleware.Web.Controllers;
@@ -88,6 +89,8 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
 
         device.Name = form.Name.Trim();
         device.Location = string.IsNullOrWhiteSpace(form.Location) ? null : form.Location.Trim();
+        device.NameAr = string.IsNullOrWhiteSpace(form.NameAr) ? null : form.NameAr.Trim();
+        device.LocationAr = string.IsNullOrWhiteSpace(form.LocationAr) ? null : form.LocationAr.Trim();
         device.TimeZone = form.TimeZone.Trim();
         (device.DeviceType, device.Direction) = DeviceKinds.Split(form.Kind, form.Direction);
         device.IsSimulated = form.IsSimulated;
@@ -228,8 +231,8 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
         var page = await q.OrderByDescending(p => p.PunchUtc).ThenByDescending(p => p.Id)
             .Skip((f.Page - 1) * PageSize).Take(PageSize).ToListAsync(ct);
 
-        var names = await db.Devices.AsNoTracking().OrderBy(d => d.Name).Select(d => new { d.Id, d.Name }).ToListAsync(ct);
-        var nameById = names.ToDictionary(x => x.Id, x => x.Name);
+        var names = await db.Devices.AsNoTracking().OrderBy(d => d.Name).Select(d => new { d.Id, d.Name, d.NameAr }).ToListAsync(ct);
+        var nameById = names.ToDictionary(x => x.Id, x => Pick(x.Name, x.NameAr));
 
         // Photos taken at these punches (same device, user and time).
         var photoIds = new Dictionary<(long, string, DateTime), long>();
@@ -249,7 +252,7 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
             Filter = f,
             Total = total,
             PageSize = PageSize,
-            Devices = names.Select(x => (x.Id, x.Name)).ToList(),
+            Devices = names.Select(x => (x.Id, Pick(x.Name, x.NameAr))).ToList(),
             Items = page.Select(p => new PunchRow(p, nameById.GetValueOrDefault(p.DeviceId, $"#{p.DeviceId}"),
                 photoIds.TryGetValue((p.DeviceId, p.UserPin, p.PunchTimeLocal), out var pid) ? pid : null)).ToList()
         });
@@ -285,7 +288,7 @@ public sealed class DevicesController(MiddlewareDbContext db, NotificationServic
                            join u in db.Users.AsNoTracking() on s.UserId equals u.Id
                            where s.DeviceId == id && s.State != UserSyncState.Removed
                            orderby u.Name
-                           select new DeviceUserRow(u.Id, u.EmployeeNo, u.Name, s.State, s.UpdatedUtc)).ToListAsync(ct),
+                           select new { u.Id, u.EmployeeNo, u.Name, u.NameAr, s.State, s.UpdatedUtc }).ToListAsync(ct)).Select(x => new DeviceUserRow(x.Id, x.EmployeeNo, Pick(x.Name, x.NameAr), x.State, x.UpdatedUtc)).ToList(),
             OfflineAfterSeconds = await OfflineAfterSecondsAsync(ct)
         };
     }

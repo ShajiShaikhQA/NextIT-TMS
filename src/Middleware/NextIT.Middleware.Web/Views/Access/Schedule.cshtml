@@ -30,7 +30,7 @@
                         var used = Model.GroupsByZone.GetValueOrDefault(z.Id);
                         <tr>
                             <td class="ps-3">@z.Id</td>
-                            <td class="fw-semibold">@z.Name @if (used > 0) { <span class="badge bg-light-secondary text-dark ms-1">@T("{0} group(s)", used)</span> }</td>
+                            <td class="fw-semibold">@z.Shown() @if (used > 0) { <span class="badge bg-light-secondary text-dark ms-1">@T("{0} group(s)", used)</span> }</td>
                             @foreach (var d in days) { <td class="text-nowrap">@AccessDisplay.Window(d)</td> }
                             <td>@T(z.HolidaysApply ? "closed" : "open")</td>
                             <td class="text-end pe-3 text-nowrap">
@@ -62,7 +62,7 @@
                     {
                         <tr>
                             <td class="ps-3 font-monospace small">@h.Date.ToString("yyyy-MM-dd")</td>
-                            <td>@h.Name</td>
+                            <td>@h.Shown()</td>
                             <td class="text-end pe-3">
                                 @if (isAdmin)
                                 {
@@ -78,9 +78,10 @@
                 </table>
                 @if (isAdmin)
                 {
-                    <form method="post" asp-antiforgery="true" action="/access/schedule/holidays" class="p-3 border-top d-flex gap-2">
+                    <form method="post" asp-antiforgery="true" action="/access/schedule/holidays" class="p-3 border-top d-flex flex-wrap gap-2">
                         <input type="date" name="date" class="form-control form-control-sm" required />
-                        <input name="name" class="form-control form-control-sm" placeholder="@T("Name")" maxlength="100" required />
+                        <input name="name" class="form-control form-control-sm" placeholder="@T("Name (English)")" dir="ltr" maxlength="100" required />
+                        <input name="nameAr" class="form-control form-control-sm" placeholder="@T("Name (Arabic)")" dir="rtl" lang="ar" maxlength="100" />
                         <button class="btn btn-sm btn-primary"><i class="feather icon-plus"></i></button>
                     </form>
                 }

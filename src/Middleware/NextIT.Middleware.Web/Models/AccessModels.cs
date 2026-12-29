@@ -26,6 +26,9 @@ public sealed class AccessGroupForm
     [Required, StringLength(100)]
     public string Name { get; set; } = "";
 
+    [StringLength(100)]
+    public string? NameAr { get; set; }
+
     [Range(1, 50)]
     public int TimeZoneId { get; set; }
 
@@ -53,6 +56,9 @@ public sealed class AccessTimeZoneForm
 
     [Required, StringLength(100)]
     public string Name { get; set; } = "";
+
+    [StringLength(100)]
+    public string? NameAr { get; set; }
 
     public string[] From { get; set; } = new string[7];
     public string[] To { get; set; } = new string[7];

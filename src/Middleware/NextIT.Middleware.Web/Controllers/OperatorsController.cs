@@ -46,7 +46,7 @@ public sealed class OperatorsController(MiddlewareDbContext db, AuditService aud
         if (u is null) return NotFound();
         return View(new OperatorForm
         {
-            Id = u.Id, UserName = u.UserName, DisplayName = u.DisplayName, Email = u.Email, Phone = u.Phone, Qid = u.Qid,
+            Id = u.Id, UserName = u.UserName, DisplayName = u.DisplayName, DisplayNameAr = u.DisplayNameAr, Email = u.Email, Phone = u.Phone, Qid = u.Qid,
             Role = u.Role, IsActive = u.IsActive, CreatedUtc = u.CreatedUtc, CreatedBy = u.CreatedBy, UpdatedUtc = u.UpdatedUtc,
             UpdatedBy = u.UpdatedBy, LastLoginUtc = u.LastLoginUtc
         });
@@ -94,6 +94,7 @@ public sealed class OperatorsController(MiddlewareDbContext db, AuditService aud
         }
         user.UserName = form.UserName;
         user.DisplayName = form.DisplayName.Trim();
+        user.DisplayNameAr = string.IsNullOrWhiteSpace(form.DisplayNameAr) ? null : form.DisplayNameAr.Trim();
         user.Email = Blank(form.Email);
         user.Phone = Blank(form.Phone);
         user.Qid = Blank(form.Qid);

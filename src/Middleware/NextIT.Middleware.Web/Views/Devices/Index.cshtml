@@ -47,7 +47,7 @@
                         var conn = Display.Effective(d, Model.OfflineAfterSeconds);
                         <tr>
                             <td class="ps-4">
-                                <a href="/devices/@d.Id" class="fw-semibold">@d.Name</a>
+                                <a href="/devices/@d.Id" class="fw-semibold">@d.Shown()</a>
                                 @if (d.IsSimulated)
                                 {
                                     <span class="badge bg-light-info ms-1">@T("simulator")</span>
@@ -56,7 +56,7 @@
                             </td>
                             <td><span class="badge @Display.StatusBadge(d.Status)">@T(d.Status == DeviceStatus.Pending ? "Waiting for approval" : d.Status.ToString())</span></td>
                             <td class="text-nowrap"><span class="svc-dot @Display.ConnectionDot(conn)"></span>@Display.ConnectionText(conn)<div class="small text-muted">@Display.Ago(d.LastSeenUtc)</div></td>
-                            <td>@(d.Location ?? "–")</td>
+                            <td>@(d.ShownLocation() ?? "–")</td>
                             <td class="small">@T(NextIT.Middleware.Core.Devices.DeviceKinds.LabelOf(d.DeviceType, d.Direction))@if (d.DeviceType == "Access") { <div class="text-muted">@T("{0} readers", Display.DirectionText(d.Direction))</div> }</td>
                             <td class="small">@(d.IpAddress ?? "–")</td>
                             <td class="text-end" title="@T("In Bridge / reported by the device")">@Model.UsersOnDevice.GetValueOrDefault(d.Id)@(d.UserCount is { } uc ? $" / {uc}" : "")</td>

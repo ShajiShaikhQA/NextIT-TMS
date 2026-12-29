@@ -11,13 +11,21 @@
             <div class="card">
                 <div class="card-header"><h5 class="mb-0">@T("Group")</h5></div>
                 <div class="card-body">
-                    <label class="form-label" asp-for="Name">@T("Name")</label>
-                    <input asp-for="Name" class="form-control mb-3" maxlength="100" placeholder="@T("e.g. IT staff – server room")" />
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label" asp-for="Name">@T("Name (English)")</label>
+                            <input asp-for="Name" class="form-control" dir="ltr" maxlength="100" placeholder="@T("e.g. IT staff – server room")" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" asp-for="NameAr">@T("Name (Arabic)")</label>
+                            <input asp-for="NameAr" class="form-control" dir="rtl" lang="ar" maxlength="100" />
+                        </div>
+                    </div>
                     <label class="form-label" asp-for="TimeZoneId">@T("When")</label>
                     <select asp-for="TimeZoneId" class="form-select mb-1">
                         @foreach (var z in Model.Zones)
                         {
-                            <option value="@z.Id" selected="@(z.Id == Model.TimeZoneId)">@z.Name</option>
+                            <option value="@z.Id" selected="@(z.Id == Model.TimeZoneId)">@z.Shown()</option>
                         }
                     </select>
                     <small class="text-muted"><a href="/access/schedule">@T("Time zones & holidays")</a></small>
@@ -41,7 +49,7 @@
                         {
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="DoorIds" value="@door.Id" id="door-@door.Id" @(Model.DoorIds.Contains(door.Id) ? "checked" : "") />
-                                <label class="form-check-label" for="door-@door.Id">@door.Name <small class="text-muted">(@device)</small></label>
+                                <label class="form-check-label" for="door-@door.Id">@door.Shown() <small class="text-muted">(@device)</small></label>
                             </div>
                         }
                         @if (Model.Doors.Count == 0) { <p class="text-muted small mb-0">@T("No doors yet: approve an access device first.")</p> }
@@ -64,7 +72,7 @@
                             {
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" name="UserIds" value="@u.Id" id="user-@u.Id" @(Model.UserIds.Contains(u.Id) ? "checked" : "") />
-                                    <label class="form-check-label" for="user-@u.Id">@u.Name <small class="text-muted">@u.EmployeeNo</small></label>
+                                    <label class="form-check-label" for="user-@u.Id">@u.Shown() <small class="text-muted">@u.EmployeeNo</small></label>
                                 </div>
                             }
                             @if (Model.Users.Count == 0) { <p class="text-muted small mb-0">@T("No users yet. Add users under Users.") <a href="/users">@T("Users")</a></p> }

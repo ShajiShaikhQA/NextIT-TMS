@@ -11,7 +11,7 @@
             <div class="col-md-3">
                 <select name="device" class="form-select form-select-sm">
                     <option value="">@T("All access devices")</option>
-                    @foreach (var d in Model.Devices) { <option value="@d.Id" selected="@(Model.Device == d.Id)">@d.Name</option> }
+                    @foreach (var d in Model.Devices) { <option value="@d.Id" selected="@(Model.Device == d.Id)">@d.Shown()</option> }
                 </select>
             </div>
             <div class="col-md-2"><input name="user" value="@Model.User" class="form-control form-control-sm" placeholder="@T("User ID")" /></div>

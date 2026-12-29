@@ -1,7 +1,7 @@
 @model OperatorForm
 @using NextIT.Middleware.Core.Entities
 @{
-    ViewData["Title"] = Model.Id is null ? T("Add operator") : T("Operator: {0}", Model.DisplayName);
+    ViewData["Title"] = Model.Id is null ? T("Add operator") : T("Operator: {0}", Pick(Model.DisplayName, Model.DisplayNameAr));
     var me = Model.UserName == User.Identity?.Name && Model.Id is not null;
 }
 <form method="post" asp-antiforgery="true" action="/configuration/operators/save" autocomplete="off">
@@ -14,9 +14,13 @@
                     <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label asp-for="DisplayName" class="form-label">@T("Name *")</label>
-                            <input asp-for="DisplayName" class="form-control" maxlength="100" />
+                            <label asp-for="DisplayName" class="form-label">@T("Name (English) *")</label>
+                            <input asp-for="DisplayName" class="form-control" dir="ltr" maxlength="100" />
                             <span asp-validation-for="DisplayName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="DisplayNameAr" class="form-label">@T("Name (Arabic)")</label>
+                            <input asp-for="DisplayNameAr" class="form-control" dir="rtl" lang="ar" maxlength="100" />
                         </div>
                         <div class="col-md-6">
                             <label asp-for="UserName" class="form-label">@T("User name *")</label>

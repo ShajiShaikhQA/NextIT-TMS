@@ -19,6 +19,8 @@ public class AppUser
 
     /// <summary>Full name.</summary>
     public string DisplayName { get; set; } = "";
+    /// <summary>Full name in Arabic, shown when the page is in Arabic.</summary>
+    public string? DisplayNameAr { get; set; }
 
     public string PasswordHash { get; set; } = "";
     public string Role { get; set; } = Roles.Operator;

@@ -22,6 +22,9 @@ public sealed class OperatorForm
     [Required, StringLength(100), Display(Name = "Name")]
     public string DisplayName { get; set; } = "";
 
+    [StringLength(100), Display(Name = "Name (Arabic)")]
+    public string? DisplayNameAr { get; set; }
+
     [EmailAddress, StringLength(250)]
     public string? Email { get; set; }
 

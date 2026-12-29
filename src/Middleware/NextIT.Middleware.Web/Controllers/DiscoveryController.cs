@@ -11,6 +11,7 @@ using NextIT.Middleware.Infrastructure.Security;
 using NextIT.Middleware.Infrastructure.Simulator;
 using NextIT.Middleware.Web.Models;
 
+using NextIT.Middleware.Web.Localization;
 using static NextIT.Middleware.Web.Localization.Texts;
 
 namespace NextIT.Middleware.Web.Controllers;
@@ -65,7 +66,7 @@ public sealed class DiscoveryController(MiddlewareDbContext db, AuditService aud
         var sim = await db.SimDevices.AsNoTracking().FirstOrDefaultAsync(x => x.Id == simId, ct);
         if (sim is null) return NotFound();
         var added = await AddSimulatedAsync(sim, ct);
-        TempData[added is null ? "Error" : "Info"] = added is null ? "That device is already in Bridge." : $"{added.Name} added and approved.";
+        TempData[added is null ? "Error" : "Info"] = added is null ? T("That device is already in Bridge.") : T("{0} added and approved.", added.Shown());
         return added is null ? RedirectToAction(nameof(Index)) : RedirectToAction("Detail", "Devices", new { id = added.Id });
     }
 
@@ -100,6 +101,7 @@ public sealed class DiscoveryController(MiddlewareDbContext db, AuditService aud
         {
             SerialNumber = serial, Name = string.IsNullOrWhiteSpace(form.Name) ? serial : form.Name.Trim(), Vendor = form.Vendor, Model = form.Model,
             IpAddress = form.IpAddress.Trim(), Port = form.Port, Protocol = form.Protocol, Location = form.Location,
+            NameAr = string.IsNullOrWhiteSpace(form.NameAr) ? null : form.NameAr.Trim(),
             DeviceType = type, Direction = direction, TimeZone = form.TimeZone,
             Status = DeviceStatus.Approved, ApprovedBy = User.Identity!.Name, ApprovedUtc = DateTime.UtcNow, EditedUtc = DateTime.UtcNow
         };

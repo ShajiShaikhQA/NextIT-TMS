@@ -137,7 +137,8 @@
                     <input asp-for="Manual.SerialNumber" class="form-control form-control-sm" />
                     <span asp-validation-for="Manual.SerialNumber" class="text-danger small"></span>
                 </div>
-                <div class="col-md-4"><label class="form-label small" for="Manual_Name">@T("Name")</label><input asp-for="Manual.Name" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small" for="Manual_Name">@T("Name (English)")</label><input asp-for="Manual.Name" class="form-control form-control-sm" dir="ltr" /></div>
+                <div class="col-md-4"><label class="form-label small" for="Manual_NameAr">@T("Name (Arabic)")</label><input asp-for="Manual.NameAr" class="form-control form-control-sm" dir="rtl" lang="ar" /></div>
                 <div class="col-md-4"><label class="form-label small" for="Manual_Location">@T("Location")</label><input asp-for="Manual.Location" class="form-control form-control-sm" /></div>
                 <div class="col-md-4">
                     <label class="form-label small" for="Manual_IpAddress">@T("IP address")</label>

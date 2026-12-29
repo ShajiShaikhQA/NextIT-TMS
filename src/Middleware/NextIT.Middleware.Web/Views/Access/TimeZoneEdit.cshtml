@@ -9,8 +9,16 @@
         <form method="post" asp-antiforgery="true" action="/access/schedule/zones/save">
             <input type="hidden" asp-for="Id" />
             <div asp-validation-summary="All" class="text-danger small mb-2"></div>
-            <label class="form-label" asp-for="Name">@T("Name")</label>
-            <input asp-for="Name" class="form-control mb-3" maxlength="100" placeholder="@T("e.g. Night shift")" />
+            <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label" asp-for="Name">@T("Name (English)")</label>
+                    <input asp-for="Name" class="form-control" dir="ltr" maxlength="100" placeholder="@T("e.g. Night shift")" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" asp-for="NameAr">@T("Name (Arabic)")</label>
+                    <input asp-for="NameAr" class="form-control" dir="rtl" lang="ar" maxlength="100" />
+                </div>
+            </div>
             <table class="table table-sm align-middle mb-2">
                 <thead><tr><th>@T("Day")</th><th>@T("From")</th><th>@T("To")</th><th class="text-muted small">@T("Empty = no access")</th></tr></thead>
                 <tbody>

@@ -14,7 +14,11 @@ public class BridgeUser
     public string EmployeeNo { get; set; } = "";
 
     public string Name { get; set; } = "";
+    /// <summary>Arabic name, shown when the page is in Arabic (empty = the English name).</summary>
+    public string? NameAr { get; set; }
     public string? Department { get; set; }
+    /// <summary>Arabic department, shown when the page is in Arabic.</summary>
+    public string? DepartmentAr { get; set; }
     public string? CardNo { get; set; }
 
     /// <summary>Device password (keypad PIN), encrypted.</summary>

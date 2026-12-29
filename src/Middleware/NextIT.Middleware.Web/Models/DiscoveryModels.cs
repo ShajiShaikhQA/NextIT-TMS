@@ -47,6 +47,9 @@ public sealed class ManualDeviceForm
     [StringLength(100)]
     public string? Name { get; set; }
 
+    [StringLength(100)]
+    public string? NameAr { get; set; }
+
     [Required]
     public string Vendor { get; set; } = "ZKTeco";
 

@@ -2,77 +2,133 @@
 @{
     ViewData["Title"] = T("Languages");
 }
-<div class="row">
-    <div class="col-xl-5">
-        <div class="card">
-            <div class="card-header"><h5 class="mb-0">@T("Where the texts are kept")</h5></div>
-            <div class="card-body">
-                <p>@T("Every text on these pages comes from two files. Open one in Visual Studio or Notepad, change the text on the right-hand side, save, and reload the page – no restart is needed.")</p>
-                <dl class="mb-3">
-                    <dt>@T("Arabic")</dt>
-                    <dd><code class="d-block text-break">@Model.ArabicFile</code>@if (!Model.ArabicExists) { <span class="badge bg-danger">@T("file not found")</span> }</dd>
-                    <dt>@T("English")</dt>
-                    <dd><code class="d-block text-break">@Model.EnglishFile</code>@if (!Model.EnglishExists) { <span class="badge bg-danger">@T("file not found")</span> }</dd>
-                    <dt>@T("In the repository")</dt>
-                    <dd><code class="d-block">src/Middleware/NextIT.Middleware.Web/Resources/i18n/</code></dd>
-                    <dt>@T("Simulator texts")</dt>
-                    <dd><code class="d-block">src/Simulator/src/assets/i18n/ar.json</code></dd>
-                </dl>
-                <ul class="small text-muted mb-0">
-                    <li>@T("Each line is \"English text\": \"translation\". Keep the left-hand side as it is: it is the text the code looks up.")</li>
-                    <li>@T("Keep {0}, {1} … in the translation: the page fills in names and numbers there.")</li>
-                    <li>@T("A text without a translation is shown in English.")</li>
-                    <li>@T("On a server the files are in the Bridge folder under Resources\\i18n; changes there are lost on the next update, so make them in the repository too.")</li>
-                </ul>
-            </div>
+@if (!Model.TableReady)
+{
+    <div class="alert alert-warning">@T("The table for page texts (SYS_UiTexts) is not in the database yet. Create the BilingualNames migration and upgrade the database, then changes can be saved here.")</div>
+}
+<div class="card">
+    <div class="card-header">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <h5 class="mb-0 flex-grow-1">@T("Page texts in English and Arabic")</h5>
+            <span class="badge bg-light-primary">@T("{0} texts", Model.Rows.Count)</span>
+            <span class="badge bg-light-info">@T("{0} changed here", Model.Changed)</span>
+            <span class="badge @(Model.Missing == 0 ? "bg-light-success" : "bg-light-warning")">@T("{0} without Arabic", Model.Missing)</span>
         </div>
+        <p class="text-muted small mb-0 mt-2">
+            @T("Type a new English or Arabic text and press Save. Your text is stored in the database and replaces the shipped one on every page at once. Empty boxes keep the shipped text (shown in grey). Keep {0}, {1} … where they are: names and numbers go there.")
+        </p>
     </div>
-    <div class="col-xl-7">
-        <div class="card">
-            <div class="card-header d-flex align-items-center gap-2">
-                <h5 class="mb-0 flex-grow-1">@T("Texts")</h5>
-                <span class="badge bg-light-primary">@T("{0} texts", Model.Rows.Count)</span>
-                <span class="badge @(Model.Missing == 0 ? "bg-light-success" : "bg-light-warning")">@T("{0} without Arabic", Model.Missing)</span>
-            </div>
-            <div class="card-body pb-2">
-                <input id="lang-filter" class="form-control form-control-sm" placeholder="@T("Search the texts")" />
-                <div class="form-check form-switch mt-2">
-                    <input class="form-check-input" type="checkbox" id="lang-missing" />
-                    <label class="form-check-label small" for="lang-missing">@T("Only texts without Arabic")</label>
+    <form method="post" asp-antiforgery="true" action="/configuration/languages" id="lang-form">
+        <div class="card-body border-bottom py-2">
+            <div class="row g-2 align-items-center">
+                <div class="col-md-5"><input id="lang-filter" class="form-control form-control-sm" placeholder="@T("Search the texts")" /></div>
+                <div class="col-md-5 d-flex flex-wrap gap-3">
+                    <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" id="lang-missing" /><label class="form-check-label small" for="lang-missing">@T("Only texts without Arabic")</label></div>
+                    <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" id="lang-changed" /><label class="form-check-label small" for="lang-changed">@T("Only texts changed here")</label></div>
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button class="btn btn-sm btn-primary" id="lang-save" disabled="@(!Model.TableReady)"><i class="feather icon-save"></i> @T("Save") <span class="badge bg-light text-dark ms-1 d-none" id="lang-count"></span></button>
                 </div>
             </div>
-            <div class="table-responsive" style="max-height: 640px">
-                <table class="table table-sm table-hover mb-0 align-middle" id="lang-table">
-                    <thead><tr><th class="ps-3">@T("English")</th><th>@T("Arabic")</th></tr></thead>
-                    <tbody>
-                    @foreach (var r in Model.Rows)
-                    {
-                        var missing = string.IsNullOrWhiteSpace(r.Arabic);
-                        <tr data-missing="@(missing ? "1" : "0")">
-                            <td class="ps-3 small" dir="ltr">@r.English</td>
-                            <td class="small" dir="rtl" lang="ar">@if (missing) { <span class="badge bg-light-warning">@T("missing")</span> } else { @r.Arabic }</td>
-                        </tr>
-                    }
-                    </tbody>
-                </table>
-            </div>
         </div>
+        <div class="table-responsive" style="max-height: 70vh">
+            <table class="table table-sm mb-0 align-middle" id="lang-table">
+                <thead class="sticky-top bg-white">
+                    <tr><th class="ps-3" style="width: 34%">@T("English")</th><th style="width: 46%">@T("Arabic")</th><th class="pe-3"></th></tr>
+                </thead>
+                <tbody>
+                @foreach (var r in Model.Rows)
+                {
+                    var changed = r.SavedEnglish is not null || r.SavedArabic is not null;
+                    var missing = string.IsNullOrWhiteSpace(r.SavedArabic) && string.IsNullOrWhiteSpace(r.FileArabic);
+                    <tr data-missing="@(missing ? "1" : "0")" data-changed="@(changed ? "1" : "0")">
+                        <td class="ps-3">
+                            <input type="hidden" name="key" value="@r.Key" disabled />
+                            <input class="form-control form-control-sm" name="en" dir="ltr" lang="en" value="@r.SavedEnglish" placeholder="@r.FileEnglish" disabled="@(!Model.TableReady)" data-orig="@r.SavedEnglish" />
+                        </td>
+                        <td>
+                            <input class="form-control form-control-sm" name="ar" dir="rtl" lang="ar" value="@r.SavedArabic" placeholder="@(string.IsNullOrEmpty(r.FileArabic) ? T("missing") : r.FileArabic)" disabled="@(!Model.TableReady)" data-orig="@r.SavedArabic" />
+                            @if (changed)
+                            {
+                                <div class="small text-muted mt-1">@T("Changed by {0}, {1}", r.UpdatedBy, Display.Local(r.UpdatedUtc, "yyyy-MM-dd HH:mm"))</div>
+                            }
+                        </td>
+                        <td class="pe-3 text-end text-nowrap">
+                            @if (changed)
+                            {
+                                <button type="button" class="btn btn-sm btn-light-secondary py-0 lang-reset" title="@T("Use the shipped text again")"><i class="feather icon-rotate-ccw"></i></button>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-header"><h5 class="mb-0">@T("Where the shipped texts are kept")</h5></div>
+    <div class="card-body small">
+        <p>@T("The texts that come with Bridge are in two files. Changes made on this page are kept in the database (table SYS_UiTexts) and stay after an update; the files are replaced by each new version.")</p>
+        <dl class="mb-0">
+            <dt>@T("Arabic")</dt><dd><code class="d-block text-break">@Model.ArabicFile</code></dd>
+            <dt>@T("English")</dt><dd><code class="d-block text-break">@Model.EnglishFile</code></dd>
+            <dt>@T("Simulator texts")</dt><dd><code class="d-block">src/Simulator/src/assets/i18n/ar.json</code></dd>
+        </dl>
     </div>
 </div>
+
 @section Scripts {
 <script>
     (function () {
-        const q = document.getElementById('lang-filter'), only = document.getElementById('lang-missing');
-        const rows = document.querySelectorAll('#lang-table tbody tr');
+        const form = document.getElementById('lang-form');
+        const q = document.getElementById('lang-filter');
+        const onlyMissing = document.getElementById('lang-missing');
+        const onlyChanged = document.getElementById('lang-changed');
+        const count = document.getElementById('lang-count');
+        const rows = Array.from(document.querySelectorAll('#lang-table tbody tr'));
+
+        // Only edited rows are sent: their key goes with them, every other row stays out of the form.
+        function mark(tr) {
+            const en = tr.querySelector('[name=en]'), ar = tr.querySelector('[name=ar]');
+            const dirty = en.value !== (en.dataset.orig || '') || ar.value !== (ar.dataset.orig || '');
+            tr.classList.toggle('table-warning', dirty);
+            tr.querySelector('[name=key]').disabled = !dirty;
+            tr.dataset.dirty = dirty ? '1' : '';
+            const n = rows.filter(r => r.dataset.dirty === '1').length;
+            count.textContent = String(n);
+            count.classList.toggle('d-none', n === 0);
+        }
+        rows.forEach(function (tr) {
+            tr.querySelectorAll('input[name=en], input[name=ar]').forEach(i => i.addEventListener('input', () => mark(tr)));
+            const reset = tr.querySelector('.lang-reset');
+            if (reset) reset.addEventListener('click', function () {
+                tr.querySelector('[name=en]').value = '';
+                tr.querySelector('[name=ar]').value = '';
+                mark(tr);
+            });
+        });
+        form.addEventListener('submit', function (e) {
+            const dirty = rows.filter(r => r.dataset.dirty === '1');
+            if (dirty.length === 0) { e.preventDefault(); return; }
+            // Unchanged rows must not post their en / ar values.
+            rows.forEach(function (tr) {
+                const on = tr.dataset.dirty === '1';
+                tr.querySelectorAll('input[name=en], input[name=ar]').forEach(i => { i.disabled = !on; });
+            });
+        });
         function apply() {
             const t = q.value.trim().toLowerCase();
             rows.forEach(function (tr) {
-                const show = (!only.checked || tr.dataset.missing === '1') && (!t || tr.textContent.toLowerCase().includes(t));
+                const text = (tr.querySelector('[name=key]').value + ' ' + Array.from(tr.querySelectorAll('input')).map(i => i.value + ' ' + (i.placeholder || '')).join(' ')).toLowerCase();
+                const show = (!onlyMissing.checked || tr.dataset.missing === '1') && (!onlyChanged.checked || tr.dataset.changed === '1' || tr.dataset.dirty === '1') && (!t || text.includes(t));
                 tr.style.display = show ? '' : 'none';
             });
         }
         q.addEventListener('input', apply);
-        only.addEventListener('change', apply);
+        onlyMissing.addEventListener('change', apply);
+        onlyChanged.addEventListener('change', apply);
     })();
 </script>
 }

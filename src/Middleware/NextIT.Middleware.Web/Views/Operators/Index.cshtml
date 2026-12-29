@@ -26,7 +26,7 @@
             {
                 var me = u.UserName == User.Identity?.Name;
                 <tr class="@(u.IsActive ? "" : "opacity-75")">
-                    <td class="ps-3 fw-semibold">@u.DisplayName @if (me) { <span class="badge bg-light-secondary text-dark ms-1">@T("you")</span> }</td>
+                    <td class="ps-3 fw-semibold">@u.Shown() @if (me) { <span class="badge bg-light-secondary text-dark ms-1">@T("you")</span> }</td>
                     <td><code>@u.UserName</code></td>
                     <td><span class="badge @(u.Role == Roles.Admin ? "bg-primary" : "bg-light-primary")">@T(u.Role)</span></td>
                     <td class="small">@(u.Email ?? "–")<div class="text-muted">@u.Phone</div></td>

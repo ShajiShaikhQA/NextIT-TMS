@@ -1,7 +1,7 @@
 @model UserAccessViewModel
 @using NextIT.Middleware.Core.Entities
 @{
-    ViewData["Title"] = T("Door access: {0}", Model.User.Name);
+    ViewData["Title"] = T("Door access: {0}", Model.User.Shown());
     var u = Model.User;
     var allowed = Model.Doors.Count(d => d.Allowed);
     var canManage = User.CanManage();
@@ -11,8 +11,8 @@
 <div class="card">
     <div class="card-body d-flex flex-wrap align-items-center gap-3">
         <div class="me-auto">
-            <h5 class="mb-1">@u.Name <code class="small">@u.EmployeeNo</code></h5>
-            <div class="small text-muted">@(u.Department ?? T("No department")) · <a href="/users/@u.Id">@T("user page")</a> · <a href="/access/events?user=@Uri.EscapeDataString(u.EmployeeNo)">@T("all door events")</a></div>
+            <h5 class="mb-1">@u.Shown() <code class="small">@u.EmployeeNo</code></h5>
+            <div class="small text-muted">@(u.ShownDepartment() ?? T("No department")) · <a href="/users/@u.Id">@T("user page")</a> · <a href="/access/events?user=@Uri.EscapeDataString(u.EmployeeNo)">@T("all door events")</a></div>
         </div>
         <div class="text-center px-3">
             <div class="h3 mb-0">@allowed <span class="text-muted fs-6">/ @Model.Doors.Count</span></div>
@@ -48,8 +48,8 @@
                     {
                         <tr data-allowed="@(d.Allowed ? "yes" : "no")">
                             <td class="ps-3">
-                                <div class="fw-semibold">@d.Door.Name</div>
-                                <small class="text-muted">@d.Device.Name · @T("door {0}", d.Door.Number)</small>
+                                <div class="fw-semibold">@d.Door.Shown()</div>
+                                <small class="text-muted">@d.Device.Shown() · @T("door {0}", d.Door.Number)</small>
                                 @if (d.Door.Mode != DoorMode.Normal) { <span class="badge @AccessDisplay.ModeBadge(d.Door.Mode) ms-1">@AccessDisplay.ModeText(d.Door.Mode)</span> }
                             </td>
                             <td>
@@ -100,7 +100,7 @@
                     {
                         <tr>
                             <td class="ps-3">
-                                <a href="/access/groups/@g.Id">@g.Name</a>
+                                <a href="/access/groups/@g.Id">@g.Shown()</a>
                                 <div class="small text-muted">@(g.TimeZone is null ? "" : AccessDisplay.ZoneSummary(g.TimeZone))@(g.AllDoors ? " · " + T("all doors") : "")</div>
                             </td>
                             <td class="pe-3 text-end">
@@ -121,7 +121,7 @@
                 {
                     <form method="post" asp-antiforgery="true" action="/access/users/@u.Id/groups" class="p-3 border-top d-flex gap-2">
                         <select name="groupId" class="form-select form-select-sm">
-                            @foreach (var g in Model.CanJoin) { <option value="@g.Id">@g.Name</option> }
+                            @foreach (var g in Model.CanJoin) { <option value="@g.Id">@g.Shown()</option> }
                         </select>
                         <button class="btn btn-sm btn-primary text-nowrap"><i class="feather icon-plus"></i> @T("Add")</button>
                     </form>

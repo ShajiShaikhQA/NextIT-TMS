@@ -7,6 +7,7 @@ using NextIT.Middleware.Infrastructure.Security;
 using NextIT.Middleware.Infrastructure.Users;
 using NextIT.Middleware.Web.Models;
 
+using NextIT.Middleware.Web.Localization;
 using static NextIT.Middleware.Web.Localization.Texts;
 
 namespace NextIT.Middleware.Web.Controllers;
@@ -26,7 +27,7 @@ public sealed class EnrollmentsController(MiddlewareDbContext db, UserEnrollment
         return View(new EnrollmentListViewModel
         {
             Status = status,
-            Items = list.Select(r => new EnrollmentRow(r, r.Device?.Name ?? $"#{r.DeviceId}", UserEnrollmentService.Credentials(r).Count)).ToList()
+            Items = list.Select(r => new EnrollmentRow(r, r.Device?.Shown() ?? $"#{r.DeviceId}", UserEnrollmentService.Credentials(r).Count)).ToList()
         });
     }
 
@@ -36,7 +37,7 @@ public sealed class EnrollmentsController(MiddlewareDbContext db, UserEnrollment
         var req = await db.EnrollmentRequests.AsNoTracking().Include(r => r.Device).FirstOrDefaultAsync(r => r.Id == id, ct);
         if (req is null) return NotFound();
         var punches = await db.DevicePunches.AsNoTracking().Where(p => p.UserPin == req.Pin).OrderByDescending(p => p.PunchUtc).Take(25).ToListAsync(ct);
-        var names = await db.Devices.AsNoTracking().ToDictionaryAsync(d => d.Id, d => d.Name, ct);
+        var names = await db.Devices.AsNoTracking().ToDictionaryAsync(d => d.Id, d => d.Shown(), ct);
         return View(new EnrollmentDetailViewModel
         {
             Request = req,

@@ -24,7 +24,13 @@ public sealed class UserForm
     public string Name { get; set; } = "";
 
     [StringLength(100)]
+    public string? NameAr { get; set; }
+
+    [StringLength(100)]
     public string? Department { get; set; }
+
+    [StringLength(100)]
+    public string? DepartmentAr { get; set; }
 
     [StringLength(32), RegularExpression("^[0-9]*$", ErrorMessage = "Card number: digits only.")]
     public string? CardNo { get; set; }
@@ -41,7 +47,7 @@ public sealed class UserForm
 
     public static UserForm From(BridgeUser u) => new()
     {
-        EmployeeNo = u.EmployeeNo, Name = u.Name, Department = u.Department, CardNo = u.CardNo, Privilege = u.Privilege,
+        EmployeeNo = u.EmployeeNo, Name = u.Name, NameAr = u.NameAr, Department = u.Department, DepartmentAr = u.DepartmentAr, CardNo = u.CardNo, Privilege = u.Privilege,
         Status = u.Status, HasPassword = u.PasswordProtected is not null
     };
 }

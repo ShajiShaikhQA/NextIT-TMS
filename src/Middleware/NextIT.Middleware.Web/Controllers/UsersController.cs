@@ -8,6 +8,7 @@ using NextIT.Middleware.Infrastructure.Security;
 using NextIT.Middleware.Infrastructure.Users;
 using NextIT.Middleware.Web.Models;
 
+using NextIT.Middleware.Web.Localization;
 using static NextIT.Middleware.Web.Localization.Texts;
 
 namespace NextIT.Middleware.Web.Controllers;
@@ -53,7 +54,7 @@ public sealed class UsersController(MiddlewareDbContext db, UserSyncService sync
 
         var user = new BridgeUser
         {
-            EmployeeNo = form.EmployeeNo, Name = form.Name.Trim(), Department = Blank(form.Department), CardNo = Blank(form.CardNo),
+            EmployeeNo = form.EmployeeNo, Name = form.Name.Trim(), NameAr = Blank(form.NameAr), Department = Blank(form.Department), DepartmentAr = Blank(form.DepartmentAr), CardNo = Blank(form.CardNo),
             PasswordProtected = secrets.Protect(Blank(form.Password)), Privilege = form.Privilege, Status = form.Status,
             Source = UserSource.Bridge, CreatedBy = User.Identity!.Name
         };
@@ -87,6 +88,8 @@ public sealed class UsersController(MiddlewareDbContext db, UserSyncService sync
         }
         user.Name = form.Name.Trim();
         user.Department = Blank(form.Department);
+        user.NameAr = Blank(form.NameAr);
+        user.DepartmentAr = Blank(form.DepartmentAr);
         user.CardNo = Blank(form.CardNo);
         if (form.ClearPassword) user.PasswordProtected = null;
         else if (Blank(form.Password) is { } pwd) user.PasswordProtected = secrets.Protect(pwd);
@@ -150,7 +153,7 @@ public sealed class UsersController(MiddlewareDbContext db, UserSyncService sync
         if (user is null) return null;
         var devices = await db.Devices.AsNoTracking().Where(d => d.Status != DeviceStatus.Blocked).OrderBy(d => d.Name).ToListAsync(ct);
         var syncs = await db.UserDeviceSyncs.AsNoTracking().Where(s => s.UserId == id).ToDictionaryAsync(s => s.DeviceId, ct);
-        var names = devices.ToDictionary(d => d.Id, d => d.Name);
+        var names = devices.ToDictionary(d => d.Id, d => d.Shown());
         var punches = await db.DevicePunches.AsNoTracking().Where(p => p.UserPin == user.EmployeeNo)
             .OrderByDescending(p => p.PunchUtc).Take(25).ToListAsync(ct);
         return new UserDetailViewModel

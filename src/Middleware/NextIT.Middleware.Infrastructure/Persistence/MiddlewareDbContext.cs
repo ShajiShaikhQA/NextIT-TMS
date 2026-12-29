@@ -41,6 +41,7 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
     public DbSet<AppUser> AppUsers => Set<AppUser>();
     public DbSet<AuditEntry> AuditLog => Set<AuditEntry>();
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
+    public DbSet<UiText> UiTexts => Set<UiText>();
     public DbSet<ServiceHeartbeat> ServiceHeartbeats => Set<ServiceHeartbeat>();
     public DbSet<SysLog> SysLogs => Set<SysLog>();
     public DbSet<SysErrorLog> SysErrorLogs => Set<SysErrorLog>();
@@ -61,11 +62,13 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
             e.Property(x => x.SerialNumber).HasMaxLength(64).IsRequired();
             e.HasIndex(x => x.SerialNumber).IsUnique();
             e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.NameAr).HasMaxLength(100);
             e.Property(x => x.Vendor).HasMaxLength(40);
             e.Property(x => x.Model).HasMaxLength(60);
             e.Property(x => x.Firmware).HasMaxLength(60);
             e.Property(x => x.IpAddress).HasMaxLength(45);
             e.Property(x => x.Location).HasMaxLength(120);
+            e.Property(x => x.LocationAr).HasMaxLength(120);
             e.Property(x => x.Protocol).HasMaxLength(10);
             e.Property(x => x.DeviceType).HasMaxLength(20);
             e.Property(x => x.TimeZone).HasMaxLength(64);
@@ -177,7 +180,9 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
             e.ToTable("USR_Users");
             e.Property(x => x.EmployeeNo).HasMaxLength(24);
             e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.NameAr).HasMaxLength(100);
             e.Property(x => x.Department).HasMaxLength(100);
+            e.Property(x => x.DepartmentAr).HasMaxLength(100);
             e.Property(x => x.CardNo).HasMaxLength(32);
             e.Property(x => x.Privilege).HasMaxLength(10);
             e.Property(x => x.CreatedBy).HasMaxLength(64);
@@ -223,6 +228,7 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
             e.ToTable("ACC_TimeZones");
             e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.NameAr).HasMaxLength(100);
             e.Property(x => x.Days).HasMaxLength(200);
         });
 
@@ -230,6 +236,7 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
         {
             e.ToTable("ACC_Holidays");
             e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.NameAr).HasMaxLength(100);
             e.HasIndex(x => x.Date).IsUnique();
         });
 
@@ -237,6 +244,7 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
         {
             e.ToTable("ACC_Doors");
             e.Property(x => x.Name).HasMaxLength(120);
+            e.Property(x => x.NameAr).HasMaxLength(120);
             e.HasIndex(x => new { x.DeviceId, x.Number }).IsUnique();
             e.HasOne(x => x.Device).WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Cascade);
         });
@@ -245,6 +253,7 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
         {
             e.ToTable("ACC_Groups");
             e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.NameAr).HasMaxLength(100);
             e.HasOne(x => x.TimeZone).WithMany().HasForeignKey(x => x.TimeZoneId).OnDelete(DeleteBehavior.Restrict);
             e.HasMany(x => x.Doors).WithOne().HasForeignKey(x => x.GroupId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(x => x.Users).WithOne().HasForeignKey(x => x.GroupId).OnDelete(DeleteBehavior.Cascade);
@@ -346,6 +355,7 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
             e.Property(x => x.UserName).HasMaxLength(64).IsRequired();
             e.HasIndex(x => x.UserName).IsUnique();
             e.Property(x => x.DisplayName).HasMaxLength(100);
+            e.Property(x => x.DisplayNameAr).HasMaxLength(100);
             e.Property(x => x.Role).HasMaxLength(20);
             e.Property(x => x.Email).HasMaxLength(250);
             e.Property(x => x.Phone).HasMaxLength(50);
@@ -362,6 +372,16 @@ public class MiddlewareDbContext(DbContextOptions<MiddlewareDbContext> options) 
             e.Property(x => x.Target).HasMaxLength(200);
             e.Property(x => x.IpAddress).HasMaxLength(45);
             e.HasIndex(x => x.AtUtc);
+        });
+
+        b.Entity<UiText>(e =>
+        {
+            e.ToTable("SYS_UiTexts");
+            e.HasKey(x => x.Key);
+            e.Property(x => x.Key).HasMaxLength(450);
+            e.Property(x => x.English).HasMaxLength(1000);
+            e.Property(x => x.Arabic).HasMaxLength(1000);
+            e.Property(x => x.UpdatedBy).HasMaxLength(64);
         });
 
         b.Entity<AppSetting>(e =>

@@ -38,8 +38,8 @@
                     @foreach (var r in Model.Items)
                     {
                         <tr>
-                            <td class="ps-4"><a href="/users/@r.User.Id" class="fw-semibold">@r.User.Name</a><div class="small text-muted">@T("ID") @r.User.EmployeeNo @(r.User.Privilege == "Admin" ? "· " + T("device admin") : "")</div></td>
-                            <td>@(r.User.Department ?? "–")</td>
+                            <td class="ps-4"><a href="/users/@r.User.Id" class="fw-semibold">@r.User.Shown()</a><div class="small text-muted">@T("ID") @r.User.EmployeeNo @(r.User.Privilege == "Admin" ? "· " + T("device admin") : "")</div></td>
+                            <td>@(r.User.ShownDepartment() ?? "–")</td>
                             <td class="small">@(r.User.CardNo ?? "–")</td>
                             <td class="small">
                                 @if (r.Fingers > 0) { <span class="badge bg-light-primary me-1">@r.Fingers @(r.Fingers == 1 ? "finger" : "fingers")</span> }

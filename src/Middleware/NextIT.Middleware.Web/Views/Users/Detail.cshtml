@@ -3,7 +3,7 @@
 @using NextIT.Middleware.Core.Devices
 @{
     var u = Model.User;
-    ViewData["Title"] = u.Name;
+    ViewData["Title"] = u.Shown();
     var isAdmin = User.CanManage();
 }
 <div class="mb-3 d-flex flex-wrap gap-2 align-items-center">
@@ -103,12 +103,12 @@
                                 <td class="ps-3">
                                     @if (isAdmin) { <input type="checkbox" class="form-check-input dev-check" name="deviceIds" value="@r.Device.Id" disabled="@(!approved)" /> }
                                 </td>
-                                <td><a href="/devices/@r.Device.Id">@r.Device.Name</a>
+                                <td><a href="/devices/@r.Device.Id">@r.Device.Shown()</a>
                                     @if (!approved) { <span class="badge bg-light-warning ms-1">@T("not approved")</span> }
                                     @if (r.Device.Connection == ConnectionState.NeverConnected) { <span class="badge bg-light-secondary ms-1" title="@T("This device has never contacted the Gateway. Users are sent when it connects.")">@T("never connected")</span> }
                                     else if (r.Device.Connection == ConnectionState.Offline) { <span class="badge bg-light-danger ms-1" title="@T("Users are sent when the device is back online.")">@T("offline")</span> }
                                 </td>
-                                <td class="small">@(r.Device.Location ?? "–")</td>
+                                <td class="small">@(r.Device.ShownLocation() ?? "–")</td>
                                 <td>
                                     <span class="badge @UserDisplay.SyncBadge(r.Sync?.State)">@UserDisplay.SyncText(r.Sync?.State)</span>
                                     @if (r.Sync?.LastError is { } err) { <div class="small text-danger text-break">@err</div> }

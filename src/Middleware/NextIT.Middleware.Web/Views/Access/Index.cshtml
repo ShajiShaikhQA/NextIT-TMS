@@ -58,7 +58,7 @@
             var conn = Display.Effective(d, Model.OfflineAfterSeconds);
             <div class="d-flex flex-wrap align-items-center gap-2 mb-2 @(row == Model.Devices[0] ? "" : "mt-4 pt-3 border-top")">
                 <span class="svc-dot @Display.ConnectionDot(conn)" title="@Display.ConnectionText(conn)"></span>
-                <h6 class="mb-0"><a href="/devices/@d.Id">@d.Name</a></h6>
+                <h6 class="mb-0"><a href="/devices/@d.Id">@d.Shown()</a></h6>
                 <small class="text-muted">@(d.Model ?? T("model unknown")) · @Display.DirectionText(d.Direction) · <code>@d.SerialNumber</code></small>
                 <span class="badge @AccessDisplay.SyncBadge(row.Sync)" title="@row.Sync?.LastError">@AccessDisplay.SyncText(row.Sync)</span>
                 @if (row.Sync?.State == AccessRuleState.Failed) { <small class="text-danger text-break">@row.Sync.LastError</small> }
@@ -86,7 +86,7 @@
                     <div class="col-md-6 col-xl-3">
                         <div class="border rounded p-3 h-100">
                             <div class="d-flex justify-content-between align-items-start mb-2">
-                                <strong>@door.Name</strong>
+                                <strong>@door.Shown()</strong>
                                 <span class="badge @AccessDisplay.ModeBadge(door.Mode)">@AccessDisplay.ModeText(door.Mode)</span>
                             </div>
                             <div class="small text-muted mb-2">@T("Door {0} · unlocks {1} s · alarm after {2} s open", door.Number, door.UnlockSeconds, door.HeldOpenSeconds)</div>
@@ -105,7 +105,8 @@
                                 <details class="small">
                                     <summary class="text-primary">@T("Settings")</summary>
                                     <form method="post" asp-antiforgery="true" action="/access/doors/@door.Id" class="mt-2">
-                                        <input name="name" value="@(door.CustomName ? door.Name : "")" placeholder="@door.Name" maxlength="120" class="form-control form-control-sm mb-1" title="@T("Empty = follow the device name")" />
+                                        <input name="name" value="@(door.CustomName ? door.Name : "")" placeholder="@door.Name" maxlength="120" dir="ltr" class="form-control form-control-sm mb-1" title="@T("Empty = follow the device name")" />
+                                        <input name="nameAr" value="@door.NameAr" placeholder="@T("Name (Arabic)")" maxlength="120" dir="rtl" lang="ar" class="form-control form-control-sm mb-1" />
                                         <div class="input-group input-group-sm mb-1"><span class="input-group-text">@T("Unlock")</span><input type="number" name="unlockSeconds" min="1" max="254" value="@door.UnlockSeconds" class="form-control" /><span class="input-group-text">s</span></div>
                                         <div class="input-group input-group-sm mb-2"><span class="input-group-text">@T("Held-open alarm")</span><input type="number" name="heldOpenSeconds" min="1" max="600" value="@door.HeldOpenSeconds" class="form-control" /><span class="input-group-text">s</span></div>
                                         <button class="btn btn-sm btn-primary w-100">@T("Save door")</button>

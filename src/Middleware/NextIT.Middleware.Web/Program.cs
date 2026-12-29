@@ -54,6 +54,8 @@ builder.Services.AddControllersWithViews(o =>
 })
 .AddDataAnnotationsLocalization(o => o.DataAnnotationLocalizerProvider = (_, _) => TextsLocalizer.Instance);
 builder.Services.AddSingleton<Microsoft.Extensions.Localization.IStringLocalizerFactory>(TextsLocalizer.Instance);
+builder.Services.AddSingleton<UiTextLoader>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<UiTextLoader>());
 
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 builder.Services.AddHttpClient();
